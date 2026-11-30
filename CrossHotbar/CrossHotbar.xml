@@ -37,6 +37,9 @@
   
   <Frame name="WXHBCrosshotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="CrossHotbarMixin">
     <Size x="610" y="105"/>
+    <KeyValues>
+      <KeyValue key="editMode" value="false" type="boolean"/>
+    </KeyValues>
     <Scripts>
       <OnLoad method="OnLoad" inherit="append"/>
       <OnEvent method="OnEvent" inherit="append"/>
@@ -62,9 +65,9 @@
         if not InCombatLockdown() then 
            self:StopMovingOrSizing()
         end
-        if self.enabled ==false then
+        if self.enabled == false then
            WXHBCrossHotbarDrag_Texture:Hide()
-           Crosshotbar:ShowGrid(false)
+           Crosshotbar:SetEditMode(false)
            WXHBDialog:Hide()
            self.enabled = false
         end
@@ -72,7 +75,7 @@
       <OnClick>
         if self.enabled == true then
            WXHBCrossHotbarDrag_Texture:Hide()
-           Crosshotbar:ShowGrid(false)
+           Crosshotbar:SetEditMode(false)
            WXHBDialog:Hide()
            self.enabled = false
         else
@@ -82,7 +85,7 @@
       <OnMouseDown>
         if self.enabled == false then
            WXHBCrossHotbarDrag_Texture:Show()
-           Crosshotbar:ShowGrid(true)
+           Crosshotbar:SetEditMode(true)
            WXHBDialog:Show()
         end
       </OnMouseDown>
@@ -183,7 +186,7 @@
       </OnLoad>
       <OnHide>
         WXHBCrossHotbarDrag_Texture:Hide()
-        Crosshotbar:ShowGrid(false)
+        Crosshotbar:SetEditMode(false)
         WXHBCrossHotbarMover.enabled = false
       </OnHide>
     </Scripts>

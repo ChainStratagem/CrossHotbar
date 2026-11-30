@@ -6,6 +6,7 @@ local Actions = {
    {"INTERACTTARGET", true},
    {"TOGGLEWORLDMAP", true},
    {"TOGGLEGAMEMENU", true},
+   {"TOGGLEAUTORUN", true},
    {"OPENALLBAGS", true},
    {"NAMEPLATES", true},
    {"FRIENDNAMEPLATES", true},
@@ -41,6 +42,15 @@ local ModifierActions = {
    {"LOOT", [[ local down = ...
       if down then
          self:SetAttribute("macrotext1", "/loot")
+      end
+   ]]},
+   {"EDITMODE", [[ local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+        if GamePad then
+           GamePad:CallMethod("GPPlaySound", 1115)
+           GamePad:CallMethod("EditMode")
+        end
       end
    ]]},
    {"EXTRAACTIONBUTTON1", [[ local down = ...
@@ -283,6 +293,7 @@ local CameraModifierActions = {
       if down then
         local GamePad = self:GetFrameRef('GamePad')
         if GamePad then
+           GamePad:RunAttribute("MouseOverHandler", false)
            GamePad:CallMethod("SetCameraLook", false)
         end
       end
@@ -291,6 +302,7 @@ local CameraModifierActions = {
       if down then
         local GamePad = self:GetFrameRef('GamePad')
         if GamePad then
+           GamePad:RunAttribute("MouseOverHandler", true)
            GamePad:CallMethod("SetCameraLook", true)
         end
       end
@@ -306,6 +318,7 @@ local CameraModifierActions = {
    {"CAMERALOOKHOLD", [[local down = ...
       local GamePad = self:GetFrameRef('GamePad')
       if GamePad then
+         GamePad:RunAttribute("MouseOverHandler", down)
          GamePad:CallMethod("HoldCameraLook", down)
       end
    ]]},

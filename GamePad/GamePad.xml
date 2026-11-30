@@ -2,5 +2,126 @@
   <Script file="GamePadActions.lua"/>
   <Script file="GamePadButtons.lua"/>
   <Script file="GamePadLook.lua"/>
+  <Script file="GamePadEdit.lua"/>
+  <Script file="GamePadSync.lua"/>
   <Script file="GamePad.lua"/>
+
+  <Frame name="WXHBCrosshotbarEditInfoTemplate" virtual="true" frameStrata="DIALOG">
+    <Frames>
+      <Frame parentKey="Border" inherits="DialogBorderDarkTemplate" setAllPoints="true"/>
+    </Frames>
+    <Layers>
+      <Layer level="ARTWORK">
+	<FontString name="$parentTitleText" parentKey="TitleText" inherits="GameFontNormalLarge2" text="DEFAULT_TITLE">
+	  <Anchors>
+	    <Anchor point="CENTER" relativeKey="$parent.Border"/>
+	  </Anchors>
+	</FontString>
+      </Layer>
+    </Layers>
+    <KeyValues>
+      <KeyValue key="Title" value="DEFAULT_TITLE" type="string"/>
+    </KeyValues>
+  </Frame>
+
+  <Frame name="WXHBCrosshotbarEditBindingsInfoTemplate" virtual="true" mixin="WXHBCrosshotbarEditBindingInfoMixin">
+    <Frames>
+      <Frame parentKey="Border" inherits="DialogBorderTemplate" setAllPoints="true"/>
+      <Frame parentKey="TitleBox" inherits="WXHBCrosshotbarEditInfoTemplate">
+	<Anchors>
+	  <Anchor point="CENTER" relativePoint="TOP" x="0" y="-7"/>
+	</Anchors>
+	<KeyValues>
+          <KeyValue key="backdropInfo" value="BACKDROP_DIALOG_32_32" type="global"/>
+	  <KeyValue key="Title" value="DEFAULT_TITLE" type="global"/>
+	</KeyValues>
+      </Frame>
+    </Frames>
+    <Layers>
+      <Layer level="ARTWORK">
+	<FontString parentKey="BindInstructionText" inherits="GameFontNormalLarge" text="">
+	  <Color color="WHITE_FONT_COLOR"/>
+	  <Anchors>
+	    <Anchor point="TOP" y="-50"/>
+	  </Anchors>
+	</FontString>
+	<FontString parentKey="ActionName" inherits="GameFontNormalLarge2">
+	  <Anchors>
+	    <Anchor point="CENTER" x="0" y="-5"/>
+	  </Anchors>
+	</FontString>
+	<Texture parentKey="ActionIcon">
+	  <Size x="40" y="40"/>
+	  <Anchors>
+	    <Anchor point="TOP" relativeKey="$parent.ActionName" relativePoint="BOTTOM" x="0" y="-10"/>
+	  </Anchors>
+	</Texture>
+      </Layer>
+    </Layers>
+    <Scripts>
+      <OnLoad method="OnLoad" inherit="append"/>
+      <OnHide method="OnHide" inherit="append"/>
+      <OnEvent method="OnEvent" inherit="append"/>
+    </Scripts>
+    <Frames>
+      <GameTooltip name="$parentActionTooltip" parentKey="ActionTooltip" inherits="GameTooltipTemplate"/>
+    </Frames>
+  </Frame>
+
+  <Frame name="WXHBCrosshotbarBindingInfoFrame" inherits="WXHBCrosshotbarEditBindingsInfoTemplate" frameStrata="HIGH" hidden="true">
+    <Size x="485" y="180"/>
+    <Anchors>
+      <Anchor point="CENTER" x="0" y="75"/>
+    </Anchors>
+    <Frames>
+      <Frame name="WXHBCrosshotbarBindingDialogFrame" parentKey="dialogFrame" inherits="BackdropTemplate" mixin="WXHBCrosshotbarBindingDialogMixin" frameStrata="DIALOG" enableMouse="true" hidden="true">
+        <Size x="340" y="120"/>
+        <Anchors>
+          <Anchor point="CENTER" x="0" y="0"/>
+        </Anchors>
+
+        <KeyValues>
+          <KeyValue key="backdropInfo" value="BACKDROP_DIALOG_32_32" type="global"/>
+        </KeyValues>
+
+        <Layers>
+          <Layer level="ARTWORK">
+            <FontString name="$parentText" parentKey="text" inherits="GameFontHighlight" justifyH="CENTER" justifyV="TOP">
+              <Size x="300" y="0"/>
+              <Anchors>
+                <Anchor point="TOP" x="0" y="-22"/>
+              </Anchors>
+            </FontString>
+          </Layer>
+        </Layers>
+
+        <Frames>
+          <Button name="$parentButton1" parentKey="btn1" inherits="UIPanelButtonTemplate">
+            <Size x="110" y="24"/>
+            <Anchors>
+              <Anchor point="BOTTOMRIGHT" relativePoint="BOTTOM" x="-8" y="18"/>
+            </Anchors>
+          </Button>
+
+          <Button name="$parentButton2" parentKey="btn2" inherits="UIPanelButtonTemplate" text="CANCEL">
+            <Size x="110" y="24"/>
+            <Anchors>
+              <Anchor point="BOTTOMLEFT" relativePoint="BOTTOM" x="8" y="18"/>
+            </Anchors>
+            <Scripts>
+              <OnClick>
+                self:GetParent():Hide()
+              </OnClick>
+            </Scripts>
+          </Button>
+        </Frames>
+        <Scripts>
+          <OnLoad method="OnLoad" inherit="append"/>
+          <OnShow method="OnShow" inherit="append"/>          
+          <OnHide method="OnHide" inherit="append"/>
+          <OnEvent method="OnEvent" inherit="append"/>
+        </Scripts>
+      </Frame>
+    </Frames>
+  </Frame>
 </Ui>

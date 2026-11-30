@@ -38,7 +38,6 @@ local VehicleHideList = {
 addon:ActionListAdd("VehicleBarHides", "CATEGORY_VEHICLEBAR_HIDES", VehicleHideList)
 VehicleHideList = addon:ActionListToTable(VehicleHideList)
 
-
 local PageNames = {
    ["1"] = "SET 1",
    ["2"] = "SET 2",
@@ -51,20 +50,20 @@ local PageNames = {
 --[[
 local PageNames = {
    ["1"] = " Main ",
-   ["2"] = "[2:1]",
-   ["3"] = "[4:3]",
-   ["4"] = "[6:5]",
-   ["5"] = "[8:7]",
+   ["2"] = " [2:1]",
+   ["3"] = " [4:3]",
+   ["4"] = " [6:5]",
+   ["5"] = " [8:7]",
    ["6"] = "[10:9]"
 }
 
 local PageNames = {
-   ["1"] = "  SET 1   [Main]",
-   ["2"] = "  SET 2   [2:1] ",
-   ["3"] = "  SET 3   [4:3] ",
-   ["4"] = "  SET 4   [6:5] ",
-   ["5"] = "  SET 5   [8:7] ",
-   ["6"] = "  SET 6   [10:9]"
+   ["1"] = "SET 1   [Main]",
+   ["2"] = "SET 2   [2:1] ",
+   ["3"] = "SET 3   [4:3] ",
+   ["4"] = "SET 4   [6:5] ",
+   ["5"] = "SET 5   [8:7] ",
+   ["6"] = "SET 6   [10:9]"
 }
 --]]
 
@@ -98,13 +97,46 @@ function CrossHotbarMixin:SetupCrosshotbar()
    for k,hotbar in pairs(self.MHotbar) do
       hotbar:SetupHotbar()
    end
+
+   self:SetupPageStatus()
 end
 
-function CrossHotbarMixin:AddClickNotifier(Notifier)
-   WXHBLHotbar1:AddClickNotifier(Notifier)
-   WXHBRHotbar1:AddClickNotifier(Notifier)
-   WXHBLRHotbar1:AddClickNotifier(Notifier)
-   WXHBRLHotbar1:AddClickNotifier(Notifier)
+function CrossHotbarMixin:SetupPageStatus()
+   self.PageStatusFrame = CreateFrame("Button", nil, self:GetParent(), "SecureHandlerClickTemplate")
+   self.PageStatusFrame.frameText = self.PageStatusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+   self.PageStatusFrame.frameText:SetPoint("LEFT", self.PageStatusFrame, "CENTER", 0, 0)
+   self.PageStatusFrame.frameText:SetJustifyH("LEFT") 
+   self.PageStatusFrame.frameText:SetTextColor(1.0, 1.0, 0.8, 1.0)
+   self.PageStatusFrame.frameText:SetFont("Interface\\AddOns\\" .. ADDON .. "\\Fonts\\Michroma\\Michroma-Regular.ttf", 14, "")
+   self.PageStatusFrame.frameText:SetText(PageNames["1"])
+   self.PageStatusFrame:SetSize(self.PageStatusFrame.frameText:GetWidth(),
+                                self.PageStatusFrame.frameText:GetHeight())
+   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", -self.PageStatusFrame:GetWidth()/2, 0)
+   
+   self.PageStatusFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+   SecureHandlerSetFrameRef(self.PageStatusFrame, 'Crosshotbar', addon.Crosshotbar)
+   SecureHandlerWrapScript(self.PageStatusFrame, "OnClick", self.PageStatusFrame, [[
+     local Crosshotbar = self:GetFrameRef('Crosshotbar')
+     if button == "LeftButton" then
+        local newset = abs(Crosshotbar:GetAttribute("activeset") + 1)%6
+        if newset == 0 then newset = 6 end
+        Crosshotbar:SetAttribute("state-page", newset)
+     elseif button == "RightButton" then
+        local newset = abs(Crosshotbar:GetAttribute("activeset") + 5)%6
+        if newset == 0 then newset = 6 end
+        Crosshotbar:SetAttribute("state-page", newset)
+     end
+   ]])
+   
+   self:UpdatePageStatus()
+   self.PageStatusFrame:Hide()
+end
+
+function CrossHotbarMixin:RegisterHotbarButtons(RegisterFunc)
+   WXHBLHotbar1:RegisterHotbarButtons(RegisterFunc)
+   WXHBRHotbar1:RegisterHotbarButtons(RegisterFunc)
+   WXHBLRHotbar1:RegisterHotbarButtons(RegisterFunc)
+   WXHBRLHotbar1:RegisterHotbarButtons(RegisterFunc)
 end
 
 function CrossHotbarMixin:ApplyConfig()
@@ -172,32 +204,7 @@ function CrossHotbarMixin:OnLoad()
    self:RegisterEvent("ACTIONBAR_HIDEGRID")
    
    addon:AddInitCallback(GenerateClosure(self.SetupCrosshotbar, self))
-   addon:AddApplyCallback(GenerateClosure(self.ApplyConfig, self))
-   self.PageStatusFrame = CreateFrame("Button", nil, self:GetParent(), "SecureHandlerClickTemplate")
-   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", 0 , 0)
-   self.PageStatusFrame.frameText = self.PageStatusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   self.PageStatusFrame.frameText:SetPoint("TOPLEFT")
-   self.PageStatusFrame.frameText:SetFontObject(GameFontNormal)
-   self.PageStatusFrame.frameText:SetTextColor(1.0, 1.0, 0.8, 1.0)
-
-   self.PageStatusFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-   SecureHandlerSetFrameRef(self.PageStatusFrame, 'Crosshotbar', addon.Crosshotbar)
-   SecureHandlerWrapScript(self.PageStatusFrame, "OnClick", self.PageStatusFrame, [[
-     local Crosshotbar = self:GetFrameRef('Crosshotbar')
-     if button == "LeftButton" then
-        local newset = abs(Crosshotbar:GetAttribute("activeset") + 1)%6
-        if newset == 0 then newset = 6 end
-        Crosshotbar:SetAttribute("state-page", newset)
-     elseif button == "RightButton" then
-        local newset = abs(Crosshotbar:GetAttribute("activeset") + 5)%6
-        if newset == 0 then newset = 6 end
-        Crosshotbar:SetAttribute("state-page", newset)
-     end
-   ]])
-   
-   self:UpdatePageStatus()
-   self.PageStatusFrame:SetSize(self.PageStatusFrame.frameText:GetWidth(), self.PageStatusFrame.frameText:GetHeight())
-   self.PageStatusFrame:Hide()   
+   addon:AddApplyCallback(GenerateClosure(self.ApplyConfig, self)) 
 end
 
 function CrossHotbarMixin:UpdatePageStatus()
@@ -229,12 +236,12 @@ function CrossHotbarMixin:OnEvent(event, ...)
          self:ShowGrid(false)
    elseif ( event == "ACTIONBAR_SHOWGRID" ) then
       if not InCombatLockdown() and
-         not WXHBCrossHotbarMover.enabled then 
+         not self.editMode then 
          self:ShowGrid(true)
       end
    elseif ( event == "ACTIONBAR_HIDEGRID" ) then
       if not InCombatLockdown() and
-         not WXHBCrossHotbarMover.enabled then 
+         not self.editMode then 
          self:ShowGrid(false)
       end
    elseif ( event == "PLAYER_LOGOUT" ) then
@@ -340,7 +347,13 @@ function CrossHotbarMixin:AddPageHandler()
   ]])
 end
 
-function CrossHotbarMixin:ShowGrid(enable)   
+
+function CrossHotbarMixin:SetEditMode(enable)
+   self.editMode = enable
+   self:ShowGrid(enable)
+end
+
+function CrossHotbarMixin:ShowGrid(enable)
    if not InCombatLockdown() then 
       if enable then
          self:SetFrameStrata("HIGH")
@@ -369,6 +382,10 @@ function CrossHotbarMixin:UpdateCrosshotbar()
    for k,hotbar in pairs(self.MHotbar) do
       hotbar:UpdateHotbar()
    end
+   
+   self.PageStatusFrame:SetSize(self.PageStatusFrame.frameText:GetWidth(),
+                                self.PageStatusFrame.frameText:GetHeight())
+   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", -self.PageStatusFrame:GetWidth()/2, 0)
 end
 
 function CrossHotbarMixin:ScaleCrosshotbar(scale)
@@ -464,7 +481,7 @@ function CrossHotbarMixin:HideActionBars(hide)
       local gamepadnames = {
          "GamepadMainActionBarFrame",
          "GamepadMainActionBarFramePageUnit",
-         "GamepadPersistentInputLegend",
+     --    "GamepadPersistentInputLegend",
          "GamepadActionBarEditFrame"
       }
       

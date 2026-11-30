@@ -107,7 +107,7 @@ function ThemeManager:addButtons(buttons , groupName, callback)
       local masqueGroup = Masque:Group(ADDON, groupName)      
       if masqueGroup then
          for i, button in ipairs(buttons) do
-            masqueGroup:AddButton(button, null, "Action")
+            masqueGroup:AddButton(button, nil, "Action")
          end        
          
          if self.MasqueCallbacks[groupName] == nil then
@@ -119,6 +119,33 @@ function ThemeManager:addButtons(buttons , groupName, callback)
       end
    end
 end
+
+hooksecurefunc("ActionButton_UpdateRangeIndicator", function(button, checksRange, inRange)
+   if button.chHotKey then
+      if button.chHotKey:GetText() == RANGE_INDICATOR then      
+         button.chHotKey:Hide()
+      end
+   end
+   
+   if checksRange and not inRange then
+      button.icon:SetVertexColor(0.5, 0.5, 0.5)
+   else
+      button.icon:SetVertexColor(1.0, 1.0, 1.0, 1.0)
+   end
+      
+   if button.chRangeDot then
+      if checksRange then
+         button.chRangeDot:Show()
+         if inRange == false then
+            button.chRangeDot:SetVertexColor(1.0, 0.1, 0.1)
+         else
+            button.chRangeDot:SetVertexColor(0.6, 0.6, 0.6)
+         end
+      else
+         button.chRangeDot:Hide()
+      end
+   end
+end)
 
 HotbarMixin = {
    Padding = ButtonLayout["DADA"].Padding,
@@ -173,29 +200,52 @@ function HotbarMixin:AddActionBar()
       self.Buttons[i]:SetAttribute("useOnKeyDown", true)
       -- Set attribute to tell Consoleport not to manage hotkey text.
       self.Buttons[i]:SetAttribute("ignoregamepadhotkey", true)
-      
-      --[[ Unable to unregister events using bar level workaround.
-      -- Unregister events to prevent hotkey text changes.
-         self.Buttons[i]:UnregisterEvent("UPDATE_BINDINGS")
-         self.Buttons[i]:UnregisterEvent("GAME_PAD_ACTIVE_CHANGED")
-      --]]
 
-      -- Toggle "useOnKeyDown" to suppress button during drag and drop.
+      local parentOverlay = self.Buttons[i].HotKey:GetParent()
+      -- Custom range indicator
+      self.Buttons[i].chRangeDot = parentOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
+      self.Buttons[i].chRangeDot:SetText(RANGE_INDICATOR)
+      self.Buttons[i].chRangeDot:SetSize(self.Buttons[i]:GetWidth(), 16);
+      self.Buttons[i].chRangeDot:SetPoint("TOPLEFT", self.Buttons[i], "TOPLEFT");               
+      self.Buttons[i].chRangeDot:SetJustifyH("LEFT")
+      self.Buttons[i].chRangeDot:Hide()
+
+      -- Custom hotkey
+      self.Buttons[i].chHotKey = parentOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
+      self.Buttons[i].chHotKey:SetText(RANGE_INDICATOR)
+      self.Buttons[i].chHotKey:SetSize(self.Buttons[i]:GetWidth(), 16);
+      self.Buttons[i].chHotKey:SetPoint("TOPRIGHT", self.Buttons[i], "TOPRIGHT");               
+      self.Buttons[i].chHotKey:SetJustifyH("RIGHT")
+      self.Buttons[i].chHotKey:SetDrawLayer("OVERLAY", 6)
+      self.Buttons[i].chHotKey:Hide()
+
+      -- "Hide" native hotkey
+      self.Buttons[i].HotKey:SetAlpha(0)
+            
+      self.Buttons[i].Name:ClearAllPoints()
+      self.Buttons[i].Name:SetPoint("TOP", self.Buttons[i], "TOP", 0, -5)
+      self.Buttons[i].Name:SetJustifyV("TOP")
+      self.Buttons[i].Name:SetDrawLayer("OVERLAY", 1)
+      
+      -- Run click notifiers
       SecureHandlerWrapScript(self.Buttons[i], "OnClick", self.Buttons[i], [[
-         if down then
-            local ClickNotifier = self:GetFrameRef('ClickNotifier')
-            if ClickNotifier ~= nil then
-               ClickNotifier:RunAttribute("SetActionButton", self:GetName())
-            end
+         if self:GetAttribute("ClickNotifier") ~= nil then
+            self:RunAttribute("ClickNotifier", down)
          end
       ]])
+      
+      -- Block action for drag and drop.
       SecureHandlerWrapScript(self.Buttons[i], "PreClick", self.Buttons[i], [[
          if down and IsShiftKeyDown() and self:IsUnderMouse(false) then
             self:SetAttribute("type", nil)
          elseif self:GetAttribute("type") == nil then
             self:SetAttribute("type", "action")
          end
+         if self:GetAttribute("PreClickNotifier") ~= nil then
+            self:RunAttribute("PreClickNotifier", down)
+         end
       ]])
+
    end
    
    for i,button in ipairs(self.Buttons) do
@@ -205,9 +255,9 @@ function HotbarMixin:AddActionBar()
    SecureHandlerSetFrameRef(self, 'ActionBar', self)
 end
 
-function HotbarMixin:AddClickNotifier(Notifier)
+function HotbarMixin:RegisterHotbarButtons(RegisterFunc)
    for i,button in ipairs(self.Buttons) do
-      SecureHandlerSetFrameRef(button, 'ClickNotifier', Notifier)
+      RegisterFunc(button)
    end
 end
 
@@ -219,8 +269,8 @@ function HotbarMixin:AddOverrideKeyBindings(ConfigBindings)
          button:SetAttribute('over_hotkey'..j, key[2])
       end
       button:SetAttribute("numbindings", #ConfigBindings["HOTBARBTN"..index])
-      button.HotKey:SetText(RANGE_INDICATOR)
-      button.HotKey:Show()
+      button.chHotKey:SetText(RANGE_INDICATOR)
+      button.chHotKey:Hide()
    end
 end
 
@@ -452,14 +502,36 @@ function HotbarMixin:UpdateHotbar()
                anchor = button
                button:SetScale(self.Scaling)
                button:ClearAllPoints()
-               button:SetPoint("BOTTOMLEFT", self, CHBar[(idx+4)/4][1], CHBar[(idx+4)/4][2])
+               button:SetPoint("BOTTOMLEFT", self, CHBar[(idx+4)/4][1], CHBar[(idx+4)/4][2])              
+               button.chHotKey:ClearAllPoints()
+               button.chHotKey:SetPoint("CENTER", button, "CENTER", -mxw, 0);                              
                table.insert(self.AnchorButtons, button)
             else
                bIdx = idx-anchorIdx
                button:SetScale(self.Scaling)
                button:ClearAllPoints()
                button:SetPoint("CENTER", anchor, "CENTER", bar.BtnPos[bIdx][1]*mxw, bar.BtnPos[bIdx][2]*mxh)
+
+               button.chHotKey:ClearAllPoints()
+               button.chHotKey:SetPoint("CENTER", anchor, "CENTER", bar.BtnPos[bIdx][1]*mxw/3-mxw, bar.BtnPos[bIdx][2]*mxh/3);
+               
+               button.chRangeDot:ClearAllPoints()
+               button.chRangeDot:SetPoint("CENTER", anchor, "CENTER", bar.BtnPos[bIdx][1]*mxw - mxw/4, bar.BtnPos[bIdx][2]*mxh);              
+
             end
+            
+            button.chRangeDot:SetJustifyH("Center")
+            button.chRangeDot:ClearAllPoints()
+            if idx%4 == 0 then
+               button.chRangeDot:SetPoint("CENTER", button, "CENTER", mxw/4, 0);
+            elseif idx%4 == 1 then               
+               button.chRangeDot:SetPoint("CENTER", anchor, "CENTER", bar.BtnPos[bIdx][1]*mxw, bar.BtnPos[bIdx][2]*mxh + mxh/4); 
+            elseif idx%4 == 2 then
+               button.chRangeDot:SetPoint("CENTER", anchor, "CENTER", bar.BtnPos[bIdx][1]*mxw, bar.BtnPos[bIdx][2]*mxh - mxh/4); 
+            else
+               button.chRangeDot:SetPoint("CENTER", anchor, "CENTER", bar.BtnPos[bIdx][1]*mxw - mxw/4, bar.BtnPos[bIdx][2]*mxh); 
+            end
+            
             idx = idx+1
          end
       end
@@ -518,11 +590,8 @@ function HotbarMixin:UpdateHotkeys()
             if expanded ~= 0 then modifier = nbindings end
             local key = button:GetAttribute('over_hotkey' .. modifier)
             if key and key ~= "" then
-               button.HotKey:SetText(key)
-               button.HotKey:SetSize(button:GetWidth(), 16);
-               button.HotKey:SetPoint("TOPRIGHT", button, "TOPRIGHT",
-                                      button.hotkeyTextGamepadX or 0,
-                                      button.hotkeyTextGamepadY or 0);
+               button.chHotKey:Show()
+               button.chHotKey:SetText(key)
                if i < 5 then
                   highlights[1] = true 
                elseif i < 9 then
@@ -531,20 +600,11 @@ function HotbarMixin:UpdateHotkeys()
                   highlights[3] = true
                end
             else
-               button.HotKey:SetText(RANGE_INDICATOR)
-               button.HotKey:SetSize(button:GetWidth()-8, 10);
-               button.HotKey:SetPoint("TOPRIGHT", button, "TOPRIGHT",
-                                      button.hotkeyTextKeyboardX or 0,
-                                      button.hotkeyTextKeyboardY or 0);
+               button.chHotKey:Hide()
             end
          else
-            button.HotKey:SetText(RANGE_INDICATOR)
-               button.HotKey:SetSize(button:GetWidth()-8, 10);
-               button.HotKey:SetPoint("TOPRIGHT", button, "TOPRIGHT",
-                                      button.hotkeyTextKeyboardX or 0,
-                                      button.hotkeyTextKeyboardY or 0);
+            button.chHotKey:Hide()
          end
-         button.HotKey:Show()
       end
       for i,highlight in ipairs(self.Highlights) do
          if highlights[i] then
@@ -558,29 +618,27 @@ end
 
 function HotbarMixin:ShowGrid(enable)
    local currentstate = self:GetAttribute("currentstate")
-   local visibility = self:GetAttribute('visibility')
-   if visibility then 
-      if enable then
-         self.ExpandedAlpha1 = 1.0
-         self:SetAttribute("wxhbtype", "SHOW")
-         self:SetAttribute("state-hotbar-visibility", currentstate)
-         self:UpdateHotkeys()
-      else
-         if config.Hotbar.WXHBType == "HIDE" then
-            self.ExpandedAlpha1 = 0.0
-         end
 
-         if config.Hotbar.WXHBType == "FADE" then
-            self.ExpandedAlpha1 = 0.5
-         end
-
-         if config.Hotbar.WXHBType == "SHOW" then
-            self.ExpandedAlpha1 = 1.0
-         end
-         self:SetAttribute("wxhbtype", config.Hotbar.WXHBType)
-         self:SetAttribute("state-hotbar-visibility", currentstate)
-         self:UpdateHotkeys()
+   if enable then
+      self.ExpandedAlpha1 = 1.0
+      self:SetAttribute("wxhbtype", "SHOW")
+      self:SetAttribute("state-hotbar-visibility", currentstate)
+      self:UpdateHotkeys()
+   else
+      if config.Hotbar.WXHBType == "HIDE" then
+         self.ExpandedAlpha1 = 0.0
       end
+
+      if config.Hotbar.WXHBType == "FADE" then
+         self.ExpandedAlpha1 = 0.5
+      end
+
+      if config.Hotbar.WXHBType == "SHOW" then
+         self.ExpandedAlpha1 = 1.0
+      end
+      self:SetAttribute("wxhbtype", config.Hotbar.WXHBType)
+      self:SetAttribute("state-hotbar-visibility", currentstate)
+      self:UpdateHotkeys()
    end
 end
 

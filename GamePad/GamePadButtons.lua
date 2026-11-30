@@ -138,6 +138,120 @@ function GamePadButtonsMixin:AddEventHandler(frame)
     ]])
 end
 
+function GamePadButtonsMixin:RegisterClickNotifiers()
+   self:Execute([[ LastButtonDown = "" ]])
+   self:SetAttribute("SetActionButton", [[
+      local name = ...
+      if LastButtonDown == 'LeftTrigger' and name ~= 'LeftTrigger' then
+         local button = self:GetFrameRef('LeftTriggerButton')
+         local ready = button:GetAttribute("event-ready")
+         if ready == 0 then
+            button:SetAttribute("event-ncount", 0)
+         end
+      elseif LastButtonDown == 'RightTrigger' and name ~= 'RightTrigger' then
+         local button = self:GetFrameRef('RightTriggerButton')
+         local ready = button:GetAttribute("event-ready")
+         if ready == 0 then
+            button:SetAttribute("event-ncount", 0)
+         end
+      end
+      LastButtonDown = name
+   ]])
+
+   
+   -- START Foverever targeting bug workaround (Bug not in Retail).
+   self:SetAttribute("MouseOverHandler", [[]])
+   if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT  then
+      self.targetHandler = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
+
+      self.targetHandler:SetAttribute("nHotbarBtn", 0)
+      self.targetHandler:SetFrameRef("GamePadButtons", self)
+      self:SetFrameRef("TargetHandler", self.targetHandler)
+      
+      self:SetAttribute("MouseOverHandler", [[
+         local enable = ...
+         local handler = self:GetFrameRef("TargetHandler")
+
+         self:SetAttribute("Mouseover", enable)
+         local pstate, ptarget = SecureCmdOptionParse("[@mouseover,exists, help] mouseoverhelp; none")
+         local nbtn = handler:GetAttribute("nHotbarBtn")
+         for i = 1,nbtn do
+            local btn = handler:GetFrameRef("HotbarBtn" .. i)
+            if btn then
+               btn:SetAttribute("unit", nil)
+               if newstate == "mouseoverhelp" then
+                  if mouseover == true then
+                     btn:SetAttribute("unit", "mouseover")
+                  end
+               end
+           end
+         end
+      ]])
+      
+      self.targetHandler:SetAttribute("_onstate-targetstate", [[
+         local nbtn = self:GetAttribute("nHotbarBtn")
+         local gamePadButtons = self:GetFrameRef('GamePadButtons')
+         local mouseover = gamePadButtons:GetAttribute("Mouseover")
+         for i = 1,nbtn do
+            local btn = self:GetFrameRef("HotbarBtn" .. i)
+            if btn then
+               btn:SetAttribute("unit", nil)
+               if newstate == "mouseoverhelp" then
+                  if mouseover == true then
+                     btn:SetAttribute("unit", "mouseover")
+                  end
+               end
+           end
+        end
+      ]])
+      
+      RegisterStateDriver(self.targetHandler, "targetstate", "[@mouseover,exists, help] mouseoverhelp; none")
+   end      
+   -- END Foverever targeting bug workaround (Bug not in Retail).
+
+   
+   local function RegisterFunc(button)
+
+      SecureHandlerSetFrameRef(button, 'GamePadButtons', self)
+      
+      local ClickNotifier = [[
+         local down = ...
+         if down then
+            local GamePadButtons = self:GetFrameRef('GamePadButtons')
+            GamePadButtons:RunAttribute("SetActionButton", self:GetName())
+         end
+      ]]
+      button:SetAttribute("ClickNotifier", ClickNotifier)
+
+      local PreClickNotifier = [[
+         local down = ...
+         if down then
+            local GamePadButtons = self:GetFrameRef('GamePadButtons')
+            local editmode = GamePadButtons:GetAttribute("EditMode")
+            if editmode then
+               local page = self:GetAttribute("actionpage")
+               local slotID = self:GetID() + ((page - 1) * 12)
+               GamePadButtons:CallMethod("EditBinding", slotID)
+               self:SetAttribute("type", nil)
+               return
+            end
+         end
+      ]]
+      button:SetAttribute("PreClickNotifier", PreClickNotifier)
+
+      -- START Foverever targeting bug workaround (Bug not in Retail).
+      if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
+         local nbtn = self.targetHandler:GetAttribute("nHotbarBtn") + 1
+         self.targetHandler:SetAttribute("nHotbarBtn", nbtn)
+         self.targetHandler:SetFrameRef("HotbarBtn" .. nbtn, button)
+      end    
+      -- END Foverever targeting bug workaround (Bug not in Retail).
+      
+   end
+      
+   addon.Crosshotbar:RegisterHotbarButtons(RegisterFunc)
+end
+
 function GamePadButtonsMixin:RemoveEventHandler(frame)
    frame:SetAttribute("event-ready", 0)
    frame:SetAttribute("event-ncount", 0)
@@ -339,38 +453,41 @@ function GamePadButtonsMixin:AddTriggerHandler()
       self:RunAttribute("UpdateModifierName", "trigger")
       local modname = self:GetAttribute("modname")
 
-      local nbuttons = self:GetAttribute("NumModifierButtons")
-      for i = 1,nbuttons do
-         local button = self:GetFrameRef('ModifierButton'..i)
-         if button ~= nil then
-            button:RunAttribute("SetActionBindings", modname)
-         end
-      end
-      
-      local GroupNavigator = self:GetFrameRef('GroupNavigator')
-      if GroupNavigator ~= nil then
-         GroupNavigator:RunAttribute("SetActionBindings", modname)
-      end
-      
-      local Crosshotbar = self:GetFrameRef('Crosshotbar')
-      if Crosshotbar ~= nil then
-
-         local hotbar_expanded = self:GetAttribute("expandedstate")
-
-         if hotbar_expanded >= 3 then
-            hotbar_expanded = 0
-            if (newstate == 6 or newstate == 3 or newstate == 2) then hotbar_expanded = 1 end
-            if (newstate == 7 or newstate == 5 or newstate == 1) then hotbar_expanded = 2 end
-         else
-            if not ((hotbar_expanded == 1 and (newstate == 6 or newstate == 3)) or
-                    (hotbar_expanded == 2 and (newstate == 7 or newstate == 5))) then
-               hotbar_expanded = 0
-               self:SetAttribute("expandedstate", 0)
+      local focus = self:GetAttribute("FocusState")
+      if focus then
+         local nbuttons = self:GetAttribute("NumModifierButtons")
+         for i = 1,nbuttons do
+            local button = self:GetFrameRef('ModifierButton'..i)
+            if button ~= nil then
+               button:RunAttribute("SetActionBindings", modname)
             end
          end
+      
+         local GroupNavigator = self:GetFrameRef('GroupNavigator')
+         if GroupNavigator ~= nil then
+            GroupNavigator:RunAttribute("SetActionBindings", modname)
+         end
 
-         Crosshotbar:SetAttribute("state-expanded", hotbar_expanded)
-         Crosshotbar:SetAttribute("state-trigger", newstate)
+         local Crosshotbar = self:GetFrameRef('Crosshotbar')
+         if Crosshotbar ~= nil then
+
+            local hotbar_expanded = self:GetAttribute("expandedstate")
+
+            if hotbar_expanded >= 3 then
+               hotbar_expanded = 0
+               if (newstate == 6 or newstate == 3 or newstate == 2) then hotbar_expanded = 1 end
+               if (newstate == 7 or newstate == 5 or newstate == 1) then hotbar_expanded = 2 end
+            else
+               if not ((hotbar_expanded == 1 and (newstate == 6 or newstate == 3)) or
+                       (hotbar_expanded == 2 and (newstate == 7 or newstate == 5))) then
+                  hotbar_expanded = 0
+                  self:SetAttribute("expandedstate", 0)
+               end
+            end
+
+            Crosshotbar:SetAttribute("state-expanded", hotbar_expanded)
+            Crosshotbar:SetAttribute("state-trigger", newstate)
+         end
       end
    ]])
 end
@@ -383,22 +500,23 @@ function GamePadButtonsMixin:AddShoulderHandler()
       self:RunAttribute("UpdateModifierName", "shoulder")
       local modname = self:GetAttribute("modname")
 
-      local nbuttons = self:GetAttribute("NumModifierButtons")
-      for i = 1,nbuttons do
-         local button = self:GetFrameRef('ModifierButton'..i)
-         if button ~= nil then
-            button:RunAttribute("SetActionBindings", modname)
+      local focus = self:GetAttribute("FocusState")
+      if focus then
+         local nbuttons = self:GetAttribute("NumModifierButtons")
+         for i = 1,nbuttons do
+            local button = self:GetFrameRef('ModifierButton'..i)
+            if button ~= nil then
+               button:RunAttribute("SetActionBindings", modname)
+            end
          end
-      end
-
-      local GroupNavigator = self:GetFrameRef('GroupNavigator')
-      if GroupNavigator ~= nil then
-         GroupNavigator:RunAttribute("SetActionBindings", modname)
-      end
-      
-      local Crosshotbar = self:GetFrameRef('Crosshotbar')
-      if Crosshotbar ~= nil then
-         Crosshotbar:SetAttribute("state-shoulder", newstate)
+         local GroupNavigator = self:GetFrameRef('GroupNavigator')
+         if GroupNavigator ~= nil then
+            GroupNavigator:RunAttribute("SetActionBindings", modname)
+         end
+         local Crosshotbar = self:GetFrameRef('Crosshotbar')
+         if Crosshotbar ~= nil then
+            Crosshotbar:SetAttribute("state-shoulder", newstate)
+         end
       end
    ]])
 end
@@ -411,22 +529,25 @@ function GamePadButtonsMixin:AddPaddleHandler()
       self:RunAttribute("UpdateModifierName", "paddle")
       local modname = self:GetAttribute("modname")
 
-      local nbuttons = self:GetAttribute("NumModifierButtons")
-      for i = 1,nbuttons do
-         local button = self:GetFrameRef('ModifierButton'..i)
-         if button ~= nil then
-            button:RunAttribute("SetActionBindings", modname)
+      local focus = self:GetAttribute("FocusState")
+      if focus then
+         local nbuttons = self:GetAttribute("NumModifierButtons")
+         for i = 1,nbuttons do
+            local button = self:GetFrameRef('ModifierButton'..i)
+            if button ~= nil then
+               button:RunAttribute("SetActionBindings", modname)
+            end
          end
-      end
       
-      local GroupNavigator = self:GetFrameRef('GroupNavigator')
-      if GroupNavigator ~= nil then
-         GroupNavigator:RunAttribute("SetActionBindings", modname)
-      end
+         local GroupNavigator = self:GetFrameRef('GroupNavigator')
+         if GroupNavigator ~= nil then
+            GroupNavigator:RunAttribute("SetActionBindings", modname)
+         end
       
-      local Crosshotbar = self:GetFrameRef('Crosshotbar')
-      if Crosshotbar ~= nil then
-         Crosshotbar:SetAttribute("state-paddle", newstate)
+         local Crosshotbar = self:GetFrameRef('Crosshotbar')
+         if Crosshotbar ~= nil then
+            Crosshotbar:SetAttribute("state-paddle", newstate)
+         end
       end
    ]])
 end
@@ -442,10 +563,36 @@ function GamePadButtonsMixin:AddExpandedHandler()
    ]])
 end
 
+function GamePadButtonsMixin:AddRefreshButtonState()
+   self:SetAttribute("RefreshButtonState", [[
+      local triggerstate = self:GetAttribute("triggerstate")
+      local shoulderstate = self:GetAttribute("shoulderstate")
+      local paddlestate = self:GetAttribute("paddlestate")
+      local expandedstate = self:GetAttribute("expandedstate")
+
+      self:SetAttribute("state-trigger", triggerstate)
+      self:SetAttribute("state-shoulder", shoulderstate)
+      self:SetAttribute("state-paddle", paddlestate)
+      self:SetAttribute("state-expanded", expandedstate)
+   ]])
+end
+
+function GamePadButtonsMixin:AddResetButtonState()
+   self:SetAttribute("ResetButtonState", [[
+      self:SetAttribute("state-trigger", 4)
+      self:SetAttribute("state-shoulder", 4)
+      self:SetAttribute("state-paddle", 4)
+      self:SetAttribute("state-expanded", 0)
+   ]])
+end
+
 function GamePadButtonsMixin:AddStateHandlers()
+   self:SetAttribute("Mouseover", false)
    self:AddUpdateModifierName()
    self:AddTriggerHandler()
    self:AddShoulderHandler()
    self:AddPaddleHandler()
    self:AddExpandedHandler()
+   self:AddRefreshButtonState()
+   self:AddResetButtonState()
 end

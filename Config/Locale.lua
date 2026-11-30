@@ -1,6 +1,10 @@
 local ADDON, addon = ...
 
 local Locale = {
+   WXHB_EDIT_INFO_FRAME_TITLE = "Edit Hotbar",
+   WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE = "Press a button combintation\nto assign the action to a slot.",
+   WXHB_EDIT_SELECT_INFO_FRAME_TITLE = "Select a slot to edit\nby pressing its button combination.",
+   WXHB_EDIT_PICKUP_INFO_FRAME_TITLE = "Select a new slot for this action.\nSelect the same slot to delete the action.",
    bindingToolTip = "Button bindings used to assign buttons to actions. The bindings can be either controller or keyboards bindings. The bindings are for the Crosshotbar only, the controller needs to be configured seperately.",
    actionToolTip = "Actions assigned when hobars are not active. Available actions are dependant on the button type. Some buttons can be assigned to modifiers such as LEFTHOTBAR or LEFTSHOULDER which can remap other buttons.",
    hotbaractionToolTip = "Hotbar buttons or actions assigned with a hotbar is active. The hotbar buttons are index relative to the active hotbar.",

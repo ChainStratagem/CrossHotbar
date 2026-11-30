@@ -56,6 +56,8 @@ function GamePadMixin:OnLoad()
    self:SetAttribute("wxhbdclk", 0)
 
    self:RegisterEvent("PLAYER_ENTERING_WORLD")
+   self:RegisterEvent("PLAYER_REGEN_ENABLED")
+   self:RegisterEvent("PLAYER_REGEN_DISABLED")
    self:RegisterEvent("CURSOR_CHANGED")
    self:RegisterEvent("CURRENT_SPELL_CAST_CHANGED")
 
@@ -69,6 +71,8 @@ function GamePadMixin:SetupGamePad()
    SecureHandlerSetFrameRef(self, 'Crosshotbar', addon.Crosshotbar)
    SecureHandlerSetFrameRef(self, 'GroupNavigator', addon.GroupNavigator)
    
+   self:AddSyncHandlers()
+   self:AddEditHandlers()
    self:AddStateHandlers()
    self:CreateLeftTriggerButton()
    self:CreateRightTriggerButton()
@@ -91,35 +95,20 @@ function GamePadMixin:SetupGamePad()
    SecureHandlerSetFrameRef(self, 'LeftTriggerButton', self.LeftTriggerButton)
    SecureHandlerSetFrameRef(self, 'RightTriggerButton', self.RightTriggerButton)
 
-   self:Execute([[ LastButtonDown = "" ]])
-   self:SetAttribute("SetActionButton", [[
-      local name = ...
-      if LastButtonDown == 'LeftTrigger' and name ~= 'LeftTrigger' then
-         local button = self:GetFrameRef('LeftTriggerButton')
-         local ready = button:GetAttribute("event-ready")
-         if ready == 0 then
-            button:SetAttribute("event-ncount", 0)
-         end
-      elseif LastButtonDown == 'RightTrigger' and name ~= 'RightTrigger' then
-         local button = self:GetFrameRef('RightTriggerButton')
-         local ready = button:GetAttribute("event-ready")
-         if ready == 0 then
-            button:SetAttribute("event-ncount", 0)
-         end
-      end
-      LastButtonDown = name
-   ]])
-   
-   addon.Crosshotbar:AddClickNotifier(addon.GamePad)
+   self:RegisterClickNotifiers()
 end
 
 function GamePadMixin:OnEvent(event, ...)
-   -- print(event)
    if event == 'PLAYER_ENTERING_WORLD' then
       local isInitialLogin, isReloadingUi = ...         
       if isInitialLogin or isReloadingUi then
          self:GamePadActionsInit()
       end
+   elseif event == 'PLAYER_REGEN_ENABLED' then
+      self:UpdateActionBarFocusedState()
+   elseif event == 'PLAYER_REGEN_DISABLED' then
+      self:UpdateActionBarFocusedState(true)
+      self:EditMode(false)
    elseif event == 'CURSOR_CHANGED' then
    elseif event == 'CURRENT_SPELL_CAST_CHANGED' then
       self:OnSpellTarget()
@@ -130,6 +119,7 @@ function GamePadMixin:ApplyConfig()
    self:ConfigGamePad()
    self:ClearActions()
    self:ConfigActions()
+   self:ConfigEditMode()
 end
 
 function GamePadMixin:ConfigGamePad()
@@ -333,7 +323,7 @@ local InitGamePad = function()
    local parent = addon.parentFrame
    local GamePad = CreateFrame("Frame", ADDON .. "GamePadFrame",
                                       parent, "SecureHandlerStateTemplate" )
-   Mixin(GamePad, addon.GamePadMixin, addon.GamePadButtonsMixin, addon.GamePadLookMixin, addon.GamePadActionsMixin)
+   Mixin(GamePad, addon.GamePadMixin, addon.GamePadButtonsMixin, addon.GamePadLookMixin, addon.GamePadActionsMixin, addon.GamePadEditMixin, addon.GamePadSyncMixin)
    addon.GamePad = GamePad
    
    GamePad:SetFrameStrata("BACKGROUND")
