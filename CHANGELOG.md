@@ -9,25 +9,25 @@
       * Saved configs will need to add EDITMODE manually to there configs as the addon does not try to override users saves.
 * Range indictation changes.
    * Change range indiction to dim out of range buttons.
-   * Modified Hotkey positioning to a center cluster mirror FFXIV position.
+   * Modified Hotkey positioning to a center cluster mirroring FFXIV positioning.
    * Added reddot range indicator on the oposition position from the Hotkey.
 * Forever changes.
    * Mouseover behavior workarounds.
-      * NOTE Forever and Retail handle mouseover differently!
+      * NOTE Forever and Retail handle mouseover differently.
          * In Retail the "Options->Combat-Mouseover cast" will only cast when the gamepad cursor is visible.
          * In Forever this option always passes the cast to the cursor hidden or not.
             * Normally CAMERALOOKHOLD toggles the cursor visibliy/control state and this is enough to mouseover casts.
             * Since Forever casts on the hidden cursor a workaround was added to enable mouseover casting when CAMERALOOKHOLD is held.
             * Forever users should have "Options->Combat-Mouseover cast" disabled to prevent casting when cursor is hidden.
-               * This issue is a general issue and not an addon issue!
+               * This issue is a general issue and not an addon issue.
    * Blizzard's Gamepadmode.
-      * Added sync commands for new Hotbar EDTMODE to work with the bind options for other menus like bags, spellbooks, ...
+      * Added sync commands for new hotbar EDTMODE to work with the bind options for other menus like bags, spellbooks, ...
       * NOTE Gamepad mode is currently buggy with addons and we need changes from Blizzard. Below are some notable ones.
          * Many UI widgets cause taint and block addon execution.
             * If you interact with the Crosshotbar settings UI in GamePadMode you need to /reload.
             * Controller navigation of the configuration UI does not work and a mouse is needed for configuration.
          * Gamepadmode ignores the ground/retical targeting gamepad CVARs so position with the stick or mouse/gyro is locked out.
-            * We are stuck with GamepadModes retical targeting when Gamepadmode is enables.
+            * We are stuck with GamepadModes retical targeting when Gamepadmode is enabled.
    
 ## Crosshotbar-1.0.28-release
 * Updated toc to include forever beta.
