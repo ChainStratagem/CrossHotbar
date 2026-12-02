@@ -14,7 +14,7 @@
 * Reworked configuration UI to not taint in Fowever's GamepadMode (AI helped in the refactor).
   * Added gamepad navigation to the configuration UI.
      * For gamepad bindings only.
-     * Works in Retail and Forever not dependant on GamePadMode.     
+     * Works in Retail and Forever not dependant on GamePadMode.
      * Added CONFIGURATION action binding to open the configutation UI.
         * Unbounded by default.
 * Blizzard's Gamepadmode.
@@ -27,7 +27,7 @@
      * I like the old behavior since it did not need to configure the controller (steam) to send the shift.
      * In general mouseover casting works best with a gyro which currently needs steam of other thrid party tool.
      * I am still looking to see if there is a new CVAR/API to better control this.
-     
+
 ## Crosshotbar-1.0.28-release
 * Updated toc to include forever beta.
 * Basic minimal support for forever GamepadMode (Alpha)
