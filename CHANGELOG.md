@@ -20,7 +20,7 @@
 * Blizzard's Gamepadmode.
   * Added sync hooks for new hotbar EDTMODE to work with the bind options for other menus like bags, spellbooks, ...
 * Notable changes.
-  * Blizzard seems to have changed the mouseover casting were hidden cursors would now recieve the mouseover cast.
+  * Blizzard seems to have changed the mouseover casting were hidden cursors would now receive the mouseover cast.
   * If you want mouseover casting use a modifier setting in Options->Combat->Mouseover cast.
      * You still should use CAMERALOOKHOLD to unhide the cursor but additionally you need to add the modifier key like shift...
      * If mouseover casting is on with no modifier "NONE" the cast now goes through the hidden cursor.
