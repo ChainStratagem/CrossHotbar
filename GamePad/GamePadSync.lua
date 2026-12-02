@@ -47,7 +47,9 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
          if GamepadPersistentInputLegend then
             if focus then
                GamepadPersistentInputLegend:HideAllGroups()
+               GamepadPersistentInputLegend:Hide()
             else
+               GamepadPersistentInputLegend:Show()
                GamepadPersistentInputLegend:RefreshVisibility()
             end
          end            
@@ -55,7 +57,6 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
             self:EditMode(false)
          end
       end
-      --print(focus, not WXHBCrosshotbarBindingDialogFrame:IsShown())
       if focus and not WXHBCrosshotbarBindingDialogFrame:IsShown() then
          self:SetAttribute("FocusState", true)
          self:Execute([[
