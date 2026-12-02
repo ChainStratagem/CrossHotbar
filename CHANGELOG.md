@@ -11,7 +11,7 @@
    * Change range indiction to dim out of range buttons.
    * Modified Hotkey positioning to a center cluster mirroring FFXIV positioning.
    * Added reddot range indicator on the oposition position from the Hotkey.
-* Reworked configuration UI to not taint in Fowever's GamepadMode (AI helped in the refactor).
+* Reworked configuration UI to not taint in Forever's GamepadMode (AI helped in the refactor).
   * Added gamepad navigation to the configuration UI.
      * For gamepad bindings only.
      * Works in Retail and Forever not dependant on GamePadMode.
