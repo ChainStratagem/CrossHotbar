@@ -293,7 +293,6 @@ local CameraModifierActions = {
       if down then
         local GamePad = self:GetFrameRef('GamePad')
         if GamePad then
-           GamePad:RunAttribute("MouseOverHandler", false)
            GamePad:CallMethod("SetCameraLook", false)
         end
       end
@@ -302,7 +301,6 @@ local CameraModifierActions = {
       if down then
         local GamePad = self:GetFrameRef('GamePad')
         if GamePad then
-           GamePad:RunAttribute("MouseOverHandler", true)
            GamePad:CallMethod("SetCameraLook", true)
         end
       end
@@ -318,7 +316,6 @@ local CameraModifierActions = {
    {"CAMERALOOKHOLD", [[local down = ...
       local GamePad = self:GetFrameRef('GamePad')
       if GamePad then
-         GamePad:RunAttribute("MouseOverHandler", down)
          GamePad:CallMethod("HoldCameraLook", down)
       end
    ]]},

@@ -159,57 +159,6 @@ function GamePadButtonsMixin:RegisterClickNotifiers()
    ]])
 
    
-   -- START Foverever targeting bug workaround (Bug not in Retail).
-   self:SetAttribute("MouseOverHandler", [[]])
-   if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT  then
-      self.targetHandler = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
-
-      self.targetHandler:SetAttribute("nHotbarBtn", 0)
-      self.targetHandler:SetFrameRef("GamePadButtons", self)
-      self:SetFrameRef("TargetHandler", self.targetHandler)
-      
-      self:SetAttribute("MouseOverHandler", [[
-         local enable = ...
-         local handler = self:GetFrameRef("TargetHandler")
-
-         self:SetAttribute("Mouseover", enable)
-         local pstate, ptarget = SecureCmdOptionParse("[@mouseover,exists, help] mouseoverhelp; none")
-         local nbtn = handler:GetAttribute("nHotbarBtn")
-         for i = 1,nbtn do
-            local btn = handler:GetFrameRef("HotbarBtn" .. i)
-            if btn then
-               btn:SetAttribute("unit", nil)
-               if newstate == "mouseoverhelp" then
-                  if mouseover == true then
-                     btn:SetAttribute("unit", "mouseover")
-                  end
-               end
-           end
-         end
-      ]])
-      
-      self.targetHandler:SetAttribute("_onstate-targetstate", [[
-         local nbtn = self:GetAttribute("nHotbarBtn")
-         local gamePadButtons = self:GetFrameRef('GamePadButtons')
-         local mouseover = gamePadButtons:GetAttribute("Mouseover")
-         for i = 1,nbtn do
-            local btn = self:GetFrameRef("HotbarBtn" .. i)
-            if btn then
-               btn:SetAttribute("unit", nil)
-               if newstate == "mouseoverhelp" then
-                  if mouseover == true then
-                     btn:SetAttribute("unit", "mouseover")
-                  end
-               end
-           end
-        end
-      ]])
-      
-      RegisterStateDriver(self.targetHandler, "targetstate", "[@mouseover,exists, help] mouseoverhelp; none")
-   end      
-   -- END Foverever targeting bug workaround (Bug not in Retail).
-
-   
    local function RegisterFunc(button)
 
       SecureHandlerSetFrameRef(button, 'GamePadButtons', self)
@@ -238,15 +187,6 @@ function GamePadButtonsMixin:RegisterClickNotifiers()
          end
       ]]
       button:SetAttribute("PreClickNotifier", PreClickNotifier)
-
-      -- START Foverever targeting bug workaround (Bug not in Retail).
-      if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
-         local nbtn = self.targetHandler:GetAttribute("nHotbarBtn") + 1
-         self.targetHandler:SetAttribute("nHotbarBtn", nbtn)
-         self.targetHandler:SetFrameRef("HotbarBtn" .. nbtn, button)
-      end    
-      -- END Foverever targeting bug workaround (Bug not in Retail).
-      
    end
       
    addon.Crosshotbar:RegisterHotbarButtons(RegisterFunc)

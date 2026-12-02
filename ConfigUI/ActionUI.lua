@@ -10,128 +10,69 @@ local GamePadBindingList = {
    { cat = nil, values = { "NONE" } },
    { cat = "CATEGORY_CONTROLLER",
      values = {
-        "PAD1",
-        "PAD2",
-        "PAD3",
-        "PAD4",
-        "PAD5",
-        "PAD6",
-        "PADDRIGHT",
-        "PADDUP",
-        "PADDDOWN",
-        "PADDLEFT",
-        "PADLSTICK",
-        "PADRSTICK",
-        "PADLSHOULDER",
-        "PADRSHOULDER",
-        "PADLTRIGGER",
-        "PADRTRIGGER",
-        "PADFORWARD",
-        "PADBACK",
-        "PADSYSTEM",
-        "PADSOCIAL",
-        "PADPADDLE1",
-        "PADPADDLE2",
-        "PADPADDLE3",
-        "PADPADDLE4"
+        "PAD1", "PAD2", "PAD3", "PAD4", "PAD5", "PAD6",
+        "PADDRIGHT", "PADDUP", "PADDDOWN", "PADDLEFT",
+        "PADLSTICK", "PADRSTICK",
+        "PADLSHOULDER", "PADRSHOULDER",
+        "PADLTRIGGER", "PADRTRIGGER",
+        "PADFORWARD", "PADBACK", "PADSYSTEM", "PADSOCIAL",
+        "PADPADDLE1", "PADPADDLE2", "PADPADDLE3", "PADPADDLE4"
    }},
    { cat = "CATEGORY_KEYBOARD",
      values = {
-        "1", 
-        "2", 
-        "3", 
-        "4" ,
-        "5", 
-        "6", 
-        "7", 
-        "8", 
-        "9", 
-        "0", 
-        "-", 
-        "=", 
-        "[", 
-        "]", 
-        "\\",
-        "'",
-        ",",
-        ".",
-        "'",
-        ";",
-        "/",
-        "`"
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
+        "-", "=", "[", "]", "\\", "'", ",", ".", ";", "/", "`"
    }}
 }
 
 local GamePadActionMap = {
-   FACER=addon.GamePadActions,
-   FACEU=addon.GamePadActions,
-   FACED=addon.GamePadActions,
-   FACEL=addon.GamePadActions,
-   DPADR=addon.GamePadActions,
-   DPADU=addon.GamePadActions,
-   DPADD=addon.GamePadActions,
-   DPADL=addon.GamePadActions,
-   STCKL=addon.GamePadActions,
-   STCKR=addon.GamePadActions,
-   SPADL=addon.GamePadModifiers,
-   SPADR=addon.GamePadModifiers,
-   TRIGL=addon.GamePadModifiers,
-   TRIGR=addon.GamePadModifiers,
-   PPADL=addon.GamePadModifiers,
-   PPADR=addon.GamePadModifiers,
-   TPADL=addon.GamePadActions,
-   TPADR=addon.GamePadActions,
-   SOCIA=addon.GamePadActions,
-   OPTIO=addon.GamePadActions,
-   SYSTM=addon.GamePadActions
+   FACER = addon.GamePadActions, FACEU = addon.GamePadActions,
+   FACED = addon.GamePadActions, FACEL = addon.GamePadActions,
+   DPADR = addon.GamePadActions, DPADU = addon.GamePadActions,
+   DPADD = addon.GamePadActions, DPADL = addon.GamePadActions,
+   STCKL = addon.GamePadActions, STCKR = addon.GamePadActions,
+   SPADL = addon.GamePadModifiers, SPADR = addon.GamePadModifiers,
+   TRIGL = addon.GamePadModifiers, TRIGR = addon.GamePadModifiers,
+   PPADL = addon.GamePadModifiers, PPADR = addon.GamePadModifiers,
+   TPADL = addon.GamePadActions, TPADR = addon.GamePadActions,
+   SOCIA = addon.GamePadActions, OPTIO = addon.GamePadActions,
+   SYSTM = addon.GamePadActions
 }
 
 local GamePadModifierActionMap = {
-   FACER=addon.GamePadModifierActions,
-   FACEU=addon.GamePadModifierActions,
-   FACED=addon.GamePadModifierActions,
-   FACEL=addon.GamePadModifierActions,
-   DPADR=addon.GamePadModifierActions,
-   DPADU=addon.GamePadModifierActions,
-   DPADD=addon.GamePadModifierActions,
-   DPADL=addon.GamePadModifierActions,
-   STCKL=addon.GamePadModifierActions,
-   STCKR=addon.GamePadModifierActions,
-   SPADL=addon.GamePadModifierActions,
-   SPADR=addon.GamePadModifierActions,
-   TRIGL=addon.GamePadModifierActions,
-   TRIGR=addon.GamePadModifierActions,
-   PPADL=addon.GamePadModifierActions,
-   PPADR=addon.GamePadModifierActions,
-   TPADL=addon.GamePadModifierActions,
-   TPADR=addon.GamePadModifierActions,
-   SOCIA=addon.GamePadModifierActions,
-   OPTIO=addon.GamePadModifierActions,
-   SYSTM=addon.GamePadModifierActions,
+   FACER = addon.GamePadModifierActions, FACEU = addon.GamePadModifierActions,
+   FACED = addon.GamePadModifierActions, FACEL = addon.GamePadModifierActions,
+   DPADR = addon.GamePadModifierActions, DPADU = addon.GamePadModifierActions,
+   DPADD = addon.GamePadModifierActions, DPADL = addon.GamePadModifierActions,
+   STCKL = addon.GamePadModifierActions, STCKR = addon.GamePadModifierActions,
+   SPADL = addon.GamePadModifierActions, SPADR = addon.GamePadModifierActions,
+   TRIGL = addon.GamePadModifierActions, TRIGR = addon.GamePadModifierActions,
+   PPADL = addon.GamePadModifierActions, PPADR = addon.GamePadModifierActions,
+   TPADL = addon.GamePadModifierActions, TPADR = addon.GamePadModifierActions,
+   SOCIA = addon.GamePadModifierActions, OPTIO = addon.GamePadModifierActions,
+   SYSTM = addon.GamePadModifierActions,
 }
 
 local GamePadHotbarMap = {
-   FACER=addon.HotbarActions,
-   FACEU=addon.HotbarActions,
-   FACED=addon.HotbarActions,
-   FACEL=addon.HotbarActions,
-   DPADR=addon.HotbarActions,
-   DPADU=addon.HotbarActions,
-   DPADD=addon.HotbarActions,
-   DPADL=addon.HotbarActions,
-   STCKL=addon.GamePadModifierActions,
-   STCKR=addon.GamePadModifierActions,
-   SPADL=addon.GamePadModifierActions,
-   SPADR=addon.GamePadModifierActions,
-   TRIGL=addon.GamePadModifierActions,
-   TRIGR=addon.GamePadModifierActions,
-   PPADL=addon.GamePadModifierActions,
-   PPADR=addon.GamePadModifierActions,
-   TPADL=addon.GamePadModifierActions,
-   TPADR=addon.GamePadModifierActions,
-   SOCIA=addon.GamePadModifierActions,
-   OPTIO=addon.GamePadModifierActions,
-   SYSTM=addon.GamePadModifierActions,
+   FACER = addon.HotbarActions, FACEU = addon.HotbarActions,
+   FACED = addon.HotbarActions, FACEL = addon.HotbarActions,
+   DPADR = addon.HotbarActions, DPADU = addon.HotbarActions,
+   DPADD = addon.HotbarActions, DPADL = addon.HotbarActions,
+   STCKL = addon.GamePadModifierActions, STCKR = addon.GamePadModifierActions,
+   SPADL = addon.GamePadModifierActions, SPADR = addon.GamePadModifierActions,
+   TRIGL = addon.GamePadModifierActions, TRIGR = addon.GamePadModifierActions,
+   PPADL = addon.GamePadModifierActions, PPADR = addon.GamePadModifierActions,
+   TPADL = addon.GamePadModifierActions, TPADR = addon.GamePadModifierActions,
+   SOCIA = addon.GamePadModifierActions, OPTIO = addon.GamePadModifierActions,
+   SYSTM = addon.GamePadModifierActions,
+}
+
+local TAB_SPECS = {
+   { text = "DEFAULT", prefix = "",      tip = locale.defaultTabToolTip },
+   { text = "SPADL",   prefix = "SPADL", tip = locale.spadlTabToolTip },
+   { text = "SPADR",   prefix = "SPADR", tip = locale.spadrTabToolTip },
+   { text = "PPADL",   prefix = "PPADL", tip = locale.ppadlTabToolTip },
+   { text = "PPADR",   prefix = "PPADR", tip = locale.ppadrTabToolTip },
 }
 
 local function ActionsAvailable(button, prefix, ActionType)
@@ -139,516 +80,479 @@ local function ActionsAvailable(button, prefix, ActionType)
       if prefix == button then
          return false
       end
-      if config.PadActions[button]["ACTION"] == "LEFTHOTBAR" or
-         config.PadActions[button]["ACTION"] == "RIGHTHOTBAR" or
-         config.PadActions[button]["ACTION"] == "HOLDEXPANDED" or
-         config.PadActions[button]["ACTION"] == "LEFTEXPANDED" or
-         config.PadActions[button]["ACTION"] == "RIGHTEXPANDED" then
+      local act = config.PadActions[button]["ACTION"]
+      if act == "LEFTHOTBAR" or act == "RIGHTHOTBAR" or
+         act == "HOLDEXPANDED" or act == "LEFTEXPANDED" or
+         act == "RIGHTEXPANDED" then
          return false
       end
    end
    return true
 end
 
-local ActionUI = {}
+local ActionUI = {
+   currentPrefix = "",
+}
 
 function ActionUI:CreateFrame()
-   self.ActionFrame = CreateFrame("Frame", ADDON .. "ActionsSettings", self.ConfigFrame)
+   self.ActionFrame = CreateFrame("Frame", ADDON .. "ActionsSettings")
    self.ActionFrame.name = "Actions"
-   self.ActionFrame.parent = cfgUI.ConfigFrame.name
    self.ActionFrame:Hide()
 
    self.ActionFrame:SetScript("OnShow", function(ActionFrame)
-      local scrollFrame = CreateFrame("ScrollFrame", nil, ActionFrame, "UIPanelScrollFrameTemplate")
+      local scrollFrame = CreateFrame(
+         "ScrollFrame", nil, ActionFrame, "UIPanelScrollFrameTemplate"
+      )
       scrollFrame:SetPoint("TOPLEFT", 3, -4)
       scrollFrame:SetPoint("BOTTOMRIGHT", -27, 4)
-      
-      local scrollChild = CreateFrame("Frame")
+
+      local scrollChild = CreateFrame("Frame", nil, scrollFrame)
       scrollFrame:SetScrollChild(scrollChild)
-      scrollChild:SetWidth(ActionFrame:GetWidth()-cfgUI.Inset)
+      scrollChild:SetWidth(ActionFrame:GetWidth() - cfgUI.Inset)
       scrollChild:SetHeight(1)
-      
-      local title = scrollChild:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
+
+      local title = scrollChild:CreateFontString(
+         nil, "ARTWORK", "GameFontHighlightHuge"
+      )
       title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
       title:SetText("Actions Settings")
-      
-      local anchor = title
-      anchor = ActionUI:CreatePadBindings(scrollChild, anchor)
-      
-      anchor, tab1, tab2, tab3, tab4, tab5 =
-         ActionUI:CreateTabFrame(scrollChild, anchor)
 
-      ActionUI:CreatePadActions(tab1, tab1, "", GamePadActionMap, GamePadHotbarMap)
-      ActionUI:CreatePadActions(tab2, tab2, "SPADL", GamePadModifierActionMap, GamePadHotbarMap)
-      ActionUI:CreatePadActions(tab3, tab3, "SPADR", GamePadModifierActionMap, GamePadHotbarMap)
-      ActionUI:CreatePadActions(tab4, tab4, "PPADL", GamePadModifierActionMap, GamePadHotbarMap)
-      ActionUI:CreatePadActions(tab5, tab5, "PPADR", GamePadModifierActionMap, GamePadHotbarMap)
-      
-      cfgUI:AddRefreshCallback(self.ActionFrame, function()
-         local spadlactive = false
-         local spadractive = false
-         local ppadlactive = false
-         local ppadractive = false
-         
-         for i,button in ipairs(GamePadButtonList) do
-            if config.PadActions[button].ACTION == "LEFTSHOULDER" then spadlactive = true end
-            if config.PadActions[button].ACTION == "RIGHTSHOULDER" then spadractive = true end
-            if config.PadActions[button].ACTION == "LEFTPADDLE" then ppadlactive = true end
-            if config.PadActions[button].ACTION == "RIGHTPADDLE" then ppadractive = true end
+      local bindingRows = {}
+      local actionRows  = {}
+      local activeTab   = 1
+      local nav
+      local tabButtons
+
+      local function OnTabChanged(tabIdx, prefix)
+         activeTab = tabIdx
+         self.currentPrefix = prefix
+         cfgUI:CloseActiveMenus()
+         cfgUI:Refresh()
+         if nav then
+            nav:UpdateHighlight()
          end
-         PanelTemplates_SetTabEnabled(anchor, 2, spadlactive)
-         PanelTemplates_SetTabEnabled(anchor, 3, spadractive)
-         PanelTemplates_SetTabEnabled(anchor, 4, ppadlactive)
-         PanelTemplates_SetTabEnabled(anchor, 5, ppadractive)
+      end
+
+      nav = cfgUI:AttachGamepadGrid(
+         ActionFrame, scrollFrame, scrollChild,
+         function(step)
+            if not tabButtons then return end
+            for offset = 1, #TAB_SPECS do
+               local nextTab = ((activeTab - 1 + step * offset) % #TAB_SPECS) + 1
+               if tabButtons[nextTab] and tabButtons[nextTab]:IsEnabled() then
+                  tabButtons[nextTab]:Click()
+                  break
+               end
+            end
+         end
+      )
+
+      local anchor = self:CreatePadBindings(scrollChild, title, bindingRows)
+
+      local tabframe
+      tabframe, tabButtons = self:CreateTabFrame(
+         scrollChild, anchor, OnTabChanged
+      )
+
+      -- Single shared set of 42 action dropdowns reused across all 5 tabs
+      self:CreatePadActions(tabframe, tabframe, actionRows)
+
+      -- Build the 3-column navigation grid once
+      for r = 1, #bindingRows do
+         local pair = actionRows[r]
+         if pair then
+            nav:AddRow(bindingRows[r], pair[1], pair[2])
+         else
+            nav:AddRow(bindingRows[r])
+         end
+      end
+
+      cfgUI:AddRefreshCallback(self.ActionFrame, function()
+         local spadl, spadr, ppadl, ppadr = false, false, false, false
+         for _, button in ipairs(GamePadButtonList) do
+            local act = config.PadActions[button].ACTION
+            if act == "LEFTSHOULDER"  then spadl = true end
+            if act == "RIGHTSHOULDER" then spadr = true end
+            if act == "LEFTPADDLE"    then ppadl = true end
+            if act == "RIGHTPADDLE"   then ppadr = true end
+         end
+         
+         tabButtons[2]:SetEnabled(spadl)
+         tabButtons[3]:SetEnabled(spadr)
+         tabButtons[4]:SetEnabled(ppadl)
+         tabButtons[5]:SetEnabled(ppadr)
+         
+         if tabframe.leftHint then
+            tabframe.leftHint:SetText(addon:GetButtonIcon("SPADL"))
+         end
+         if tabframe.rightHint then
+            tabframe.rightHint:SetText(addon:GetButtonIcon("SPADR"))
+         end
+
+         -- Fall back to DEFAULT tab if the active modifier tab became disabled
+         if activeTab > 1 and not tabButtons[activeTab]:IsEnabled() then
+            tabButtons[1]:Click()
+            return
+         end
+         
+         nav:UpdateHighlight()
       end)
-      
-      ActionFrame:SetScript("OnShow", function(frame) cfgUI:Refresh() end) 
+
+      ActionFrame:SetScript("OnShow", function()
+         cfgUI:Refresh()
+         nav:UpdateHighlight()
+      end)
       cfgUI:Refresh()
+      nav:UpdateHighlight()
    end)
 
-   Settings.RegisterCanvasLayoutSubcategory(cfgUI.category,
-                                            self.ActionFrame,
-                                            self.ActionFrame.name)
+   cfgUI:RegisterPage(self.ActionFrame, self.ActionFrame.name)
 end
 
-function ActionUI:CreateTabFrame(configFrame, anchorFrame)
-   local tabframe = CreateFrame("Frame", ADDON .. "ActionTabFrame", configFrame, "BackdropTemplate")
+function ActionUI:CreateTabFrame(configFrame, anchorFrame, onTabChanged)
+   local tabframe = CreateFrame(
+      "Frame", ADDON .. "ActionTabFrame", configFrame, "BackdropTemplate"
+   )
    tabframe:EnableMouse(true)
    tabframe:SetHeight(anchorFrame:GetHeight())
-   tabframe:SetWidth(2*(configFrame:GetWidth() - 2*cfgUI.Inset)/3)
-   tabframe:SetBackdropColor(0, 0, 1, .5)
-
+   tabframe:SetWidth(2 * (configFrame:GetWidth() - 2 * cfgUI.Inset) / 3)
    tabframe:SetPoint("TOPLEFT", anchorFrame, "TOPRIGHT", 0, 0)
-
    tabframe:SetBackdrop({
-        bgFile="Interface/DialogFrame/UI-DialogBox-Background",
-        edgeFile="Interface/DialogFrame/UI-DialogBox-Gold-Border",
-	tile = false,
-	tileEdge = false,
-	tileSize = 0,
-	edgeSize = 16,
-	insets = { left = 0, right = 0, top = 0, bottom = 0 }
+      bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
+      edgeFile = "Interface/DialogFrame/UI-DialogBox-Gold-Border",
+      tile = false, tileEdge = false, tileSize = 0, edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 }
    })
 
-   local tab1frame = CreateFrame("Frame", tabframe:GetName() .. "Page1", tabframe)
-   tab1frame:SetPoint("TOPLEFT", tabframe, "TOPLEFT", 0, 0)
-   tab1frame:SetHeight(tabframe:GetHeight())
-   tab1frame:SetWidth(tabframe:GetWidth())
-   
-   local tab2frame = CreateFrame("Frame", tabframe:GetName() .. "Page2", tabframe)
-   tab2frame:SetPoint("TOPLEFT", tabframe, "TOPLEFT", 0, 0)
-   tab2frame:SetHeight(tabframe:GetHeight())
-   tab2frame:SetWidth(tabframe:GetWidth())
+   local tabButtons = {}
 
-   local tab3frame = CreateFrame("Frame", tabframe:GetName() .. "Page3", tabframe)
-   tab3frame:SetPoint("TOPLEFT", tabframe, "TOPLEFT", 0, 0)
-   tab3frame:SetHeight(tabframe:GetHeight())
-   tab3frame:SetWidth(tabframe:GetWidth())
+   local function SelectTab(idx)
+      local spec = TAB_SPECS[idx]
+      if not spec then return end
+      for i, b in ipairs(tabButtons) do
+         local selected = (i == idx)
+         b.isSelected = selected
+         cfgUI:SetTabButtonSelected(b, selected)
+      end
+      if onTabChanged then
+         onTabChanged(idx, spec.prefix)
+      end
+   end
 
-   local tab4frame = CreateFrame("Frame", tabframe:GetName() .. "Page4", tabframe)
-   tab4frame:SetPoint("TOPLEFT", tabframe, "TOPLEFT", 0, 0)
-   tab4frame:SetHeight(tabframe:GetHeight())
-   tab4frame:SetWidth(tabframe:GetWidth())
+   local leftShoulderHint = tabframe:CreateFontString(
+      nil, "ARTWORK", "GameFontNormal"
+   )
+   leftShoulderHint:SetHeight(24)
+   leftShoulderHint:SetPoint("BOTTOMLEFT", tabframe, "TOPLEFT", 4, 0)
+   leftShoulderHint:SetJustifyH("CENTER")
+   leftShoulderHint:SetJustifyV("MIDDLE")
+   leftShoulderHint:SetText(addon:GetButtonIcon("SPADL"))
+   tabframe.leftHint = leftShoulderHint
 
-   local tab5frame = CreateFrame("Frame", tabframe:GetName() .. "Page5", tabframe)
-   tab5frame:SetPoint("TOPLEFT", tabframe, "TOPLEFT", 0, 0)
-   tab5frame:SetHeight(tabframe:GetHeight())
-   tab5frame:SetWidth(tabframe:GetWidth())
-   
-   --[[
-      Tab Default
-   --]]
+   for idx, spec in ipairs(TAB_SPECS) do
+      local btn = cfgUI:CreateTabButton(
+         tabframe, tabframe:GetName() .. "Tab" .. idx,
+         spec.text, cfgUI.TabWidth - 2, spec.tip,
+         function()
+            SelectTab(idx)
+         end
+      )
+      btn:SetFrameLevel(tabframe:GetFrameLevel() + 5)
+      if idx == 1 then
+         btn:SetPoint(
+            "BOTTOMLEFT", leftShoulderHint, "BOTTOMRIGHT", 2, -3
+         )
+      else
+         btn:SetPoint("BOTTOMLEFT", tabButtons[idx - 1], "BOTTOMRIGHT", 1, 0)
+      end
+      btn:SetID(idx)
+      tabButtons[idx] = btn
+   end
 
-   local tab1button = CreateFrame("Button", tabframe:GetName() .. "Tab1", tabframe, "PanelTopTabButtonTemplate")
-   tab1button:SetPoint("BOTTOMLEFT", tabframe, "TOPLEFT", 0, 0)
-   tab1button:SetHeight(cfgUI.TabHeight)
-   tab1button:SetWidth(cfgUI.TabWidth)
-   tab1button:SetText("DEFAULT")
-   tab1button:SetID(1)
+   local rightShoulderHint = tabframe:CreateFontString(
+      nil, "ARTWORK", "GameFontNormal"
+   )
+   rightShoulderHint:SetHeight(24)
+   rightShoulderHint:SetPoint(
+      "BOTTOMLEFT", tabButtons[#TAB_SPECS], "BOTTOMRIGHT", 2, 3
+   )
+   rightShoulderHint:SetJustifyH("CENTER")
+   rightShoulderHint:SetJustifyV("MIDDLE")
+   rightShoulderHint:SetText(addon:GetButtonIcon("SPADR"))
+   tabframe.rightHint = rightShoulderHint
 
-   cfgUI:AddToolTip(tab1button, locale.defaultTabToolTip, true)
-            
-   tab1button:SetScript("OnClick", function(self)
-       PanelTemplates_SetTab(tabframe, 1)
-       tab1frame:Show()
-       tab2frame:Hide()
-       tab3frame:Hide()
-       tab4frame:Hide()
-       tab5frame:Hide()
-   end)
-   
-   --[[
-      Tab Left Shoulder
-   --]]
-   
-   local tab2button = CreateFrame("Button", tabframe:GetName() .. "Tab2", tabframe, "PanelTopTabButtonTemplate")
-   tab2button:SetPoint("TOPLEFT", tab1button, "TOPRIGHT", 0, 0)
-   tab2button:SetHeight(cfgUI.TabHeight)
-   tab2button:SetWidth(cfgUI.TabWidth)
-   tab2button:SetText("SPADL")
-   tab2button:SetID(2)
-   
-   cfgUI:AddToolTip(tab2button, locale.spadlTabToolTip, true)
-   
-   tab2button:SetScript("OnClick", function(self)
-       PanelTemplates_SetTab(tabframe, 2)
-       tab1frame:Hide()
-       tab2frame:Show()
-       tab3frame:Hide()
-       tab4frame:Hide()
-       tab5frame:Hide()
-   end)
-   
-   --[[
-      Tab Right Shoulder
-   --]]
-   
-   local tab3button = CreateFrame("Button", tabframe:GetName() .. "Tab3", tabframe, "PanelTopTabButtonTemplate")
-   tab3button:SetPoint("TOPLEFT", tab2button, "TOPRIGHT", 0, 0)
-   tab3button:SetHeight(cfgUI.TabHeight)
-   tab3button:SetWidth(cfgUI.TabWidth)
-   tab3button:SetText("SPADR")
-   tab3button:SetID(3)
-
-   cfgUI:AddToolTip(tab3button, locale.spadrTabToolTip, true)
-   
-   tab3button:SetScript("OnClick", function(self)
-       PanelTemplates_SetTab(tabframe, 3)
-       tab1frame:Hide()
-       tab2frame:Hide()
-       tab3frame:Show()
-       tab4frame:Hide()
-       tab5frame:Hide()
-   end)
-   
-   --[[
-      Tab Left Paddle
-   --]]
-
-   local tab4button = CreateFrame("Button", tabframe:GetName() .. "Tab4", tabframe, "PanelTopTabButtonTemplate")
-   tab4button:SetPoint("TOPLEFT", tab3button, "TOPRIGHT", 0, 0)
-   tab4button:SetHeight(cfgUI.TabHeight)
-   tab4button:SetWidth(cfgUI.TabWidth)
-   tab4button:SetText("PPADL")
-   tab4button:SetID(4)
-
-   cfgUI:AddToolTip(tab4button, locale.ppadlTabToolTip, true)
-
-   tab4button:SetScript("OnClick", function(self)
-       PanelTemplates_SetTab(tabframe, 4)
-       tab1frame:Hide()
-       tab2frame:Hide()
-       tab3frame:Hide()
-       tab4frame:Show()
-       tab5frame:Hide()
-   end)
-   
-   --[[
-      Tab Right Paddle
-   --]]
-
-   local tab5button = CreateFrame("Button", tabframe:GetName() .. "Tab5", tabframe, "PanelTopTabButtonTemplate")
-   tab5button:SetPoint("TOPLEFT", tab4button, "TOPRIGHT", 0, 0)
-   tab5button:SetHeight(cfgUI.TabHeight)
-   tab5button:SetWidth(cfgUI.TabWidth)
-   tab5button:SetText("PPADR")
-   tab5button:SetID(5)
-
-   cfgUI:AddToolTip(tab5button, locale.ppadrTabToolTip, true)
-
-   tab5button:SetScript("OnClick", function(self)
-       PanelTemplates_SetTab(tabframe, 5)
-       tab1frame:Hide()
-       tab2frame:Hide()
-       tab3frame:Hide()
-       tab4frame:Hide()
-       tab5frame:Show()
-   end)
-   
-   tabframe:SetScript("OnShow", function(self)
-      PanelTemplates_SetTab(tabframe, 1)
-      tab1frame:Show()
-      tab2frame:Hide()
-      tab3frame:Hide()
-      tab4frame:Hide()
-      tab5frame:Hide()
+   tabframe:SetScript("OnShow", function()
+      SelectTab(1)
    end)
 
-   PanelTemplates_SetNumTabs(tabframe, 5)
-   PanelTemplates_SetTab(tabframe, 1)
-   tab1frame:Show()
-   tab2frame:Hide()
-   tab3frame:Hide()
-   tab4frame:Hide()
-   tab5frame:Hide()
-      
-   return tabframe, tab1frame, tab2frame, tab3frame, tab4frame, tab5frame
+   SelectTab(1)
+
+   return tabframe, tabButtons
 end
 
-function ActionUI:CreatePadBindings(configFrame, anchorFrame)
-   local DropDownWidth = configFrame:GetWidth()/3 - cfgUI.SymbolWidth - cfgUI.DropDownSpacing - 2*cfgUI.Inset
+function ActionUI:CreatePadBindings(configFrame, anchorFrame, bindingRows)
+   local DropDownWidth =
+      configFrame:GetWidth() / 3
+      - cfgUI.SymbolWidth - cfgUI.DropDownSpacing - 2 * cfgUI.Inset
 
-   local bindingframe = CreateFrame("Frame", nil, configFrame, "BackdropTemplate")
+   local bindingframe = CreateFrame(
+      "Frame", nil, configFrame, "BackdropTemplate"
+   )
    bindingframe:EnableMouse(true)
-   bindingframe:SetHeight(#GamePadButtonList * 32 + 2*cfgUI.TextHeight + cfgUI.ConfigSpacing)
-   --bindingframe:SetWidth(cfgUI.SymbolWidth + DropDownWidth + cfgUI.DropDownSpacing + 2*cfgUI.Inset)
-   bindingframe:SetWidth((configFrame:GetWidth() - 2*cfgUI.Inset)/3)
+   bindingframe:SetHeight(
+      #GamePadButtonList * 32 + 2 * cfgUI.TextHeight + cfgUI.ConfigSpacing
+   )
+   bindingframe:SetWidth((configFrame:GetWidth() - 2 * cfgUI.Inset) / 3)
    bindingframe:SetBackdropColor(0, 0, 1, .5)
-   bindingframe:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing -anchorFrame:GetHeight())
-
+   bindingframe:SetPoint(
+      "TOPLEFT", anchorFrame, "BOTTOMLEFT",
+      0, -cfgUI.ConfigSpacing - anchorFrame:GetHeight()
+   )
    bindingframe:SetBackdrop({
-        bgFile="Interface/DialogFrame/UI-DialogBox-Background",
-        edgeFile="Interface/DialogFrame/UI-DialogBox-Border",
-	tile = false,
-	tileEdge = false,
-	tileSize = 0,
-	edgeSize = 16,
-	insets = { left = 0, right = 0, top = 0, bottom = 0 }
+      bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
+      edgeFile = "Interface/DialogFrame/UI-DialogBox-Border",
+      tile = false, tileEdge = false, tileSize = 0, edgeSize = 16,
+      insets = { left = 0, right = 0, top = 0, bottom = 0 }
    })
 
-   local buttonsubtitle = bindingframe:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-   buttonsubtitle:SetHeight(cfgUI.TextHeight)
-   buttonsubtitle:SetWidth(cfgUI.SymbolWidth+cfgUI.Inset)
-   buttonsubtitle:SetPoint("TOPLEFT", bindingframe, "TOPLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing)
-   buttonsubtitle:SetNonSpaceWrap(true)
+   local buttonsubtitle = bindingframe:CreateFontString(
+      nil, "ARTWORK", "GameFontNormal"
+   )
+   buttonsubtitle:SetSize(
+      cfgUI.SymbolWidth + cfgUI.Inset, cfgUI.TextHeight
+   )
+   buttonsubtitle:SetPoint(
+      "TOPLEFT", bindingframe, "TOPLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing
+   )
    buttonsubtitle:SetJustifyH("CENTER")
    buttonsubtitle:SetJustifyV("TOP")
    buttonsubtitle:SetText("Button")
-   
-   local bindingsubtitle = bindingframe:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-   bindingsubtitle:SetHeight(cfgUI.TextHeight)
-   bindingsubtitle:SetWidth(DropDownWidth)
+
+   local bindingsubtitle = bindingframe:CreateFontString(
+      nil, "ARTWORK", "GameFontNormal"
+   )
+   bindingsubtitle:SetSize(DropDownWidth, cfgUI.TextHeight)
    bindingsubtitle:SetPoint("TOPLEFT", buttonsubtitle, "TOPRIGHT", 0, 0)
-   bindingsubtitle:SetNonSpaceWrap(true)
    bindingsubtitle:SetJustifyH("CENTER")
    bindingsubtitle:SetJustifyV("TOP")
    bindingsubtitle:SetText("Binding")
-
    cfgUI:AddToolTip(bindingsubtitle, locale.bindingToolTip, true)
-   
+
    local function IsBindingSelected(data)
       local button, binding = unpack(data)
       return config.PadActions[button].BIND == binding
    end
-   
+
    local function SetBindingSelected(data)
       local button, binding = unpack(data)
       if binding ~= "NONE" then
          for btn, attributes in pairs(config.PadActions) do
-            if btn ~= arg1 then
-               if attributes.BIND == binding then
-                  config.PadActions[btn].BIND = "NONE"
-                  break
-               end
+            if btn ~= button and attributes.BIND == binding then
+               config.PadActions[btn].BIND = "NONE"
+               break
             end
          end
       end
       config.PadActions[button].BIND = binding
       cfgUI:Refresh(true)
    end
-   
+
    local buttoninset = cfgUI.Inset
    local buttonanchor = buttonsubtitle
    local bindinganchor = bindingsubtitle
-   for i,button in ipairs(GamePadButtonList) do
+   for _, button in ipairs(GamePadButtonList) do
       if config.PadActions[button] then
-         local attributes = config.PadActions[button]
-         local buttonsubtitle = bindingframe:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-         buttonsubtitle:SetHeight(32)
-         buttonsubtitle:SetWidth(cfgUI.SymbolWidth)
-         buttonsubtitle:SetPoint("TOPLEFT", buttonanchor, "BOTTOMLEFT", 0.5*buttoninset, 0)
-         buttonsubtitle:SetNonSpaceWrap(true)
-         buttonsubtitle:SetJustifyH("CENTER")
-         buttonsubtitle:SetJustifyV("TOP")
-         buttonsubtitle:SetText(addon:GetButtonIcon(button))
-         buttonsubtitle:SetScript("OnShow", function(frame) buttonsubtitle:SetText(addon:GetButtonIcon(button)) end) 
-
          local function GeneratorFunction(owner, rootDescription)
-            rootDescription:SetScrollMode(bindingframe:GetHeight()*0.75)
-            for i,data in ipairs(GamePadBindingList) do
-               if locale:GetText(data.cat) ~= "" then
+            rootDescription:SetScrollMode(bindingframe:GetHeight() * 0.75)
+            for _, data in ipairs(GamePadBindingList) do
+               if data.cat and locale:GetText(data.cat) ~= "" then
                   rootDescription:CreateTitle(locale:GetText(data.cat))
                end
-               for _,binding in ipairs(data.values) do
-                  rootDescription:CreateRadio(binding, IsBindingSelected, SetBindingSelected, {button, binding})
+               for _, binding in ipairs(data.values) do
+                  rootDescription:CreateRadio(
+                     binding, IsBindingSelected, SetBindingSelected,
+                     { button, binding }
+                  )
                end
             end
          end
-         
-         local BindingDropDown = CreateFrame("DropdownButton", nil, bindingframe, "WowStyle1DropdownTemplate")
+
+         local BindingDropDown = CreateFrame(
+            "DropdownButton", nil, bindingframe, "CrossHotbarDropdownTemplate"
+         )
          BindingDropDown:SetDefaultText("NONE")
          BindingDropDown:SetPoint("TOP", bindinganchor, "BOTTOM", 0, 0)
-         BindingDropDown:SetWidth(DropDownWidth-cfgUI.DropDownSpacing)
-         BindingDropDown:SetHeight(buttonsubtitle:GetHeight())
+         BindingDropDown:SetSize(DropDownWidth - cfgUI.DropDownSpacing, 32)
          BindingDropDown:SetupMenu(GeneratorFunction)
 
-         cfgUI:AddRefreshCallback(self.ActionFrame, function() BindingDropDown:GenerateMenu() end)
-         
-         buttoninset = 0
-         buttonanchor = buttonsubtitle
+         local iconLabel = bindingframe:CreateFontString(
+            nil, "ARTWORK", "GameFontNormal"
+         )
+         iconLabel:SetSize(cfgUI.SymbolWidth, 32)
+         iconLabel:SetPoint(
+            "RIGHT", BindingDropDown, "LEFT", -cfgUI.DropDownSpacing / 2, 0
+         )
+         iconLabel:SetJustifyH("CENTER")
+         iconLabel:SetJustifyV("MIDDLE")
+         iconLabel:SetText(addon:GetButtonIcon(button))
+         iconLabel:SetScript("OnShow", function()
+            iconLabel:SetText(addon:GetButtonIcon(button))
+         end)
+
+         if bindingRows then
+            table.insert(bindingRows, BindingDropDown)
+         end
+
+         cfgUI:AddRefreshCallback(self.ActionFrame, function()
+            BindingDropDown:GenerateMenu()
+         end)
+
          bindinganchor = BindingDropDown
       end
    end
-   
+
    return bindingframe
 end
 
-function ActionUI:CreatePadActions(configFrame, anchorFrame, prefix, ActionMap, HotbarMap)
-   local DropDownWidth = configFrame:GetWidth()/2 - cfgUI.DropDownSpacing 
+function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
+   local DropDownWidth = configFrame:GetWidth() / 2 - cfgUI.DropDownSpacing
 
-   local actionsubtitle = configFrame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-   actionsubtitle:SetHeight(cfgUI.TextHeight)
-   actionsubtitle:SetWidth(DropDownWidth)
-   actionsubtitle:SetPoint("TOPLEFT", anchorFrame, "TOPLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing)
-   actionsubtitle:SetNonSpaceWrap(true)
+   local actionsubtitle = configFrame:CreateFontString(
+      nil, "ARTWORK", "GameFontNormal"
+   )
+   actionsubtitle:SetSize(DropDownWidth, cfgUI.TextHeight)
+   actionsubtitle:SetPoint(
+      "TOPLEFT", anchorFrame, "TOPLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing
+   )
    actionsubtitle:SetJustifyH("CENTER")
    actionsubtitle:SetJustifyV("TOP")
    actionsubtitle:SetText("Action")
-   
    cfgUI:AddToolTip(actionsubtitle, locale.actionToolTip, true)
-   
-   local hotbarsubtitle = configFrame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-   hotbarsubtitle:SetHeight(cfgUI.TextHeight)
-   hotbarsubtitle:SetWidth(DropDownWidth)
+
+   local hotbarsubtitle = configFrame:CreateFontString(
+      nil, "ARTWORK", "GameFontNormal"
+   )
+   hotbarsubtitle:SetSize(DropDownWidth, cfgUI.TextHeight)
    hotbarsubtitle:SetPoint("TOPLEFT", actionsubtitle, "TOPRIGHT", 0, 0)
-   hotbarsubtitle:SetNonSpaceWrap(true)
    hotbarsubtitle:SetJustifyH("CENTER")
    hotbarsubtitle:SetJustifyV("TOP")
    hotbarsubtitle:SetText("Hotbar Action")
-
    cfgUI:AddToolTip(hotbarsubtitle, locale.hotbaractionToolTip, true)
-   
-   local function IsActionSelected(data)
-      local button, action = unpack(data)
-      return config.PadActions[button][prefix .. "ACTION"] == action
-   end
-   
-   local function SetActionSelected(data)
-      local button, action = unpack(data)
-      if action ~= "NONE" then
-         for btn, attributes in pairs(config.PadActions) do
-            if btn ~= button then
-               if attributes[prefix .. "ACTION"] == action then
-                  config.PadActions[btn][prefix .. "ACTION"] = "NONE"
+
+   local function MakeSelectionFuncs(keySuffix)
+      local function IsSelected(data)
+         local button, action = unpack(data)
+         local fullKey = self.currentPrefix .. keySuffix
+         return config.PadActions[button][fullKey] == action
+      end
+      local function SetSelected(data)
+         local button, action = unpack(data)
+         local fullKey = self.currentPrefix .. keySuffix
+         if action ~= "NONE" then
+            for btn, attributes in pairs(config.PadActions) do
+               if btn ~= button and attributes[fullKey] == action then
+                  config.PadActions[btn][fullKey] = "NONE"
                   break
                end
             end
          end
+         config.PadActions[button][fullKey] = action
+         cfgUI:Refresh(true)
       end
-      config.PadActions[button][prefix .. "ACTION"] = action
-      cfgUI:Refresh(true)
+      return IsSelected, SetSelected
    end
 
-   local function IsHotbarActionSelected(data)
-      local button, action = unpack(data)
-      return config.PadActions[button][prefix .. "TRIGACTION"] == action
-   end
-   
-   local function SetHotbarActionSelected(data)
-      local button, action = unpack(data)
-      if action ~= "NONE" then
-         for btn, attributes in pairs(config.PadActions) do
-            if btn ~= button then
-               if attributes[prefix .. "TRIGACTION"] == action then
-                  config.PadActions[btn][prefix .. "TRIGACTION"] = "NONE"
-                  break
+   local IsActionSelected, SetActionSelected = MakeSelectionFuncs("ACTION")
+   local IsHotbarSelected, SetHotbarSelected = MakeSelectionFuncs("TRIGACTION")
+
+   local function BuildActionGenerator(button, keySuffix, isSel, setSel)
+      return function(owner, rootDescription)
+         local prefix = self.currentPrefix
+         local mapTable
+         if keySuffix == "ACTION" then
+            mapTable = (prefix == "")
+               and GamePadActionMap or GamePadModifierActionMap
+         else
+            mapTable = GamePadHotbarMap
+         end
+
+         rootDescription:SetScrollMode(configFrame:GetHeight() * 0.75)
+         local lists = {{ cat = "", values = { "NONE" } }}
+         if ActionsAvailable(button, prefix, keySuffix) then
+            lists = mapTable[button]
+         end
+         for _, data in ipairs(lists) do
+            if data.cat and data.cat ~= "" and locale:GetText(data.cat) ~= "" then
+               rootDescription:CreateTitle(locale:GetText(data.cat))
+            end
+            for _, action in ipairs(data.values) do
+               local radio = rootDescription:CreateRadio(
+                  action, isSel, setSel, { button, action }
+               )
+               local tiptext = locale:GetToolTip(data.cat, action)
+               if tiptext ~= nil then
+                  radio:SetTooltip(function(tooltip, elementDescription)
+                     local label = elementDescription
+                        and elementDescription.text or action
+                     GameTooltip_SetTitle(tooltip, label)
+                     GameTooltip_AddNormalLine(tooltip, tiptext)
+                  end)
                end
             end
          end
       end
-      config.PadActions[button][prefix .. "TRIGACTION"] = action
-      cfgUI:Refresh(true)
-   end
-
-   local actionToolTip = function(tooltip, elementDescription)
-      GameTooltip_SetTitle(tooltip, MenuUtil.GetElementText(elementDescription))
-      GameTooltip_AddNormalLine(tooltip, locale.actionToolTip)
-   end
-
-   local hotActionToolTip = function(tooltip, elementDescription)
-      GameTooltip_SetTitle(tooltip, MenuUtil.GetElementText(elementDescription))
-      GameTooltip_AddNormalLine(tooltip, locale.hotbaractionToolTip)
    end
 
    local actionanchor = actionsubtitle
    local hotbaranchor = hotbarsubtitle
-   for i,button in ipairs(GamePadButtonList) do
+   for _, button in ipairs(GamePadButtonList) do
       if config.PadActions[button] then
-
-         local function ActionGeneratorFunction(owner, rootDescription)
-            rootDescription:SetScrollMode(configFrame:GetHeight()*.75)
-            local actionlists = {{ cat = "", values =  { "NONE" } }}
-            if ActionsAvailable(button, prefix, "ACTION") then
-               actionlists = ActionMap[button]
-            else
-               config.PadActions[button][prefix .. "ACTION"] = "NONE"
-            end 
-            for i,data in ipairs(actionlists) do
-               if locale:GetText(data.cat) ~= "" then
-                  local title = rootDescription:CreateTitle(locale:GetText(data.cat))
-               end
-               for _,action in ipairs(data.values) do
-                  local radio = rootDescription:CreateRadio(action, IsActionSelected, SetActionSelected, {button, action})
-                  local tiptext = locale:GetToolTip(data.cat, action)
-                  if tiptext ~= nil then
-                     radio:SetTooltip(function(tooltip, elementDescription)
-                        GameTooltip_SetTitle(tooltip, MenuUtil.GetElementText(elementDescription))
-                        GameTooltip_AddNormalLine(tooltip, tiptext)
-                     end)
-                  end
-               end
-            end
-         end
-         
-         local ActionDropDown = CreateFrame("DropdownButton", nil, configFrame, "WowStyle1DropdownTemplate")
+         local ActionDropDown = CreateFrame(
+            "DropdownButton", nil, configFrame, "CrossHotbarDropdownTemplate"
+         )
          ActionDropDown:SetDefaultText("NONE")
          ActionDropDown:SetPoint("TOP", actionanchor, "BOTTOM", 0, 0)
-         ActionDropDown:SetWidth(DropDownWidth-cfgUI.DropDownSpacing)
-         ActionDropDown:SetHeight(32)
-         ActionDropDown:SetupMenu(ActionGeneratorFunction)
+         ActionDropDown:SetSize(DropDownWidth - cfgUI.DropDownSpacing, 32)
+         ActionDropDown:SetupMenu(
+            BuildActionGenerator(
+               button, "ACTION", IsActionSelected, SetActionSelected
+            )
+         )
 
-         cfgUI:AddRefreshCallback(configFrame, function() ActionDropDown:GenerateMenu() end)
-
-         local function HotbarActionGeneratorFunction(owner, rootDescription)
-            rootDescription:SetScrollMode(configFrame:GetHeight()*0.75)
-            local actionlists = {{ cat = "", values =  {"NONE"} }}
-            if ActionsAvailable(button, prefix, "TRIGACTION") then
-               actionlists = HotbarMap[button]
-            else
-               config.PadActions[button][prefix .. "TRIGACTION"] = "NONE"
-            end
-            for i,data in ipairs(actionlists) do
-               if locale:GetText(data.cat) ~= "" then
-                  rootDescription:CreateTitle(locale:GetText(data.cat))
-               end
-               for _,action in ipairs(data.values) do
-                  local radio = rootDescription:CreateRadio(action, IsHotbarActionSelected, SetHotbarActionSelected, {button, action})
-                  local tiptext = locale:GetToolTip(data.cat, action)
-                  if tiptext ~= nil then
-                     radio:SetTooltip(function(tooltip, elementDescription)
-                        GameTooltip_SetTitle(tooltip, MenuUtil.GetElementText(elementDescription))
-                        GameTooltip_AddNormalLine(tooltip, tiptext)
-                     end)
-                  end
-               end
-            end
-         end
-         
-         local HotbarActionDropDown = CreateFrame("DropdownButton", nil, configFrame, "WowStyle1DropdownTemplate")
+         local HotbarActionDropDown = CreateFrame(
+            "DropdownButton", nil, configFrame, "CrossHotbarDropdownTemplate"
+         )
          HotbarActionDropDown:SetDefaultText("NONE")
          HotbarActionDropDown:SetPoint("TOP", hotbaranchor, "BOTTOM", 0, 0)
-         HotbarActionDropDown:SetWidth(DropDownWidth-cfgUI.DropDownSpacing)
-         HotbarActionDropDown:SetHeight(32)
-         HotbarActionDropDown:SetupMenu(HotbarActionGeneratorFunction)
-         
-         cfgUI:AddRefreshCallback(configFrame, function() HotbarActionDropDown:GenerateMenu() end)
-         
+         HotbarActionDropDown:SetSize(
+            DropDownWidth - cfgUI.DropDownSpacing, 32
+         )
+         HotbarActionDropDown:SetupMenu(
+            BuildActionGenerator(
+               button, "TRIGACTION", IsHotbarSelected, SetHotbarSelected
+            )
+         )
+
+         if actionRows then
+            table.insert(actionRows, { ActionDropDown, HotbarActionDropDown })
+         end
+
+         cfgUI:AddRefreshCallback(self.ActionFrame, function()
+            local prefix = self.currentPrefix
+            if not ActionsAvailable(button, prefix, "ACTION") then
+               config.PadActions[button][prefix .. "ACTION"] = "NONE"
+            end
+            if not ActionsAvailable(button, prefix, "TRIGACTION") then
+               config.PadActions[button][prefix .. "TRIGACTION"] = "NONE"
+            end
+            ActionDropDown:GenerateMenu()
+            HotbarActionDropDown:GenerateMenu()
+         end)
+
          actionanchor = ActionDropDown
          hotbaranchor = HotbarActionDropDown
       end
    end
-   
-   return buttonanchor
 end
 
 ActionUI:CreateFrame()
