@@ -18,14 +18,14 @@
      * Added CONFIGURATION action binding to open the configutation UI.
         * Unbounded by default.
 * Blizzard's Gamepadmode.
-  * Added sync commands for new hotbar EDTMODE to work with the bind options for other menus like bags, spellbooks, ...
+  * Added sync hooks for new hotbar EDTMODE to work with the bind options for other menus like bags, spellbooks, ...
 * Notable changes.
   * Blizzard seems to have changed the mouseover casting were hidden cursors would now recieve the mouseover cast.
   * If you want mouseover casting use a modifier setting in Options->Combat->Mouseover cast.
-     * You still should use CAMERALOOKHOLD to unhide the cursor but additional you need to add the modifier key like shift...
+     * You still should use CAMERALOOKHOLD to unhide the cursor but additionally you need to add the modifier key like shift...
      * If mouseover casting is on with no modifier "NONE" the cast now goes through the hidden cursor.
      * I like the old behavior since it did not need to configure the controller (steam) to send the shift.
-     * In general mouseover casting works best with a gyro which current needs steam of other thrid party tool.
+     * In general mouseover casting works best with a gyro which currently needs steam of other thrid party tool.
      * I am still looking to see if there is a new CVAR/API to better control this.
      
 ## Crosshotbar-1.0.28-release
