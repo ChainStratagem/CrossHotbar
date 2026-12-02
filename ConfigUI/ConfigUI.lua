@@ -92,6 +92,7 @@ local function GetSharedPopup()
       for idx, rowBtn in ipairs(self.selectableRows) do
          if idx == self.selectedIndex then
             rowBtn:LockHighlight()
+            ConfigUI:ShowWidgetTooltip(rowBtn)
          else
             rowBtn:UnlockHighlight()
          end
@@ -129,6 +130,7 @@ local function GetSharedPopup()
       p.heldDir = nil
       p.owner = nil
       p:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+      GameTooltip:Hide()
    end)
    popup:SetScript("OnEvent", function(p, event)
       if event == "GLOBAL_MOUSE_DOWN" then
@@ -404,17 +406,17 @@ function CrossHotbarDropdownMixin:GenerateMenu()
          row:SetScript("OnClick", SelectThisItem)
 
          if entry.tooltipFunc then
-            local fakeElementDesc = { text = entry.text }
+            row._chbTooltipTitle = entry.text
+            row._chbTooltipFunc = entry.tooltipFunc
             row:SetScript("OnEnter", function(r)
-               GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
-               GameTooltip:ClearLines()
-               entry.tooltipFunc(GameTooltip, fakeElementDesc)
-               GameTooltip:Show()
+                             ConfigUI:ShowWidgetTooltip(r)
             end)
             row:SetScript("OnLeave", function()
-               GameTooltip:Hide()
+                             GameTooltip:Hide()
             end)
          else
+            row._chbTooltipTitle = nil
+            row._chbTooltipFunc = nil
             row:SetScript("OnEnter", nil)
             row:SetScript("OnLeave", nil)
          end
@@ -480,12 +482,29 @@ function ConfigUI:UpdateFooterLegend()
    )
 end
 
+function ConfigUI:ShowWidgetTooltip(frame)
+   if not frame then return end
+   if frame._chbTooltipFunc then
+      GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+      GameTooltip:ClearLines()
+      frame._chbTooltipFunc(GameTooltip, { text = frame._chbTooltipTitle or "" })
+      GameTooltip:Show()
+   elseif frame._chbTooltipText then
+      GameTooltip:SetOwner(frame, "ANCHOR_TOP")
+      GameTooltip:ClearLines()
+      GameTooltip:SetText(frame._chbTooltipText, 1, 1, 1, 1, frame._chbTooltipWrap)
+      GameTooltip:Show()
+   else
+      GameTooltip:Hide()
+   end
+end
+
 function ConfigUI:AddToolTip(frame, text, wrap)
    if not text then return end
+   frame._chbTooltipText = text
+   frame._chbTooltipWrap = wrap
    frame:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_TOP")
-      GameTooltip:ClearLines()
-      GameTooltip:SetText(text, 1, 1, 1, 1, wrap)
+      ConfigUI:ShowWidgetTooltip(self)
    end)
    frame:SetScript("OnLeave", function()
       GameTooltip:Hide()
@@ -933,6 +952,99 @@ function ConfigUI:OpenColorPicker(initR, initG, initB, onChanged)
    colorPickerPopup:Show()
 end
 
+local confirmPopup = nil
+
+function ConfigUI:ConfirmDialog(message, onConfirm)
+   self:CloseActiveMenus()
+
+   if not confirmPopup then
+      local dlg = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+      dlg:SetSize(300, 120)
+      dlg:SetPoint("CENTER")
+      dlg:SetFrameStrata("FULLSCREEN_DIALOG")
+      dlg:SetToplevel(true)
+      dlg:EnableMouse(true)
+      dlg:SetClampedToScreen(true)
+      dlg:SetBackdrop({
+         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+         tile = true, tileSize = 16, edgeSize = 16,
+         insets = { left = 4, right = 4, top = 4, bottom = 4 }
+      })
+
+      local msgText = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      msgText:SetPoint("TOPLEFT", 18, -18)
+      msgText:SetPoint("TOPRIGHT", -18, -18)
+      msgText:SetJustifyH("CENTER")
+      dlg.msgText = msgText
+
+      local yesBtn = CreateFrame("Button", nil, dlg, "UIPanelButtonTemplate")
+      yesBtn:SetSize(96, 24)
+      yesBtn:SetPoint("BOTTOMLEFT", 34, 16)
+      yesBtn:SetText("Delete")
+      yesBtn:SetScript("OnClick", function()
+         local cb = dlg.onConfirm
+         dlg:Hide()
+         if cb then cb() end
+      end)
+      dlg.yesBtn = yesBtn
+
+      local noBtn = CreateFrame("Button", nil, dlg, "UIPanelButtonTemplate")
+      noBtn:SetSize(96, 24)
+      noBtn:SetPoint("BOTTOMRIGHT", -34, 16)
+      noBtn:SetText("Cancel")
+      noBtn:SetScript("OnClick", function()
+         dlg:Hide()
+      end)
+      dlg.noBtn = noBtn
+
+      local chevron = self:CreateChevronHighlight(dlg)
+      dlg.col = 2 -- Default focus on Cancel for safety
+
+      function dlg:UpdateFocus()
+         local target = (self.col == 1) and self.yesBtn or self.noBtn
+         chevron:SetFrameStrata("FULLSCREEN_DIALOG")
+         chevron:SetFrameLevel(target:GetFrameLevel() + 10)
+         chevron:ClearAllPoints()
+         chevron:SetPoint("RIGHT", target, "LEFT", -2, 0)
+         chevron:Show()
+      end
+
+      yesBtn:HookScript("OnMouseDown", function()
+         dlg.col = 1
+         dlg:UpdateFocus()
+      end)
+      noBtn:HookScript("OnMouseDown", function()
+         dlg.col = 2
+         dlg:UpdateFocus()
+      end)
+
+      dlg:EnableGamePadButton(true)
+      dlg:SetPropagateKeyboardInput(false)
+      dlg:SetScript("OnGamePadButtonDown", function(selfDlg, button)
+         if IsPadBind(button, "DPADL", "PADDLEFT")
+            or IsPadBind(button, "DPADR", "PADDRIGHT")
+         then
+            selfDlg.col = (selfDlg.col == 1) and 2 or 1
+            selfDlg:UpdateFocus()
+         elseif IsPadBind(button, "FACED", "PAD1") then
+            local btn = (selfDlg.col == 1) and selfDlg.yesBtn or selfDlg.noBtn
+            btn:Click()
+         elseif IsPadBind(button, "FACER", "PAD2") then
+            selfDlg:Hide()
+         end
+      end)
+
+      confirmPopup = dlg
+   end
+
+   confirmPopup.msgText:SetText(message)
+   confirmPopup.onConfirm = onConfirm
+   confirmPopup.col = 2
+   confirmPopup:UpdateFocus()
+   confirmPopup:Show()
+end
+
 -------------------------------------------------------------------------------
 -- Reusable UI Builders
 -------------------------------------------------------------------------------
@@ -974,6 +1086,9 @@ function ConfigUI:CreateLabeledDropdown(
    dd:SetDefaultText(defaultText)
    dd:SetPoint("TOP", subtitle, "BOTTOM", 0, 0)
    dd:SetWidth(width - self.DropDownSpacing)
+   -- We don't want tooltips on the dropdowns themselves.
+   -- dd._chbTooltipText = tooltip
+   -- dd._chbTooltipWrap = true
    if generatorFunc then
       dd:SetupMenu(generatorFunc)
    end
@@ -1004,6 +1119,9 @@ function ConfigUI:CreateLabeledEditBox(
    eb:SetMovable(false)
    eb:SetAutoFocus(false)
    eb:EnableMouse(true)
+   -- We don't need tooltips here.
+   -- eb._chbTooltipText = tooltip
+   -- eb._chbTooltipWrap = true
    if numeric then
       eb:SetNumeric(true)
       eb:SetJustifyH("CENTER")
@@ -1035,6 +1153,8 @@ function ConfigUI:CreateLabeledButton(
    btn:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, 0)
    btn:SetHeight(self.ButtonHeight)
    btn:SetWidth(width)
+   btn._chbTooltipText = tooltip
+   btn._chbTooltipWrap = true
    if onClick then
       btn:SetScript("OnClick", onClick)
    end
@@ -1241,6 +1361,12 @@ function ConfigUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, onTabC
 
    local nav = {}
    
+   local function IsModalOpen()
+   return (sharedPopup and sharedPopup:IsShown())
+      or (colorPickerPopup and colorPickerPopup:IsShown())
+      or (confirmPopup and confirmPopup:IsShown())
+   end
+   
    -- Follow mouse pointer.
    local function BindMouseSync(w, r, c)
       if not w or w._chbMouseSynced then return end
@@ -1316,6 +1442,7 @@ function ConfigUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, onTabC
          highlight:ClearAllPoints()
          highlight:SetPoint("RIGHT", target, "LEFT", -2, 0)
          highlight:Show()
+         ConfigUI:ShowWidgetTooltip(target)
 
          if scrollFrame and scrollChild then
             if navRow == 1 then
@@ -1361,7 +1488,7 @@ function ConfigUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, onTabC
    panelFrame:SetPropagateKeyboardInput(false)
 
    panelFrame:SetScript("OnUpdate", function(self, elapsed)
-      if not heldDir or not self:IsVisible() then
+      if not heldDir or not self:IsVisible() or IsModalOpen() then
          heldDir = nil
          return
       end
@@ -1388,6 +1515,9 @@ function ConfigUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, onTabC
    end)
 
    panelFrame:SetScript("OnGamePadButtonDown", function(self, button)
+      if IsModalOpen() then
+         return
+      end
       if sharedPopup and sharedPopup:IsShown() then
          return
       end

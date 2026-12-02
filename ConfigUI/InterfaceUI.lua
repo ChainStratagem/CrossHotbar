@@ -44,7 +44,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
                rootDescription:CreateTitle(locale:GetText(data.cat))
             end
             for _, val in ipairs(data.values) do
-               rootDescription:CreateRadio(
+               local radio = rootDescription:CreateRadio(
                   labelTable[val],
                   function(v) return config.Interface[cfgKey] == v end,
                   function(v)
@@ -53,6 +53,15 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
                   end,
                   val
                )
+               local tiptext = locale:GetToolTip(data.cat, val)
+               if tiptext ~= nil then
+                  radio:SetTooltip(function(tooltip, elementDescription)
+                     local label = elementDescription
+                        and elementDescription.text or labelTable[val]
+                     GameTooltip_SetTitle(tooltip, label)
+                     GameTooltip_AddNormalLine(tooltip, tiptext)
+                  end)
+               end
             end
          end
       end

@@ -38,6 +38,10 @@ local Locale = {
    CATEGORY_HOTBAR_WXHB = "Expanded types",
    CATEGORY_HOTBAR_DCLK = "Expanded double click",
    CATEGORY_HOTBAR_DDAA = "Hotbar layouts",
+   --Left commented out as an example to add to HOTBAR
+   --CATEGORY_HOTBAR_DDAA_TOOLTIP = "Default tooltip",
+   --CATEGORY_HOTBAR_DDAA_DDAA_TOOLTIP = "DDAA layout",
+   --CATEGORY_HOTBAR_DDAA_DADA_TOOLTIP = "DADA layout",
    CATEGORY_HOTBAR_ACTIONS = "Hotbar actions",
    CATEGORY_HOTBAR_ACTIONS_TOOLTIP = "Selects the Action bar binding to use when the Hotbar modifier is activated. Requires LEFTHOTBAR/RIGHTHOTBAR modifier to be held.",
    CATEGORY_MODIFIERS = "Modifiers",

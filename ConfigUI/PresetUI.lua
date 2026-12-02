@@ -3,6 +3,17 @@ local ADDON, addon = ...
 local config = addon.Config
 local cfgUI  = addon.ConfigUI
 
+local function ConfigDiffersFromPreset(cfg, preset)
+   if not cfg or not preset then return false end
+   local sections = { "Hotbar", "GamePad", "Interface", "PadActions" }
+   for _, sec in ipairs(sections) do
+      if not tCompare(cfg[sec], preset[sec], 3) then
+         return true
+      end
+   end
+   return false
+end
+
 local PresetUI = {}
 
 function PresetUI:CreateFrame()
@@ -75,14 +86,19 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    presetdeletebutton:SetEnabled(false)
    presetdeletebutton:SetText("Delete")
    presetdeletebutton:SetScript("OnClick", function()
-      if CrossHotbar_DB.Presets[cfgUI.preset].Mutable then
-         table.remove(CrossHotbar_DB.Presets, cfgUI.preset)
-         cfgUI.preset = math.min(cfgUI.preset + 1, #CrossHotbar_DB.Presets)
-         CrossHotbar_DB.ActivePreset = cfgUI.preset
-      end
-      config.Name = "Custom"
-      addon:StorePreset(config, CrossHotbar_DB.Presets[cfgUI.preset])
-      cfgUI:Refresh(true)
+      local targetPreset = CrossHotbar_DB.Presets[cfgUI.preset]
+      if not targetPreset or not targetPreset.Mutable then return end
+      cfgUI:ConfirmDialog(
+         "Delete preset \"" .. tostring(targetPreset.Name) .. "\"?",
+         function()
+            table.remove(CrossHotbar_DB.Presets, cfgUI.preset)
+            cfgUI.preset = math.min(cfgUI.preset, #CrossHotbar_DB.Presets)
+            CrossHotbar_DB.ActivePreset = cfgUI.preset
+            config.Name = "Custom"
+            addon:StorePreset(config, CrossHotbar_DB.Presets[cfgUI.preset])
+            cfgUI:Refresh(true)
+         end
+      )
    end)
 
    -- Preset Name EditBox + Save button
@@ -124,6 +140,14 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
       end
       cfgUI:Refresh(true)
    end)
+   
+   local unsavedLabel = configFrame:CreateFontString(
+      nil, "ARTWORK", "GameFontNormalSmall"
+   )
+   unsavedLabel:SetPoint("LEFT", presetsavebutton, "RIGHT", 12, 0)
+   unsavedLabel:SetTextColor(1, 0.75, 0.1)
+   unsavedLabel:SetText("* Unsaved changes")
+   unsavedLabel:Hide()
 
    -- Description multi-line box
    local descripttitle = configFrame:CreateFontString(
@@ -180,6 +204,9 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
       )
       presetfileeditbox:SetText(config.Name)
       descriptfileeditbox:SetText(config.Description)
+      local activePreset = CrossHotbar_DB.Presets[cfgUI.preset]
+      local isDirty = ConfigDiffersFromPreset(config, activePreset)
+      unsavedLabel:SetShown(isDirty)
    end)
 
    return PresetsDropDown
