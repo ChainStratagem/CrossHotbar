@@ -126,11 +126,13 @@ hooksecurefunc("ActionButton_UpdateRangeIndicator", function(button, checksRange
          button.chHotKey:Hide()
       end
    end
-   
-   if checksRange and not inRange then
-      button.icon:SetVertexColor(0.5, 0.5, 0.5)
-   else
-      button.icon:SetVertexColor(1.0, 1.0, 1.0, 1.0)
+
+   if button.chRangeOverlay then
+      if checksRange and not inRange then
+         button.chRangeOverlay:Show()
+      elseif button.chRangeOverlay then
+         button.chRangeOverlay:Hide()
+      end
    end
       
    if button.chRangeDot then
@@ -209,7 +211,15 @@ function HotbarMixin:AddActionBar()
       self.Buttons[i].chRangeDot:SetPoint("TOPLEFT", self.Buttons[i], "TOPLEFT");               
       self.Buttons[i].chRangeDot:SetJustifyH("LEFT")
       self.Buttons[i].chRangeDot:Hide()
-
+      -- Custom range overlay
+      self.Buttons[i].chRangeOverlay = self.Buttons[i]:CreateTexture(nil, "ARTWORK", nil, 1)
+      self.Buttons[i].chRangeOverlay:SetAllPoints(self.Buttons[i].icon)
+      self.Buttons[i].chRangeOverlay:SetColorTexture(0, 0, 0, 0.5)
+      if self.Buttons[i].IconMask then
+         self.Buttons[i].chRangeOverlay:AddMaskTexture(self.Buttons[i].IconMask)
+      end
+      self.Buttons[i].chRangeOverlay:Hide()
+      
       -- Custom hotkey
       self.Buttons[i].chHotKey = parentOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
       self.Buttons[i].chHotKey:SetText(RANGE_INDICATOR)
@@ -647,27 +657,52 @@ function HotbarMixin:OnEvent(event, ...)
       local isInitialLogin, isReloadingUi = ...
       self:UpdateHotbar()
       if isInitialLogin or isReloadingUi then
+
          --[[
+            Range overlay mask updates for Masque changes.
             Cooldown pulse/bling is not hidden with SetAlpha
             The following callbacks attempt to detect and handle
             changes to button pulse enablement in a Masque group.
          --]]
-         local function handleCooldownPulse()
+         
+         local function handleMasqueUpdates()
             self.PulseEnabled = false
             local buttons = self.Buttons
             for i, button in ipairs(buttons) do
+               local overlay = button and button.chRangeOverlay
+               if not overlay then return end
+
+               if overlay.GetNumMaskTextures then
+                  for i = overlay:GetNumMaskTextures(), 1, -1 do
+                     local oldMask = overlay:GetMaskTexture(i)
+                     if oldMask then
+                        overlay:RemoveMaskTexture(oldMask)
+                     end
+                  end
+               end
+
+               if button.icon and button.icon.GetNumMaskTextures then
+                  for i = 1, button.icon:GetNumMaskTextures() do
+                     local mask = button.icon:GetMaskTexture(i)
+                     if mask then
+                        overlay:AddMaskTexture(mask)
+                     end
+                  end
+               elseif button.IconMask then
+                  overlay:AddMaskTexture(button.IconMask)
+               end
+               
                if button.cooldown ~= nil then
                   if button.cooldown:GetDrawBling() then
                      self.PulseEnabled = true
-                     break
                   end
                end
             end
             local visibility = self:GetAttribute("visibility")
-            self:UpdateVisibility(visibility, 0)
          end
-         ThemeManager:addButtons(self.Buttons, self.Type, handleCooldownPulse)
-         handleCooldownPulse()
+         
+         ThemeManager:addButtons(self.Buttons, self.Type, handleMasqueUpdates)
+         handleMasqueUpdates()
       end
    elseif (event == "UPDATE_BINDINGS" or
            event == "GAME_PAD_ACTIVE_CHANGED") then
