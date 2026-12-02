@@ -53,6 +53,15 @@ local ModifierActions = {
         end
       end
    ]]},
+   {"CONFIGURATION", [[ local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+        if GamePad then
+           GamePad:CallMethod("GPPlaySound", 1115)
+           GamePad:CallMethod("OpenConfig")
+        end
+      end
+   ]]},
    {"EXTRAACTIONBUTTON1", [[ local down = ...
       if down then
          self:SetAttribute("macrotext1", "/click ExtraActionButton1")
@@ -470,6 +479,10 @@ function GamePadActionsMixin:ZoomOut(down)
    else
       CameraZoomOut(1.0)
    end
+end
+
+function GamePadActionsMixin:OpenConfig()
+   SlashCmdList["CROSSHOTBAR"]()
 end
 
 GamePadActionsMixin.Actions = addon:ActionListToTable(Actions)

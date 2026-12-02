@@ -14,7 +14,9 @@
 * Reworked configuration UI to not taint in Fowever's GamepadMode (AI helped in the refactor).
   * Added gamepad navigation to the configuration UI.
      * For gamepad bindings only.
-     * Works in Retail and Forever not dependant on GamePadMode.
+     * Works in Retail and Forever not dependant on GamePadMode.     
+     * Added CONFIGURATION action binding to open the configutation UI.
+        * Unbounded by default.
 * Blizzard's Gamepadmode.
   * Added sync commands for new hotbar EDTMODE to work with the bind options for other menus like bags, spellbooks, ...
 * Notable changes.

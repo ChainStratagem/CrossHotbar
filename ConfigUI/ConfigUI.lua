@@ -1555,7 +1555,10 @@ function ConfigUI:CreateFrame()
       if msg == "clear layout" then
          self:ClearLayout()
       else
-         Settings.OpenToCategory(self.category:GetID())
+         Settings.OpenToCategory(self.category:GetID())         
+         if SettingsTooltip then
+            SettingsTooltip:Hide()
+         end
       end
    end
    SlashCmdList["CROSSHOTBAR"] = slashcmd
