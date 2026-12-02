@@ -142,7 +142,9 @@ local function GetSharedPopup()
    end)
 
    popup:EnableGamePadButton(true)
-   popup:SetPropagateKeyboardInput(false)
+   if not InCombatLockdown() then
+      popup:SetPropagateKeyboardInput(false)
+   end
    popup:SetScript("OnUpdate", function(p, elapsed)
       if not p.heldDir or not p:IsVisible() then
          p.heldDir = nil
@@ -869,8 +871,9 @@ function ConfigUI:OpenColorPicker(initR, initG, initB, onChanged)
 
       cp:EnableGamePadButton(true)
       cp:EnableGamePadStick(true)
-      cp:SetPropagateKeyboardInput(false)
-
+      if not InCombatLockdown() then
+         cp:SetPropagateKeyboardInput(false)
+      end
       cp:SetScript("OnUpdate", function(selfCp, elapsed)
          if not selfCp.heldDir or not selfCp:IsVisible() then
             selfCp.heldDir = nil
@@ -1020,7 +1023,11 @@ function ConfigUI:ConfirmDialog(message, onConfirm)
       end)
 
       dlg:EnableGamePadButton(true)
-      dlg:SetPropagateKeyboardInput(false)
+      
+      if not InCombatLockdown() then
+         dlg:SetPropagateKeyboardInput(false)
+      end
+      
       dlg:SetScript("OnGamePadButtonDown", function(selfDlg, button)
          if IsPadBind(button, "DPADL", "PADDLEFT")
             or IsPadBind(button, "DPADR", "PADDRIGHT")
@@ -1485,8 +1492,11 @@ function ConfigUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, onTabC
    end
 
    panelFrame:EnableGamePadButton(true)
-   panelFrame:SetPropagateKeyboardInput(false)
-
+   
+   if not InCombatLockdown() then
+      panelFrame:SetPropagateKeyboardInput(false)
+   end
+   
    panelFrame:SetScript("OnUpdate", function(self, elapsed)
       if not heldDir or not self:IsVisible() or IsModalOpen() then
          heldDir = nil
@@ -1524,15 +1534,21 @@ function ConfigUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, onTabC
 
       if IsPadBind(button, "FACER", "PAD2") then
          heldDir = nil
-         if ConfigUI.activePageIndex ~= 1 then
-            self:SetPropagateKeyboardInput(false)
+         if ConfigUI.activePageIndex ~= 1 then            
+            if not InCombatLockdown() then
+               self:SetPropagateKeyboardInput(false)
+            end
             ConfigUI:SelectPage(1)
          else
-            self:SetPropagateKeyboardInput(true)
+            if not InCombatLockdown() then
+               self:SetPropagateKeyboardInput(true)
+            end
          end
          return
       else
-         self:SetPropagateKeyboardInput(false)
+         if not InCombatLockdown() then
+            self:SetPropagateKeyboardInput(false)
+         end
       end
 
       if IsPadBind(button, "TRIGR", "PADRTRIGGER") then
