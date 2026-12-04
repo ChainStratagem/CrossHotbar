@@ -117,9 +117,6 @@
   <Frame name="WXHBDialog" inherits="DefaultPanelTemplate" enableMouse="true" parent="UIParent" hidden="true" frameStrata="DIALOG" movable="true">
     <Size x="320" y="150"/>
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="lastValue" value="0" type="number"/>
-    </KeyValues>
     <Frames>
       <Button parentKey="CloseButton" inherits="UIPanelCloseButtonDefaultAnchors"/>  
       <Frame parentKey="DragArea" inherits="TitleDragAreaTemplate">
@@ -140,7 +137,7 @@
             </Anchors>            
             <Layers>
               <Layer level="ARTWORK">
-                <FontString parentKey="Title" text="Scale" font="GameFontNormal" justifyH="CENTER">
+                <FontString parentKey="Title" font="GameFontNormal" justifyH="CENTER">
                   <Size x="150" y="0"/>
                   <Anchors>
                     <Anchor point="BOTTOM" relativePoint="TOP"  x="0" y="5"/>
@@ -154,18 +151,19 @@
                 self:SetMinMaxValues(50, 150)
               </OnLoad>
               <OnShow>
-                local scale = Crosshotbar:GetScale()
-                self:SetValue(scale*100)
+                self:SetValue(math.floor(Crosshotbar:GetScale() * 100 + 0.5))
               </OnShow>
               <OnValueChanged>
-                if value ~= lastValue then
-                   lastValue = value
-                   Crosshotbar:ScaleCrosshotbar(value/100)
+                if userInput then
+                   local newScale = math.floor(value + 0.5) / 100
+                   if math.abs(Crosshotbar:GetScale() - newScale) > 0.001 then
+                      Crosshotbar:ScaleCrosshotbar(newScale)
+                   end
                 end
               </OnValueChanged>
             </Scripts>
           </Slider>          
-          <Button parentKey="Options" inherits="UIPanelButtonTemplate" text="Options">
+          <Button parentKey="Options" inherits="UIPanelButtonTemplate">
             <Size x="200" y="20"/>
             <Anchors>
               <Anchor point="TOP" relativeKey="$parent.ScaleSlider" relativePoint="BOTTOM"  x="0" y="-25"/>
@@ -181,9 +179,6 @@
       </Frame>
     </Frames>
     <Scripts>
-      <OnLoad>
-        self.TitleContainer.TitleText:SetText("Crosshotbar Settings")
-      </OnLoad>
       <OnHide>
         WXHBCrossHotbarDrag_Texture:Hide()
         Crosshotbar:SetEditMode(false)

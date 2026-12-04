@@ -8,7 +8,7 @@ local GamePadUI = {}
 
 function GamePadUI:CreateFrame()
    self.GamePadFrame = CreateFrame("Frame", ADDON .. "GamePadSettings")
-   self.GamePadFrame.name = "GamePad"
+   self.GamePadFrame.name = locale.GAMEPAD_PAGE_TITLE
    self.GamePadFrame:Hide()
 
    self.GamePadFrame:SetScript("OnShow", function(GamePadFrame)
@@ -16,7 +16,7 @@ function GamePadUI:CreateFrame()
          nil, "ARTWORK", "GameFontHighlightHuge"
       )
       title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText("GamePad Settings")
+      title:SetText(locale.GAMEPAD_SETTINGS_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
          GamePadFrame, nil, GamePadFrame
@@ -51,12 +51,12 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    -- Controls section
    local controlHeader = cfgUI:CreateSectionHeader(
-      configFrame, "Controls", OptionWidth,
+      configFrame, locale.GAMEPAD_SECTION_CONTROLS, OptionWidth,
       "TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local gpEnableSub, gamepadenablebutton = cfgUI:CreateLabeledButton(
-      configFrame, "GamePadEnable", OptionWidth, locale.enabeGamePadToolTip,
+      configFrame, locale.GAMEPAD_ENABLE_LABEL, OptionWidth, locale.GAMEPAD_ENABLE_TOOLTIP,
       "TOPLEFT", controlHeader, "BOTTOMLEFT",
       cfgUI.Inset, -cfgUI.ConfigSpacing,
       function()
@@ -66,7 +66,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
    )
 
    local cvarEnableSub, cvarenablebutton = cfgUI:CreateLabeledButton(
-      configFrame, "CVars & Hooks", OptionWidth, locale.enabeCVarToolTip,
+      configFrame, locale.GAMEPAD_CVAR_SETUP_LABEL, OptionWidth, locale.GAMEPAD_CVAR_SETUP_TOOLTIP,
       "TOPLEFT", gpEnableSub, "TOPRIGHT", 0, 0,
       function()
          config.GamePad.CVSetup = not config.GamePad.CVSetup
@@ -75,7 +75,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
    )
 
    local gpLookSub, gamepadlookbutton = cfgUI:CreateLabeledButton(
-      configFrame, "GamePadLook", OptionWidth, locale.gamepadLookToolTip,
+      configFrame, locale.GAMEPAD_LOOK_LABEL, OptionWidth, locale.GAMEPAD_LOOK_TOOLTIP,
       "TOPLEFT", cvarEnableSub, "TOPRIGHT", 0, 0,
       function()
          config.GamePad.GamePadLook = not config.GamePad.GamePadLook
@@ -84,7 +84,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
    )
 
    local _, mouselookbutton = cfgUI:CreateLabeledButton(
-      configFrame, "MouseLook", OptionWidth, locale.mouseLookToolTip,
+      configFrame, locale.GAMEPAD_MOUSE_LOOK_LABEL, OptionWidth, locale.GAMEPAD_MOUSE_LOOK_TOOLTIP,
       "TOPLEFT", gpLookSub, "TOPRIGHT", 0, 0,
       function()
          config.GamePad.MouseLook = not config.GamePad.MouseLook
@@ -94,21 +94,21 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    -- CVars section
    local cvarHeader = cfgUI:CreateSectionHeader(
-      configFrame, "CVars", OptionWidth,
+      configFrame, locale.GAMEPAD_SECTION_CVARS, OptionWidth,
       "TOPLEFT", gamepadenablebutton, "BOTTOMLEFT",
       -cfgUI.Inset, -cfgUI.ConfigSpacing
    )
 
    local deviceSub, DeviceDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Device", DropDownWidth,
-      "No devices found", locale.deviceToolTip,
+      configFrame, locale.GAMEPAD_DEVICE_LABEL, DropDownWidth,
+      locale.GAMEPAD_DEVICE_NONE, locale.GAMEPAD_DEVICE_TOOLTIP,
       function(owner, rootDescription)
-         rootDescription:CreateTitle("Devices")
+         rootDescription:CreateTitle(locale.GAMEPAD_DEVICE_TITLE)
          for i, device in ipairs(C_GamePad.GetAllDeviceIDs()) do
             local state = C_GamePad.GetDeviceRawState(i - 1)
             local name = state and state.name or ""
             if device == C_GamePad.GetCombinedDeviceID() then
-               name = "Combined"
+               name = locale.GAMEPAD_DEVICE_COMBINED
             end
             rootDescription:CreateRadio(
                name,
@@ -126,7 +126,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    local function ClickBindingGenerator(cfgKey, otherKey)
       return function(owner, rootDescription)
-         rootDescription:CreateTitle("Bindings")
+         rootDescription:CreateTitle(locale.GAMEPAD_BINDINGS_TITLE)
          for _, binding in ipairs(bindings) do
             rootDescription:CreateRadio(
                binding,
@@ -145,15 +145,15 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
    end
 
    local lclickSub, LClickDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Left Click", DropDownWidth,
-      "None", locale.leftclickToolTip,
+      configFrame, locale.GAMEPAD_LEFT_CLICK_LABEL, DropDownWidth,
+      locale.COMMON_NONE, locale.GAMEPAD_LEFT_CLICK_TOOLTIP,
       ClickBindingGenerator("GPLeftClick", "GPRightClick"),
       "TOPLEFT", deviceSub, "TOPRIGHT", 0, 0
    )
 
    local _, RClickDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Right Click", DropDownWidth,
-      "None", locale.rightclickToolTip,
+      configFrame, locale.GAMEPAD_RIGHT_CLICK_LABEL, DropDownWidth,
+      locale.COMMON_NONE, locale.GAMEPAD_RIGHT_CLICK_TOOLTIP,
       ClickBindingGenerator("GPRightClick", "GPLeftClick"),
       "TOPLEFT", lclickSub, "TOPRIGHT", 0, 0
    )
@@ -161,13 +161,18 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
    -- Camera / Mouse numeric inputs
    local function NumericFocusLost(cfgKey)
       return function(self)
-         config.GamePad[cfgKey] = self:GetText()
-         cfgUI:Refresh(true)
+         local val = tonumber(self:GetText())
+         if val ~= nil then
+            config.GamePad[cfgKey] = val
+            cfgUI:Refresh(true)
+         else
+            self:SetText(config.GamePad[cfgKey])
+         end
       end
    end
 
    local yawSub, yaweditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Camera yaw speed", EditBoxWidth, EditBoxWidth,
+      configFrame, locale.GAMEPAD_YAW_SPEED_LABEL, EditBoxWidth, EditBoxWidth,
       nil, true,
       "TOPLEFT", DeviceDropDown, "BOTTOMLEFT",
       -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing,
@@ -175,14 +180,14 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
    )
 
    local pitchSub, pitcheditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Camera pitch speed", EditBoxWidth, EditBoxWidth,
+      configFrame, locale.GAMEPAD_PITCH_SPEED_LABEL, EditBoxWidth, EditBoxWidth,
       nil, true,
       "TOPLEFT", yawSub, "TOPRIGHT", 2 * cfgUI.Inset, 0,
       NumericFocusLost("GPPitchSpeed")
    )
 
    local _, overlapmouseeditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Overlap Mouse (ms)", EditBoxWidth, EditBoxWidth,
+      configFrame, locale.GAMEPAD_OVERLAP_MOUSE_LABEL, EditBoxWidth, EditBoxWidth,
       nil, true,
       "TOPLEFT", pitchSub, "TOPRIGHT", 2 * cfgUI.Inset, 0,
       NumericFocusLost("GPOverlapMouse")
@@ -197,18 +202,18 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    cfgUI:AddRefreshCallback(self.GamePadFrame, function()
       gamepadenablebutton:SetText(
-         config.GamePad.GPEnable == 0 and "Enable" or "Disable"
+         config.GamePad.GPEnable == 0 and locale.COMMON_ENABLE or locale.COMMON_DISABLE
       )
       gamepadlookbutton:SetText(
-         config.GamePad.GamePadLook and "Disable" or "Enable"
+         config.GamePad.GamePadLook and locale.COMMON_DISABLE or locale.COMMON_ENABLE
       )
       mouselookbutton:SetText(
-         config.GamePad.MouseLook and "Disable" or "Enable"
+         config.GamePad.MouseLook and locale.COMMON_DISABLE or locale.COMMON_ENABLE
       )
       cvarenablebutton:SetText(
-         config.GamePad.CVSetup and "Disable" or "Enable"
+         config.GamePad.CVSetup and locale.COMMON_DISABLE or locale.COMMON_ENABLE
       )
-      if C_GamePad.GetDeviceRawState(config.GamePad.GPDeviceID - 1) then
+      if #C_GamePad.GetAllDeviceIDs() > 0 then
          DeviceDropDown:GenerateMenu()
       end
       LClickDropDown:GenerateMenu()

@@ -8,7 +8,7 @@ local HotbarUI = {}
 
 function HotbarUI:CreateFrame()
    self.HotbarFrame = CreateFrame("Frame", ADDON .. "HotbarsSettings")
-   self.HotbarFrame.name = "Hotbars"
+   self.HotbarFrame.name = locale.HOTBAR_PAGE_TITLE
    self.HotbarFrame:Hide()
 
    self.HotbarFrame:SetScript("OnShow", function(HotbarFrame)
@@ -27,7 +27,7 @@ function HotbarUI:CreateFrame()
          nil, "ARTWORK", "GameFontHighlightHuge"
       )
       title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText("Hotbar Settings")
+      title:SetText(locale.HOTBAR_SETTINGS_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
          HotbarFrame, scrollFrame, scrollChild
@@ -81,10 +81,10 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
 
    local function PageGenerator(cfgKey)
       return function(owner, rootDescription)
-         rootDescription:CreateTitle("Action pages")
+         rootDescription:CreateTitle(locale.HOTBAR_PAGE_DROPDOWN_TITLE)
          for i = 1, 10 do
             rootDescription:CreateRadio(
-               "ActionPage " .. i,
+               string.format(locale.HOTBAR_PAGE_OPTION_FORMAT, i),
                function(p) return config.Hotbar[cfgKey] == p end,
                function(p)
                   config.Hotbar[cfgKey] = p
@@ -103,16 +103,15 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
             local expr = page_prefix .. config.Hotbar[indexKey]
             local result = SecureCmdOptionParse(expr)
             if result ~= nil and tonumber(result) ~= nil then
-               print("Setting conditional: " .. page_prefix)
+               print(string.format(locale.CHAT_CONDITIONAL_SET, page_prefix))
                config.Hotbar[prefixKey] = page_prefix
                cfgUI:Refresh(true)
             else
                print(
-                  "|cffffff00Not setting conditional: "
-                  .. expr
-                  .. " Returned a non number ["
-                  .. tostring(result)
-                  .. "] conditional not set.|r"
+                  string.format(
+                     locale.CHAT_CONDITIONAL_INVALID,
+                     expr, tostring(result)
+                  )
                )
                self:SetText(config.Hotbar[prefixKey])
             end
@@ -122,116 +121,116 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
 
    -- Features section
    local featuresHeader = cfgUI:CreateSectionHeader(
-      configFrame, "Features", DropDownWidth,
+      configFrame, locale.HOTBAR_SECTION_FEATURES, DropDownWidth,
       "TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local ddaaSub, DDAADropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Hotbar Layout", DropDownWidth,
-      "Layout Types", locale.dadaTypeToolTip,
+      configFrame, locale.HOTBAR_LAYOUT_LABEL, DropDownWidth,
+      locale.HOTBAR_LAYOUT_DEFAULT, locale.HOTBAR_LAYOUT_TOOLTIP,
       ListGenerator(
-         addon.HotbarDDAATypes, locale.ddaatypestr, "DDAAType", "DDAAType"
+         addon.HotbarDDAATypes, locale.HOTBAR_LAYOUT_LABELS, "DDAAType", "DDAAType"
       ),
       "TOPLEFT", featuresHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local _, HKeyDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "HotKey Type", DropDownWidth,
-      "Hotkey Type", locale.hotkeyTypeToolTip,
+      configFrame, locale.HOTBAR_HOTKEY_TYPE_LABEL, DropDownWidth,
+      locale.HOTBAR_HOTKEY_TYPE_DEFAULT, locale.HOTBAR_HOTKEY_TYPE_TOOLTIP,
       ListGenerator(
-         addon.HotbarHKEYTypes, locale.hkeytypestr, "HKEYType", "HKEYType"
+         addon.HotbarHKEYTypes, locale.HOTBAR_HOTKEY_TYPE_LABELS, "HKEYType", "HKEYType"
       ),
       "TOPLEFT", ddaaSub, "TOPRIGHT", 0, 0
    )
 
    local wxhbSub, WXHBDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Expanded Type", DropDownWidth,
-      "Expand Types", locale.expandedTypeToolTip,
+      configFrame, locale.HOTBAR_EXPANDED_TYPE_LABEL, DropDownWidth,
+      locale.HOTBAR_EXPANDED_TYPE_DEFAULT, locale.HOTBAR_EXPANDED_TYPE_TOOLTIP,
       ListGenerator(
-         addon.HotbarWXHBTypes, locale.wxhbtypestr, "WXHBType", "WXHBType"
+         addon.HotbarWXHBTypes, locale.HOTBAR_EXPANDED_TYPE_LABELS, "WXHBType", "WXHBType"
       ),
       "TOPLEFT", DDAADropDown, "BOTTOMLEFT",
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
    local _, DCLKDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Expanded Double Click", DropDownWidth,
-      "Expanded Types", locale.dclkTypeToolTip,
+      configFrame, locale.HOTBAR_DOUBLE_CLICK_LABEL, DropDownWidth,
+      locale.HOTBAR_DOUBLE_CLICK_DEFAULT, locale.HOTBAR_DOUBLE_CLICK_TOOLTIP,
       ListGenerator(
-         addon.HotbarDCLKTypes, locale.dclktypestr, "DCLKType", "DCLKType"
+         addon.HotbarDCLKTypes, locale.HOTBAR_DOUBLE_CLICK_LABELS, "DCLKType", "DCLKType"
       ),
       "TOPLEFT", wxhbSub, "TOPRIGHT", 0, 0
    )
 
    -- ActionPage section
    local pageHeader = cfgUI:CreateSectionHeader(
-      configFrame, "ActionPage", DropDownWidth,
+      configFrame, locale.HOTBAR_SECTION_ACTIONPAGE, DropDownWidth,
       "TOPLEFT", WXHBDropDown, "BOTTOMLEFT",
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
    local lpageSub, LPageDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Left Hotbar ActionPage", DropDownWidth,
-      "Action pages", locale.pageIndexToolTip,
+      configFrame, locale.HOTBAR_LEFT_PAGE_LABEL, DropDownWidth,
+      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_TOOLTIP,
       PageGenerator("LPageIndex"),
       "TOPLEFT", pageHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local _, RPageDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Right Hotbar ActionPage", DropDownWidth,
-      "Action pages", locale.pageIndexToolTip,
+      configFrame, locale.HOTBAR_RIGHT_PAGE_LABEL, DropDownWidth,
+      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_TOOLTIP,
       PageGenerator("RPageIndex"),
       "TOPLEFT", lpageSub, "TOPRIGHT", 0, 0
    )
 
    local lrpageSub, LRPageDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Left Right Hotbar ActionPage", DropDownWidth,
-      "Action pages", locale.pageIndexBackbarToolTip,
+      configFrame, locale.HOTBAR_LR_PAGE_LABEL, DropDownWidth,
+      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_BACKBAR_TOOLTIP,
       PageGenerator("LRPageIndex"),
       "TOPLEFT", LPageDropDown, "BOTTOMLEFT",
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
    local _, RLPageDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Right Left Hotbar ActionPage", DropDownWidth,
-      "Action pages", locale.pageIndexBackbarToolTip,
+      configFrame, locale.HOTBAR_RL_PAGE_LABEL, DropDownWidth,
+      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_BACKBAR_TOOLTIP,
       PageGenerator("RLPageIndex"),
       "TOPLEFT", lrpageSub, "TOPRIGHT", 0, 0
    )
 
    -- Conditionals section
    local condHeader = cfgUI:CreateSectionHeader(
-      configFrame, "Conditionals", DropDownWidth,
+      configFrame, locale.HOTBAR_SECTION_CONDITIONALS, DropDownWidth,
       "TOPLEFT", RLPageDropDown, "BOTTOMLEFT",
       -(DropDownWidth + cfgUI.DropDownSpacing / 2), -cfgUI.ConfigSpacing
    )
 
    local _, lhotbareditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Left hotbar page prefix", DropDownWidth, EditBoxWidth,
-      locale.pagePrefixToolTip, false,
+      configFrame, locale.HOTBAR_LEFT_PREFIX_LABEL, DropDownWidth, EditBoxWidth,
+      locale.HOTBAR_PAGE_PREFIX_TOOLTIP, false,
       "TOPLEFT", condHeader, "BOTTOMLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing,
       PrefixFocusLost("LPagePrefix", "LPageIndex")
    )
 
    local _, rhotbareditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Right hotbar page prefix", DropDownWidth, EditBoxWidth,
-      locale.pagePrefixToolTip, false,
+      configFrame, locale.HOTBAR_RIGHT_PREFIX_LABEL, DropDownWidth, EditBoxWidth,
+      locale.HOTBAR_PAGE_PREFIX_TOOLTIP, false,
       "TOPLEFT", lhotbareditbox, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing,
       PrefixFocusLost("RPagePrefix", "RPageIndex")
    )
 
    local _, lrhotbareditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Left Right hotbar page prefix",
+      configFrame, locale.HOTBAR_LR_PREFIX_LABEL,
       DropDownWidth, EditBoxWidth,
-      locale.pagePrefixToolTip, false,
+      locale.HOTBAR_PAGE_PREFIX_TOOLTIP, false,
       "TOPLEFT", rhotbareditbox, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing,
       PrefixFocusLost("LRPagePrefix", "LRPageIndex")
    )
 
    local _, rlhotbareditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Right Left hotbar page prefix",
+      configFrame, locale.HOTBAR_RL_PREFIX_LABEL,
       DropDownWidth, EditBoxWidth,
-      locale.pagePrefixToolTip, false,
+      locale.HOTBAR_PAGE_PREFIX_TOOLTIP, false,
       "TOPLEFT", lrhotbareditbox, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing,
       PrefixFocusLost("RLPagePrefix", "RLPageIndex")
    )

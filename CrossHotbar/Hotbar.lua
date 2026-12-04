@@ -244,13 +244,38 @@ function HotbarMixin:AddActionBar()
          end
       ]])
       
-      -- Block action for drag and drop.
+      -- Block action for drag and drop, and resolve CAMERALOOKHOLD mouseover casting.
       SecureHandlerWrapScript(self.Buttons[i], "PreClick", self.Buttons[i], [[
          if down and IsShiftKeyDown() and self:IsUnderMouse(false) then
             self:SetAttribute("type", nil)
          elseif self:GetAttribute("type") == nil then
             self:SetAttribute("type", "action")
          end
+
+         local unit = nil
+         if down then
+            local GamePad = self:GetFrameRef('GamePadButtons')
+            if GamePad and GamePad:GetAttribute("Mouseover") and UnitExists("mouseover") then
+               local page = self:GetAttribute("actionpage")
+               if page then
+                  local slot = self:GetID() + ((page - 1) * 12)
+                  local actionType, id = GetActionInfo(slot)
+                  local helpful, harmful = false, false
+                  if actionType == "spell" and id then
+                     helpful = IsSpellHelpful(id)
+                     harmful = IsSpellHarmful(id)
+                  elseif actionType == "item" and id then
+                     helpful = IsHelpfulItem(id)
+                     harmful = IsHarmfulItem(id)
+                  end
+                  if (helpful and PlayerCanAssist("mouseover")) or (harmful and PlayerCanAttack("mouseover")) then
+                     unit = "mouseover"
+                  end
+               end
+            end
+         end
+         self:SetAttribute("unit", unit)
+
          if self:GetAttribute("PreClickNotifier") ~= nil then
             self:RunAttribute("PreClickNotifier", down)
          end
@@ -322,7 +347,7 @@ function HotbarMixin:AddPageHandler()
          newstate = nil
       end
       if not newstate then
-         print("Unknow page state")
+         print("Unknown page state")
          newstate = 12
       end
    end
@@ -502,6 +527,7 @@ function HotbarMixin:UpdateHotbar()
       
       local anchor = nil
       local anchorIdx = 0
+      local bIdx = 0
       
       local idx = 0
       self.AnchorButtons = {}
@@ -530,7 +556,7 @@ function HotbarMixin:UpdateHotbar()
 
             end
             
-            button.chRangeDot:SetJustifyH("Center")
+            button.chRangeDot:SetJustifyH("CENTER")
             button.chRangeDot:ClearAllPoints()
             if idx%4 == 0 then
                button.chRangeDot:SetPoint("CENTER", button, "CENTER", mxw/4, 0);

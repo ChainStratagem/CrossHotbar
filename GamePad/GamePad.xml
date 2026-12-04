@@ -42,20 +42,34 @@
 	<FontString parentKey="BindInstructionText" inherits="GameFontNormalLarge" text="">
 	  <Color color="WHITE_FONT_COLOR"/>
 	  <Anchors>
-	    <Anchor point="TOP" y="-50"/>
+	    <Anchor point="TOP" y="-44"/>
 	  </Anchors>
 	</FontString>
 	<FontString parentKey="ActionName" inherits="GameFontNormalLarge2">
 	  <Anchors>
-	    <Anchor point="CENTER" x="0" y="-5"/>
+	    <Anchor point="CENTER" x="0" y="16"/>
 	  </Anchors>
 	</FontString>
 	<Texture parentKey="ActionIcon">
 	  <Size x="40" y="40"/>
 	  <Anchors>
-	    <Anchor point="TOP" relativeKey="$parent.ActionName" relativePoint="BOTTOM" x="0" y="-10"/>
+	    <Anchor point="TOP" relativeKey="$parent.ActionName" relativePoint="BOTTOM" x="0" y="-8"/>
 	  </Anchors>
 	</Texture>
+	<Texture parentKey="FooterDivider">
+	  <Size y="1"/>
+	  <Color r="0.5" g="0.5" b="0.5" a="0.4"/>
+	  <Anchors>
+	    <Anchor point="BOTTOMLEFT" x="22" y="44"/>
+	    <Anchor point="BOTTOMRIGHT" x="-22" y="44"/>
+	  </Anchors>
+	</Texture>
+	<FontString parentKey="FooterLegend" inherits="GameFontHighlightSmall" justifyH="CENTER">
+	  <Anchors>
+	    <Anchor point="TOPLEFT" relativeKey="$parent.FooterDivider" relativePoint="BOTTOMLEFT" x="4" y="-6"/>
+	    <Anchor point="TOPRIGHT" relativeKey="$parent.FooterDivider" relativePoint="BOTTOMRIGHT" x="-4" y="-6"/>
+	  </Anchors>
+	</FontString>
       </Layer>
     </Layers>
     <Scripts>
@@ -69,7 +83,7 @@
   </Frame>
 
   <Frame name="WXHBCrosshotbarBindingInfoFrame" inherits="WXHBCrosshotbarEditBindingsInfoTemplate" frameStrata="HIGH" hidden="true">
-    <Size x="485" y="180"/>
+    <Size x="485" y="220"/>
     <Anchors>
       <Anchor point="CENTER" x="0" y="75"/>
     </Anchors>

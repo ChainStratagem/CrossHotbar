@@ -1,8 +1,10 @@
 local ADDON, addon = ...
+local locale = addon.Locale
 
 addon.ConfigUpdated = true
 addon.ApplyCallbacks = {}
 addon.InitializeCallbacks = {}
+addon.BindingModules = {}
 
 addon.GamePadButtonList = {
    "FACER",
@@ -64,7 +66,7 @@ addon.Defaults_DB = {
       [1] = {
          Mutable = false,
          Name = "Gamepad_Preset",
-         Description="Preset for PS4/5 Controllers which mirrors FFXIV controller settings. The default dpad is set to party and raid unit naviation for both up and down and left and right. Zoom actions are moved from L1 RSTICK to L1 DPad up and DPad down. Paging is available with R1 and Face buttons with next and previous page in DPad up and down.",
+         Description = locale.PRESET_DESC_GAMEPAD,
          Hotbar = {
             WXHBType = "HIDE",
             DCLKType = "ENABLE",
@@ -138,7 +140,7 @@ addon.Defaults_DB = {
       [2] = {
          Mutable = false,
          Name = "Keyboard_Preset",
-         Description="Preset for keyboard binding swhich mirrors FFXIV controller settings. The default dpad is set to party and raid unit naviation for both up and down and left and right. Zoom actions are moved from L1 RSTICK to L1 DPad up and DPad down. Paging is available with R1 and Face buttons with next and previous page in DPad up and down.",
+         Description = locale.PRESET_DESC_KEYBOARD,
          Hotbar = {
             WXHBType = "HIDE",
             DCLKType = "ENABLE",
@@ -212,7 +214,7 @@ addon.Defaults_DB = {
       [3] = {
          Mutable = true,
          Name = "Steam_Controller",
-         Description="Preset for Steam Controller with Face buttons on the touch pad and dpad mapped to controller face buttons. DPad swap with left back paddle. Quick party select with R1 and Face buttons. Hold mouse with right back paddle for mouse over actions. Requires correct steam config.",
+         Description = locale.PRESET_DESC_STEAM,
          Hotbar = {
             WXHBType = "SHOW",
             DCLKType = "ENABLE",
@@ -286,7 +288,7 @@ addon.Defaults_DB = {
       [4] = {
          Mutable = true,
          Name = "Dualshock 5 Edge",
-         Description="Preset for DS5 Edge with back paddles. DPad swap with left back paddle. Quick party select with R1 and Face buttons. Hold mouse with right back paddle for mouse over actions.",
+         Description = locale.PRESET_DESC_DS5_EDGE,
          Hotbar = {
             WXHBType = "SHOW",
             DCLKType = "ENABLE",
@@ -460,6 +462,28 @@ end
 
 function addon:AddInitCallback(initfunc)
    table.insert(self.InitializeCallbacks, initfunc)
+end
+
+function addon:RegisterBindingModule(moduleFrame, priority)
+   if not moduleFrame then return end
+   priority = priority or 50
+   for _, entry in ipairs(self.BindingModules) do
+      if entry.frame == moduleFrame then
+         entry.priority = priority
+         if self.GamePad and self.GamePad.SyncBindingModules then
+            self.GamePad:SyncBindingModules()
+         end
+         return
+      end
+   end
+   table.insert(self.BindingModules, {
+      frame = moduleFrame,
+      priority = priority,
+      order = #self.BindingModules + 1
+   })
+   if self.GamePad and self.GamePad.SyncBindingModules then
+      self.GamePad:SyncBindingModules()
+   end
 end
 
 function addon:GetButtonIcon(button)

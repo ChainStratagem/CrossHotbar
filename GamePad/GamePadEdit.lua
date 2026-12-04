@@ -7,9 +7,10 @@ local BINDTYPE = {
    ITEM = 1,
    SPELL = 2,
    SPELLBOOK = 3,
-   EQUIPMENT = 4,
+   EQUIP = 4,
    OUTFIT = 5,
-   PICKUP = 6
+   PICKUP = 6,
+   MACRO = 7
 }
 
 addon.WXHBCrosshotbarEditBindingInfoMixin = {
@@ -25,7 +26,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:OnLoad()
    local height = self.TitleBox.TitleText:GetHeight() + 34
    self.TitleBox:SetSize(width, height)
    
-   self.ActionName:SetText("Empty")   
+   self.ActionName:SetText(locale.COMMON_EMPTY)   
    self.BindInstructionText:SetText(locale.WXHB_EDIT_SELECT_INFO_FRAME_TITLE)
 
    tinsert(UISpecialFrames, self:GetName())
@@ -40,10 +41,146 @@ function WXHBCrosshotbarEditBindingInfoMixin:OnHide()
    addon.GamePad:EditMode(false)
 end
 
-function WXHBCrosshotbarEditBindingInfoMixin:OnEvent()
+function WXHBCrosshotbarEditBindingInfoMixin:OnEvent(event)
    if event == "PLAYER_REGEN_DISABLED" and self:IsShown() then
       self:Hide()
    end
+end
+
+local MODIFIER_ACTION_NAMES = {
+   SPADL = "LEFTSHOULDER",
+   SPADR = "RIGHTSHOULDER",
+   PPADL = "LEFTPADDLE",
+   PPADR = "RIGHTPADDLE"
+}
+
+local function FindButtonForAction(actionName)
+   for _, button in ipairs(addon.GamePadButtonList) do
+      local attrs = config.PadActions[button]
+      if attrs and attrs.ACTION == actionName then
+         return button
+      end
+   end
+   return nil
+end
+
+local function FindActionCombo(actionName)
+   for _, button in ipairs(addon.GamePadButtonList) do
+      local attrs = config.PadActions[button]
+      if attrs then
+         if attrs.ACTION == actionName then
+            return nil, false, button
+         end
+      end
+   end
+   for _, button in ipairs(addon.GamePadButtonList) do
+      local attrs = config.PadActions[button]
+      if attrs then
+         if attrs.TRIGACTION == actionName then
+            return nil, true, button
+         end
+      end
+   end
+   for _, modifier in ipairs(addon.GamePadModifierList) do
+      for _, button in ipairs(addon.GamePadButtonList) do
+         local attrs = config.PadActions[button]
+         if attrs then
+            if attrs[modifier .. "ACTION"] == actionName then
+               return modifier, false, button
+            elseif attrs[modifier .. "TRIGACTION"] == actionName then
+               return modifier, true, button
+            end
+         end
+      end
+   end
+   return nil, false, nil
+end
+
+local function FormatModifierPrefix(modifier, useTrig, trigLabel)
+   local parts = {}
+   if modifier then
+      local modBtn = FindButtonForAction(MODIFIER_ACTION_NAMES[modifier]) or modifier
+      table.insert(parts, addon:GetButtonIcon(modBtn))
+   end
+   if useTrig and trigLabel ~= "" then
+      table.insert(parts, trigLabel)
+   end
+   if #parts > 0 then
+      return table.concat(parts, "+") .. "+"
+   end
+   return ""
+end
+
+function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend()
+   if not self.FooterLegend then return end
+
+   local items = {}
+
+   -- Hotbar trigger buttons
+   local leftHotbarBtn = FindButtonForAction("LEFTHOTBAR")
+   local rightHotbarBtn = FindButtonForAction("RIGHTHOTBAR")
+   local leftHotbarIcon = leftHotbarBtn and addon:GetButtonIcon(leftHotbarBtn) or ""
+   local rightHotbarIcon = rightHotbarBtn and addon:GetButtonIcon(rightHotbarBtn) or ""
+   local hotbarIcons = leftHotbarIcon .. rightHotbarIcon
+   local trigLabel = ""
+   if leftHotbarIcon ~= "" and rightHotbarIcon ~= "" then
+      trigLabel = leftHotbarIcon .. "/" .. rightHotbarIcon
+   else
+      trigLabel = hotbarIcons
+   end
+   if hotbarIcons ~= "" then
+      table.insert(items, hotbarIcons .. " " .. locale.WXHB_EDIT_FOOTER_HOTBARS)
+   end
+
+   -- Page switching (prefer NEXTPAGE/PREVPAGE, fall back to PAGEONE..PAGESIX)
+   local nextMod, nextTrig, nextBtn = FindActionCombo("NEXTPAGE")
+   local prevMod, prevTrig, prevBtn = FindActionCombo("PREVPAGE")
+   if nextBtn or prevBtn then
+      if nextBtn and prevBtn and nextMod == prevMod and nextTrig == prevTrig then
+         local prefix = FormatModifierPrefix(nextMod, nextTrig, trigLabel)
+         table.insert(items, prefix .. addon:GetButtonIcon(nextBtn) .. addon:GetButtonIcon(prevBtn) .. " " .. locale.WXHB_EDIT_FOOTER_PAGE)
+      else
+         local pageParts = {}
+         if nextBtn then
+            table.insert(pageParts, FormatModifierPrefix(nextMod, nextTrig, trigLabel) .. addon:GetButtonIcon(nextBtn))
+         end
+         if prevBtn then
+            table.insert(pageParts, FormatModifierPrefix(prevMod, prevTrig, trigLabel) .. addon:GetButtonIcon(prevBtn))
+         end
+         table.insert(items, table.concat(pageParts, "/") .. " " .. locale.WXHB_EDIT_FOOTER_PAGE)
+      end
+   else
+      local pageActions = { "PAGEONE", "PAGETWO", "PAGETHREE", "PAGEFOUR", "PAGEFIVE", "PAGESIX" }
+      for _, act in ipairs(pageActions) do
+         local pMod, pTrig, pBtn = FindActionCombo(act)
+         if pBtn then
+            local prefix = FormatModifierPrefix(pMod, pTrig, trigLabel)
+            table.insert(items, prefix .. addon:GetButtonIcon(pBtn) .. " " .. locale.WXHB_EDIT_FOOTER_PAGE)
+            break
+         end
+      end
+   end
+
+   -- Exit / Back binding
+   local isBlizzardBind = addon.GamePad
+      and addon.GamePad.SyncBindingsFrame
+      and addon.GamePad.SyncBindingsFrame:GetAttribute("active")
+   if isBlizzardBind then
+      table.insert(items, addon:GetButtonIcon("FACER") .. " " .. locale.WXHB_EDIT_FOOTER_BACK)
+   else
+      local exitMod, exitTrig, exitBtn = FindActionCombo("EDITMODE")
+      if not exitBtn then
+         exitMod, exitTrig, exitBtn = FindActionCombo("TOGGLEGAMEMENU")
+      end
+      if exitBtn then
+         local prefix = FormatModifierPrefix(exitMod, exitTrig, trigLabel)
+         table.insert(items, prefix .. addon:GetButtonIcon(exitBtn) .. " " .. locale.WXHB_EDIT_FOOTER_EXIT)
+      else
+         table.insert(items, "ESC " .. locale.WXHB_EDIT_FOOTER_EXIT)
+      end
+   end
+
+   self.FooterLegend:SetText(table.concat(items, "    "))
 end
 
 function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, subname, iconTexture, tooltipSetterFunc, ...)
@@ -71,7 +208,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, sub
          tooltip:Hide()
       end    
    else
-      self.ActionName:SetText("Empty")
+      self.ActionName:SetText(locale.COMMON_EMPTY)
       self.ActionIcon:SetTexCoord(0.15, 0.85, 0.15, 0.85)
       self.ActionIcon:SetTexture("Interface\\Buttons\\UI-EmptySlot")
       self.BindInstructionText:SetText(locale.WXHB_EDIT_SELECT_INFO_FRAME_TITLE)
@@ -98,12 +235,12 @@ end
 
 function WXHBCrosshotbarBindingDialogMixin:OnHide()
    if not InCombatLockdown() then
-      addon.GamePad:UpdateActionBarFocusedState(true)
+      addon.GamePad:UpdateActionBarFocusedState()
       ClearOverrideBindings(self)
    end
 end
 
-function WXHBCrosshotbarBindingDialogMixin:OnEvent()
+function WXHBCrosshotbarBindingDialogMixin:OnEvent(event)
    if event == "PLAYER_REGEN_DISABLED" and self:IsShown() then
       self:Hide()
    end
@@ -116,7 +253,9 @@ addon.GamePadEditMixin = {
 local GamePadEditMixin = addon.GamePadEditMixin
 
 function GamePadEditMixin:ConfigEditMode()
-   self:SetAttribute("CH_EDITMODECANCEL", config.PadActions.FACER.BIND)
+   if WXHBCrosshotbarBindingInfoFrame then
+      WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend()
+   end
 end
 
 function GamePadEditMixin:AddEditHandlers()
@@ -130,12 +269,15 @@ function GamePadEditMixin:EditMode(enable)
       end
       if enable then
          self:SetAttribute("EditMode", true)
+         self:SetEditSyncActive(true)
          WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay()
+         WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend()
          WXHBCrosshotbarBindingInfoFrame:Show()
          addon.Crosshotbar:SetEditMode(true)
          
       else
          self:SetAttribute("EditMode", false)
+         self:SetEditSyncActive(false)
          WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay()
          WXHBCrosshotbarBindingInfoFrame:Hide()
          addon.Crosshotbar:SetEditMode(false)
@@ -181,7 +323,6 @@ function GamePadEditMixin:SetEditIcon(bindingInfo)
                                                              bindingInfo.spellBank)
       elseif bindingInfo.bindType == BINDTYPE.EQUIP then
 	local name, iconID = C_EquipmentSet.GetEquipmentSetInfo(bindingInfo.setID)
-	self:UpdateActionDisplay(name, iconFileID, GameTooltip.SetEquipmentSet, bindingInfo.setID)
         WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay(locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
                                                             name,
                                                             nil,
@@ -441,15 +582,15 @@ function GamePadEditMixin:EditBinding(slotID)
                      self.editBinding = nil
                   else                     
                      self:ConfirmDialog (
-                        "Delete the selected action?",
-                        "Delete",
+                        locale.WXHB_EDIT_DELETE_CONFIRM,
+                        locale.COMMON_DELETE,
                         function()
                            PickupAction(slotID)
                            ClearCursor()
                            self:SetEditIcon(nil)
                            self.editBinding = nil
                         end,
-                        "Cancel",
+                        locale.COMMON_CANCEL,
                         function()
                            ClearCursor()
                            self:SetEditIcon(nil)

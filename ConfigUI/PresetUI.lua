@@ -1,6 +1,7 @@
 local ADDON, addon = ...
 
 local config = addon.Config
+local locale = addon.Locale
 local cfgUI  = addon.ConfigUI
 
 local function ConfigDiffersFromPreset(cfg, preset)
@@ -18,7 +19,7 @@ local PresetUI = {}
 
 function PresetUI:CreateFrame()
    self.PresetFrame = CreateFrame("Frame", ADDON .. "PresetsSettings")
-   self.PresetFrame.name = "Presets"
+   self.PresetFrame.name = locale.PRESET_PAGE_TITLE
    self.PresetFrame:Hide()
 
    self.PresetFrame:SetScript("OnShow", function(PresetFrame)
@@ -26,7 +27,7 @@ function PresetUI:CreateFrame()
          nil, "ARTWORK", "GameFontHighlightHuge"
       )
       title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText("Presets")
+      title:SetText(locale.PRESET_PAGE_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
          PresetFrame, nil, PresetFrame
@@ -50,10 +51,10 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
 
    -- Presets dropdown + Load / Delete buttons
    local _, PresetsDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Presets", DropDownWidth,
-      "Presets", nil,
+      configFrame, locale.PRESET_DROPDOWN_LABEL, DropDownWidth,
+      locale.PRESET_DROPDOWN_LABEL, nil,
       function(owner, rootDescription)
-         rootDescription:CreateTitle("Saved Presets")
+         rootDescription:CreateTitle(locale.PRESET_DROPDOWN_TITLE)
          for i, p in ipairs(CrossHotbar_DB.Presets) do
             rootDescription:CreateRadio(
                p.Name,
@@ -71,7 +72,7 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    )
    presetloadbutton:SetPoint("TOPLEFT", PresetsDropDown, "TOPRIGHT", 24, 0)
    presetloadbutton:SetSize(cfgUI.ButtonWidth, cfgUI.ButtonHeight)
-   presetloadbutton:SetText("Load")
+   presetloadbutton:SetText(locale.PRESET_LOAD_BUTTON)
    presetloadbutton:SetScript("OnClick", function()
       CrossHotbar_DB.ActivePreset = cfgUI.preset
       addon:StorePreset(config, CrossHotbar_DB.Presets[cfgUI.preset])
@@ -84,17 +85,17 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    presetdeletebutton:SetPoint("TOPLEFT", presetloadbutton, "TOPRIGHT", 0, 0)
    presetdeletebutton:SetSize(cfgUI.ButtonWidth, cfgUI.ButtonHeight)
    presetdeletebutton:SetEnabled(false)
-   presetdeletebutton:SetText("Delete")
+   presetdeletebutton:SetText(locale.COMMON_DELETE)
    presetdeletebutton:SetScript("OnClick", function()
       local targetPreset = CrossHotbar_DB.Presets[cfgUI.preset]
       if not targetPreset or not targetPreset.Mutable then return end
       cfgUI:ConfirmDialog(
-         "Delete preset \"" .. tostring(targetPreset.Name) .. "\"?",
+         string.format(locale.PRESET_DELETE_CONFIRM, tostring(targetPreset.Name)),
          function()
             table.remove(CrossHotbar_DB.Presets, cfgUI.preset)
             cfgUI.preset = math.min(cfgUI.preset, #CrossHotbar_DB.Presets)
             CrossHotbar_DB.ActivePreset = cfgUI.preset
-            config.Name = "Custom"
+            config.Name = locale.PRESET_CUSTOM_NAME
             addon:StorePreset(config, CrossHotbar_DB.Presets[cfgUI.preset])
             cfgUI:Refresh(true)
          end
@@ -103,20 +104,23 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
 
    -- Preset Name EditBox + Save button
    local nameSub, presetfileeditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Name", DropDownWidth, FieldWidth,
+      configFrame, locale.PRESET_NAME_LABEL, DropDownWidth, FieldWidth,
       nil, false,
       "TOPLEFT", PresetsDropDown, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
    nameSub:SetJustifyH("CENTER")
    presetfileeditbox:SetText(config.Name)
 
+   local descriptfileeditbox
+
    local presetsavebutton = CreateFrame(
       "Button", nil, configFrame, "UIPanelButtonTemplate"
    )
    presetsavebutton:SetPoint("LEFT", presetfileeditbox, "RIGHT", 24, 0)
    presetsavebutton:SetSize(cfgUI.ButtonWidth, cfgUI.ButtonHeight)
-   presetsavebutton:SetText("Save")
+   presetsavebutton:SetText(locale.PRESET_SAVE_BUTTON)
    presetsavebutton:SetScript("OnClick", function()
+      config.Description = descriptfileeditbox:GetText()
       local newName = presetfileeditbox:GetText()
       if newName ~= "" then
          local foundpreset = 0
@@ -146,7 +150,7 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    )
    unsavedLabel:SetPoint("LEFT", presetsavebutton, "RIGHT", 12, 0)
    unsavedLabel:SetTextColor(1, 0.75, 0.1)
-   unsavedLabel:SetText("* Unsaved changes")
+   unsavedLabel:SetText(locale.PRESET_UNSAVED_CHANGES)
    unsavedLabel:Hide()
 
    -- Description multi-line box
@@ -159,7 +163,7 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    descripttitle:SetWidth(2 * DropDownWidth - cfgUI.DropDownSpacing)
    descripttitle:SetJustifyH("CENTER")
    descripttitle:SetJustifyV("TOP")
-   descripttitle:SetText("Description")
+   descripttitle:SetText(locale.PRESET_DESCRIPTION_LABEL)
 
    local backdropframe = CreateFrame(
       "Frame", nil, configFrame, "BackdropTemplate"
@@ -183,7 +187,7 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    )
    scrollFrame:SetPoint("TOPLEFT", backdropframe, "TOPLEFT", 10, -10)
 
-   local descriptfileeditbox = CreateFrame("EditBox", nil, scrollFrame)
+   descriptfileeditbox = CreateFrame("EditBox", nil, scrollFrame)
    descriptfileeditbox:SetMultiLine(true)
    descriptfileeditbox:SetAutoFocus(false)
    descriptfileeditbox:SetFontObject(ChatFontNormal)
@@ -191,6 +195,9 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
       backdropframe:GetWidth() - 40, backdropframe:GetHeight() - 20
    )
    descriptfileeditbox:SetText(config.Description)
+   descriptfileeditbox:SetScript("OnEditFocusLost", function(self)
+      config.Description = self:GetText()
+   end)
    scrollFrame:SetScrollChild(descriptfileeditbox)
 
    nav:AddRow(PresetsDropDown, presetloadbutton, presetdeletebutton)
@@ -199,12 +206,12 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
 
    cfgUI:AddRefreshCallback(self.PresetFrame, function()
       PresetsDropDown:GenerateMenu()
+      local activePreset = CrossHotbar_DB.Presets[cfgUI.preset]
       presetdeletebutton:SetEnabled(
-         CrossHotbar_DB.Presets[cfgUI.preset].Mutable
+         activePreset and activePreset.Mutable or false
       )
       presetfileeditbox:SetText(config.Name)
       descriptfileeditbox:SetText(config.Description)
-      local activePreset = CrossHotbar_DB.Presets[cfgUI.preset]
       local isDirty = ConfigDiffersFromPreset(config, activePreset)
       unsavedLabel:SetShown(isDirty)
    end)

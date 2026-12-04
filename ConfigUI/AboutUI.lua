@@ -1,6 +1,7 @@
 local ADDON, addon = ...
 
-local cfgUI = addon.ConfigUI
+local cfgUI  = addon.ConfigUI
+local locale = addon.Locale
 
 local AboutUI = {}
 
@@ -48,7 +49,7 @@ end
 
 function AboutUI:CreateFrame()
    self.AboutFrame = CreateFrame("Frame", ADDON .. "AboutPage")
-   self.AboutFrame.name = "About"
+   self.AboutFrame.name = locale.ABOUT_PAGE_TITLE
    self.AboutFrame:Hide()
 
    self.AboutFrame:SetScript("OnShow", function(page)
@@ -64,22 +65,20 @@ function AboutUI:CreateFrame()
          nil, "ARTWORK", "GameFontHighlightHuge"
       )
       title:SetPoint("TOPLEFT", heroCard, "TOPLEFT", 14, -12)
-      title:SetText("CrossHotbar")
+      title:SetText(locale.ABOUT_HERO_TITLE)
 
       local subtitle = heroCard:CreateFontString(
          nil, "ARTWORK", "GameFontHighlight"
       )
       subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -5)
       subtitle:SetTextColor(0.85, 0.85, 0.85)
-      subtitle:SetText(
-         "FFXIV-style WXHB CrossHotbar action bars and controller controls."
-      )
+      subtitle:SetText(locale.ABOUT_HERO_SUBTITLE)
 
       local authorLabel = heroCard:CreateFontString(
          nil, "ARTWORK", "GameFontNormal"
       )
       authorLabel:SetPoint("TOPRIGHT", heroCard, "TOPRIGHT", -14, -14)
-      authorLabel:SetText("Author")
+      authorLabel:SetText(locale.ABOUT_AUTHOR_LABEL)
 
       local authorVal = heroCard:CreateFontString(
          nil, "ARTWORK", "GameFontHighlight"
@@ -92,17 +91,7 @@ function AboutUI:CreateFrame()
          page, fullW, 274,
          "TOPLEFT", heroCard, "BOTTOMLEFT", 0, -12
       )
-      PopulateBullets(featuresCard, "Features", {
-         "Left and right hotbar selection with extended RL and LR back bars.",
-         "Double-click expands hotbar and maps buttons [9-12] onto face buttons.",
-         "Reconfigurable modifier buttons to override default action settings.",
-         "Target traversal with trigger and shoulder pad combinations.",
-         "Unit raid and party navigation actions for D-Pad party traversal.",
-         "Cursor and camera look support through bindable actions.",
-         "Actions to execute user macros named CH_MACRO_[1-4].",
-         "Drag bar unlocked by clicking on the hotbar separator line.",
-         "Hotbar action edit mode with gamepad support.",
-      })
+      PopulateBullets(featuresCard, locale.ABOUT_FEATURES_HEADER, locale.ABOUT_FEATURES_ITEMS)
       local nav = cfgUI:AttachGamepadGrid(page, nil, page)
 
       page:SetScript("OnShow", function()

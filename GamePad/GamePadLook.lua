@@ -249,7 +249,7 @@ function GamePadLookMixin:CreateLookUpdateHooks()
    end
 
    local laststate = addon.GamePad.MouseLookState
-   function UnlockMouse(self, GameMenuFrame)
+   local function UnlockMouse(self, GameMenuFrame)
       if self.MouseLookEnabled then
          if GameMenuFrame:IsShown() and addon.GamePad.MouseLookState then
             laststate = addon.GamePad.MouseLookState

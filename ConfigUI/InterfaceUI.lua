@@ -8,7 +8,7 @@ local InterfaceUI = {}
 
 function InterfaceUI:CreateFrame()
    self.InterfaceFrame = CreateFrame("Frame", ADDON .. "InterfaceSettings")
-   self.InterfaceFrame.name = "Interface"
+   self.InterfaceFrame.name = locale.INTERFACE_PAGE_TITLE
    self.InterfaceFrame:Hide()
 
    self.InterfaceFrame:SetScript("OnShow", function(InterfaceFrame)
@@ -16,7 +16,7 @@ function InterfaceUI:CreateFrame()
          nil, "ARTWORK", "GameFontHighlightHuge"
       )
       title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText("Interface Settings")
+      title:SetText(locale.INTERFACE_SETTINGS_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
          InterfaceFrame, nil, InterfaceFrame
@@ -69,50 +69,50 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
 
    -- Blizzard frames section
    local blizHeader = cfgUI:CreateSectionHeader(
-      configFrame, "Blizzard frames", DropDownWidth,
+      configFrame, locale.INTERFACE_SECTION_BLIZZARD, DropDownWidth,
       "TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local abHideSub, ActionBarHideDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Hide ActionBars", DropDownWidth,
-      "Layout Types", locale.actionbarhideToolTip,
+      configFrame, locale.INTERFACE_ACTIONBAR_HIDE_LABEL, DropDownWidth,
+      locale.INTERFACE_ACTIONBAR_HIDE_DEFAULT, locale.INTERFACE_ACTIONBAR_HIDE_TOOLTIP,
       ListGenerator(
-         addon.ActionBarHides, locale.actionbarhidetypestr, "ActionBarHide"
+         addon.ActionBarHides, locale.INTERFACE_ACTIONBAR_HIDE_LABELS, "ActionBarHide"
       ),
       "TOPLEFT", blizHeader, "BOTTOMLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing
    )
 
    local _, VehicleBarHideDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Hide VehicleBar", DropDownWidth,
-      "Layout Types", locale.vehiclebarhideToolTip,
+      configFrame, locale.INTERFACE_VEHICLEBAR_HIDE_LABEL, DropDownWidth,
+      locale.INTERFACE_VEHICLEBAR_HIDE_DEFAULT, locale.INTERFACE_VEHICLEBAR_HIDE_TOOLTIP,
       ListGenerator(
-         addon.VehicleBarHides, locale.vehiclebarhidetypestr, "VehicleBarHide"
+         addon.VehicleBarHides, locale.INTERFACE_VEHICLEBAR_HIDE_LABELS, "VehicleBarHide"
       ),
       "TOPLEFT", abHideSub, "TOPRIGHT", 0, 0
    )
 
    -- Unit highlight section
    local unitHeader = cfgUI:CreateSectionHeader(
-      configFrame, "Unit highlight", DropDownWidth,
+      configFrame, locale.INTERFACE_SECTION_HIGHLIGHT, DropDownWidth,
       "TOPLEFT", ActionBarHideDropDown, "BOTTOMLEFT",
       -(cfgUI.Inset + cfgUI.DropDownSpacing / 2), -cfgUI.ConfigSpacing
    )
 
    local partySub, PartyOrienDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Party Orientation", DropDownWidth,
-      "Layout Types", locale.partyorienToolTip,
+      configFrame, locale.INTERFACE_PARTY_ORIENTATION_LABEL, DropDownWidth,
+      locale.INTERFACE_ORIENTATION_DEFAULT, locale.INTERFACE_PARTY_ORIENTATION_TOOLTIP,
       ListGenerator(
-         addon.PartyOrientation, locale.partyorientypestr,
+         addon.PartyOrientation, locale.INTERFACE_PARTY_ORIENTATION_LABELS,
          "UnitPartyOrientation"
       ),
       "TOPLEFT", unitHeader, "BOTTOMLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing
    )
 
    local _, RaidOrienDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, "Raid Orientation", DropDownWidth,
-      "Layout Types", locale.raidorienToolTip,
+      configFrame, locale.INTERFACE_RAID_ORIENTATION_LABEL, DropDownWidth,
+      locale.INTERFACE_ORIENTATION_DEFAULT, locale.INTERFACE_RAID_ORIENTATION_TOOLTIP,
       ListGenerator(
-         addon.RaidOrientation, locale.raidorientypestr,
+         addon.RaidOrientation, locale.INTERFACE_RAID_ORIENTATION_LABELS,
          "UnitRaidOrientation"
       ),
       "TOPLEFT", partySub, "TOPRIGHT", 0, 0
@@ -130,8 +130,8 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    )
    colorSub:SetJustifyH("CENTER")
    colorSub:SetJustifyV("TOP")
-   colorSub:SetText("Highlight colors")
-   cfgUI:AddToolTip(colorSub, locale.targetcolorToolTip, true)
+   colorSub:SetText(locale.INTERFACE_HIGHLIGHT_COLORS_LABEL)
+   cfgUI:AddToolTip(colorSub, locale.INTERFACE_TARGET_COLOR_TOOLTIP, true)
 
    local function MakeColorControl(
       labelText, enableKey, colorKey, highlightField,
@@ -165,6 +165,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
             addon.SoftTargetFrame[highlightField].isEnabled =
                config.Interface[enableKey]
          end
+         cfgUI:Refresh(true)
       end)
 
       swatch:SetScript("OnClick", function()
@@ -186,26 +187,31 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    end
 
    local ActiveCheckBox, ActiveColorBtn = MakeColorControl(
-      "Active", "UnitTargetActiveEnable", "UnitTargetActiveColor",
+      locale.INTERFACE_ACTIVE_LABEL, "UnitTargetActiveEnable", "UnitTargetActiveColor",
       "activeHighlight",
       "TOPLEFT", colorSub, "BOTTOMLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing / 2
    )
 
    local InActiveCheckBox, InActiveColorBtn = MakeColorControl(
-      "Inactive", "UnitTargetInActiveEnable", "UnitTargetInActiveColor",
+      locale.INTERFACE_INACTIVE_LABEL, "UnitTargetInActiveEnable", "UnitTargetInActiveColor",
       "inactiveHighlight",
       "LEFT", ActiveColorBtn, "RIGHT", cfgUI.Inset, 0
    )
 
    -- Highlight padding
    local padSub, HighlightPaddingEditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, "Highlight padding", DropDownWidth, cfgUI.ButtonWidth / 2,
-      locale.highlightpaddingToolTip, true,
+      configFrame, locale.INTERFACE_HIGHLIGHT_PADDING_LABEL, DropDownWidth, cfgUI.ButtonWidth / 2,
+      locale.INTERFACE_HIGHLIGHT_PADDING_TOOLTIP, true,
       "TOPLEFT", RaidOrienDropDown, "BOTTOMLEFT",
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing,
       function(self)
-         config.Interface.UnitTargetPadding = tonumber(self:GetText())
-         cfgUI:Refresh(true)
+         local val = tonumber(self:GetText())
+         if val ~= nil then
+            config.Interface.UnitTargetPadding = val
+            cfgUI:Refresh(true)
+         else
+            self:SetText(config.Interface.UnitTargetPadding)
+         end
       end
    )
    padSub:SetJustifyH("CENTER")

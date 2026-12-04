@@ -15,13 +15,6 @@ local Actions = {
 
 addon:ActionListAdd("GamePadActions", "CATEGORY_ACTIONS", Actions, "NONE")
 
-local GamepadModeActions = {
-   {"OPENRADIAL", true},
-   {"TOGGLEUIFOCUS", true}
-}
-
-addon:ActionListAdd("GamePadActions", "CATEGORY_ACTIONS_GAMEPADMODE", GamepadModeActions, "NONE")
-
 local Modifiers = {
    {"LEFTSHOULDER", true},
    {"RIGHTSHOULDER", true},
@@ -325,6 +318,7 @@ local CameraModifierActions = {
    {"CAMERALOOKHOLD", [[local down = ...
       local GamePad = self:GetFrameRef('GamePad')
       if GamePad then
+         GamePad:SetAttribute("Mouseover", down and true or false)
          GamePad:CallMethod("HoldCameraLook", down)
       end
    ]]},
@@ -488,7 +482,6 @@ end
 GamePadActionsMixin.Actions = addon:ActionListToTable(Actions)
 GamePadActionsMixin.Modifiers = addon:ActionListToTable(Modifiers)
 GamePadActionsMixin.ModifierActions = addon:ActionListToTable(ModifierActions)
-for key, value in pairs(addon:ActionListToTable(GamepadModeActions)) do GamePadActionsMixin.Actions[key] = value  end
 for key, value in pairs(addon:ActionListToTable(ExpandedModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value  end
 for key, value in pairs(addon:ActionListToTable(MacroModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value  end
 for key, value in pairs(addon:ActionListToTable(TargetModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value  end

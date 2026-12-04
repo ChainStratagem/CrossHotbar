@@ -1,5 +1,6 @@
 local ADDON, addon = ...
 local config = addon.Config
+local locale = addon.Locale
 
 local GamePadModifierList = addon.GamePadModifierList
 
@@ -39,12 +40,12 @@ addon:ActionListAdd("VehicleBarHides", "CATEGORY_VEHICLEBAR_HIDES", VehicleHideL
 VehicleHideList = addon:ActionListToTable(VehicleHideList)
 
 local PageNames = {
-   ["1"] = "SET 1",
-   ["2"] = "SET 2",
-   ["3"] = "SET 3",
-   ["4"] = "SET 4",
-   ["5"] = "SET 5",
-   ["6"] = "SET 6"
+   ["1"] = locale.HOTBAR_PAGE_SET_1,
+   ["2"] = locale.HOTBAR_PAGE_SET_2,
+   ["3"] = locale.HOTBAR_PAGE_SET_3,
+   ["4"] = locale.HOTBAR_PAGE_SET_4,
+   ["5"] = locale.HOTBAR_PAGE_SET_5,
+   ["6"] = locale.HOTBAR_PAGE_SET_6
 }
 
 --[[
@@ -99,6 +100,12 @@ function CrossHotbarMixin:SetupCrosshotbar()
    end
 
    self:SetupPageStatus()
+
+   if WXHBDialog then
+      WXHBDialog.TitleContainer.TitleText:SetText(locale.WXHB_DIALOG_TITLE)
+      WXHBDialog.LayoutFrame.ScaleSlider.Title:SetText(locale.WXHB_DIALOG_SCALE)
+      WXHBDialog.LayoutFrame.Options:SetText(locale.WXHB_DIALOG_OPTIONS)
+   end
 end
 
 function CrossHotbarMixin:SetupPageStatus()
@@ -391,26 +398,21 @@ end
 function CrossHotbarMixin:ScaleCrosshotbar(scale)
    if not InCombatLockdown() then 
       if scale == nil then
-         scale = addon:GetConfigDBValue("CrosshotbarScale", scale)
+         scale = addon:GetConfigDBValue("CrosshotbarScale")
          if scale == nil then
             scale = 1.0
          end
-         self:SetScale(scale)
-         self.PageStatusFrame:SetScale(scale)
-         WXHBCrossHotbarMover_Texture:SetHeight(self:GetHeight()*0.6*scale)
-         WXHBCrossHotbarDrag_Texture:SetWidth(self:GetWidth()*scale)
-         WXHBCrossHotbarDrag_Texture:SetHeight(self:GetHeight()*scale)
       else
          if scale < 0.5 or scale > 1.5 then
             scale = 1.0
          end
-         self:SetScale(scale)
-         self.PageStatusFrame:SetScale(scale)
-         WXHBCrossHotbarMover_Texture:SetHeight(self:GetHeight()*0.6*scale)
-         WXHBCrossHotbarDrag_Texture:SetWidth(self:GetWidth()*scale)
-         WXHBCrossHotbarDrag_Texture:SetHeight(self:GetHeight()*scale)
          addon:SetConfigDBValue("CrosshotbarScale", scale)
       end
+      self:SetScale(scale)
+      self.PageStatusFrame:SetScale(scale)
+      WXHBCrossHotbarMover_Texture:SetHeight(self:GetHeight()*0.6*scale)
+      WXHBCrossHotbarDrag_Texture:SetWidth(self:GetWidth()*scale)
+      WXHBCrossHotbarDrag_Texture:SetHeight(self:GetHeight()*scale)
    end
 end
 
@@ -480,7 +482,6 @@ function CrossHotbarMixin:HideActionBars(hide)
       
       local gamepadnames = {
          "GamepadMainActionBarFrame",
-         "GamepadMainActionBarFramePageUnit",
      --    "GamepadPersistentInputLegend",
          "GamepadActionBarEditFrame"
       }
@@ -508,9 +509,11 @@ function CrossHotbarMixin:HideActionBars(hide)
    end
 end
 
-function CrossHotbarMixin:HideGamepadBar(gamepadbar)
-   if GamepadMode then
-      if gamepadbar then
+local hiddenGamepadBars = {}
+
+local function ApplyHideGamepadBar(gamepadbar)
+   if GamepadMode and gamepadbar then
+      if not InCombatLockdown() or not gamepadbar:IsProtected() then
          if gamepadbar.HideBase then
             gamepadbar:HideBase()
          else
@@ -518,14 +521,37 @@ function CrossHotbarMixin:HideGamepadBar(gamepadbar)
          end
          gamepadbar:ClearAllPoints()
          gamepadbar:SetParent(addon.UIHider)
-         GamepadMode.UnregisterTargetModifierChanged(gamepadbar)
-         GamepadMode.UnregisterInputModifierStateChangeCallback(gamepadbar)         
-         GamepadMode.UnregisterTargetModifierVisualStateChanged(gamepadbar)
-         gamepadbar:UnregisterEvent("PLAYER_ENTERING_WORLD")
-         gamepadbar:UnregisterEvent("PLAYER_ENTER_COMBAT")
-         gamepadbar:UnregisterEvent("PLAYER_LEAVE_COMBAT")
-         gamepadbar:UnregisterEvent("UPDATE_BINDINGS")
-         gamepadbar:UnregisterEvent("UNIT_PET")
+      end
+      GamepadMode.UnregisterTargetModifierChanged(gamepadbar)
+      GamepadMode.UnregisterInputModifierStateChangeCallback(gamepadbar)
+      GamepadMode.UnregisterTargetModifierVisualStateChanged(gamepadbar)
+      gamepadbar:UnregisterEvent("PLAYER_ENTERING_WORLD")
+      gamepadbar:UnregisterEvent("PLAYER_ENTER_COMBAT")
+      gamepadbar:UnregisterEvent("PLAYER_LEAVE_COMBAT")
+      gamepadbar:UnregisterEvent("UPDATE_BINDINGS")
+      gamepadbar:UnregisterEvent("UNIT_PET")
+   end
+end
+
+function CrossHotbarMixin:HideGamepadBar(gamepadbar)
+   if GamepadMode and gamepadbar then
+      ApplyHideGamepadBar(gamepadbar)
+      if not hiddenGamepadBars[gamepadbar] then
+         local owner = {}
+         hiddenGamepadBars[gamepadbar] = owner
+         if EventUtil and EventUtil.ContinueOnVariablesLoaded then
+            EventUtil.ContinueOnVariablesLoaded(function()
+               ApplyHideGamepadBar(gamepadbar)
+            end)
+         end
+         if InputUtil and InputUtil.RegisterForInterfaceTransitions and InputUtil.RegisterGamepadInit then
+            InputUtil.RegisterForInterfaceTransitions(owner)
+            InputUtil.RegisterGamepadInit(owner, function()
+               RunNextFrame(function()
+                  ApplyHideGamepadBar(gamepadbar)
+               end)
+            end)
+         end
       end
    end
 end

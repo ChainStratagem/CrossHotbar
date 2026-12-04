@@ -211,7 +211,6 @@ function GamePadButtonsMixin:CreatePairButton(ButtonName)
    
    SecureHandlerSetFrameRef(Button, 'GamePad', addon.GamePad)
    SecureHandlerSetFrameRef(Button, 'Crosshotbar', addon.Crosshotbar)
-   SecureHandlerSetFrameRef(Button, 'GroupNavigator', addon.GroupNavigator)
    
    SecureHandlerSetFrameRef(self, ButtonName, Button)
    return Button
@@ -316,24 +315,26 @@ function GamePadButtonsMixin:CreateModifierButton(Name)
    
    SecureHandlerSetFrameRef(self[Name.."Button"], 'GamePad', addon.GamePad)
    SecureHandlerSetFrameRef(self[Name.."Button"], 'Crosshotbar', addon.Crosshotbar)
-   SecureHandlerSetFrameRef(self[Name.."Button"], 'GroupNavigator', addon.GroupNavigator)
    
    self[Name.."Button"]:SetAttribute("*type1", "macro")
    self[Name.."Button"]:SetAttribute("macrotext1", "")
    self[Name.."Button"]:SetAttribute("modstate", 0)
    self[Name.."Button"]:SetAttribute("modname", "")
    self[Name.."Button"]:SetAttribute("trigstate", 4)
+   self[Name.."Button"]:SetAttribute("hasBindings", false)
    self[Name.."Button"]:SetAttribute("SetActionBindings", [[
       local modname = ...
-      if modname == "" then
+      if modname == "" and self:GetAttribute("hasBindings") then
          self:ClearBindings()
          self:SetAttribute("macrotext1", "")
+         self:SetAttribute("hasBindings", false)
       end
       local binding = self:GetAttribute(modname .. "BINDING")
       if binding ~= nil and binding ~= "" then
          local action = self:GetAttribute(modname .. "ACTION")
-         self:SetAttribute("ACTIVE", action) 
+         self:SetAttribute("ACTIVE", action)
          self:SetBindingClick(true, binding, self:GetName(), "LeftButton")
+         self:SetAttribute("hasBindings", true)
       end
    ]])
    SecureHandlerWrapScript(self[Name.."Button"], "OnClick", self[Name.."Button"], [[
@@ -385,28 +386,63 @@ self:SetAttribute("UpdateModifierName", [[
 ]])
 end
 
+function GamePadButtonsMixin:SyncBindingModules()
+   if InCombatLockdown() then return end
+   local sorted = {}
+   for i, entry in ipairs(addon.BindingModules) do
+      sorted[i] = entry
+   end
+   table.sort(sorted, function(a, b)
+      if a.priority ~= b.priority then
+         return a.priority < b.priority
+      end
+      return a.order < b.order
+   end)
+   for i, entry in ipairs(sorted) do
+      SecureHandlerSetFrameRef(self, "BindingModule" .. i, entry.frame)
+   end
+   self:SetAttribute("NumBindingModules", #sorted)
+end
+
+function GamePadButtonsMixin:AddUpdateModuleBindings()
+   self:SetAttribute("lastModName", nil)
+   self:SetAttribute("UpdateModuleBindings", [[
+      local force = ...
+      local modname = self:GetAttribute("modname") or ""
+      local lastModName = self:GetAttribute("lastModName")
+      if not force and modname == lastModName then
+         return
+      end
+      self:SetAttribute("lastModName", modname)
+
+      local nbuttons = self:GetAttribute("NumModifierButtons") or 0
+      for i = 1, nbuttons do
+         local button = self:GetFrameRef("ModifierButton" .. i)
+         if button ~= nil then
+            button:RunAttribute("SetActionBindings", modname)
+         end
+      end
+
+      local nmodules = self:GetAttribute("NumBindingModules") or 0
+      for i = 1, nmodules do
+         local module = self:GetFrameRef("BindingModule" .. i)
+         if module ~= nil then
+            module:RunAttribute("SetActionBindings", modname)
+         end
+      end
+   ]])
+end
+
 function GamePadButtonsMixin:AddTriggerHandler()
    self:SetAttribute("triggerstate", 4)
    self:SetAttribute("_onstate-trigger", [[
       self:SetAttribute("triggerstate", newstate)
 
       self:RunAttribute("UpdateModifierName", "trigger")
-      local modname = self:GetAttribute("modname")
 
       local focus = self:GetAttribute("FocusState")
       if focus then
-         local nbuttons = self:GetAttribute("NumModifierButtons")
-         for i = 1,nbuttons do
-            local button = self:GetFrameRef('ModifierButton'..i)
-            if button ~= nil then
-               button:RunAttribute("SetActionBindings", modname)
-            end
-         end
-      
-         local GroupNavigator = self:GetFrameRef('GroupNavigator')
-         if GroupNavigator ~= nil then
-            GroupNavigator:RunAttribute("SetActionBindings", modname)
-         end
+         self:RunAttribute("UpdateModuleBindings")
 
          local Crosshotbar = self:GetFrameRef('Crosshotbar')
          if Crosshotbar ~= nil then
@@ -438,21 +474,11 @@ function GamePadButtonsMixin:AddShoulderHandler()
       self:SetAttribute("shoulderstate", newstate)
 
       self:RunAttribute("UpdateModifierName", "shoulder")
-      local modname = self:GetAttribute("modname")
 
       local focus = self:GetAttribute("FocusState")
       if focus then
-         local nbuttons = self:GetAttribute("NumModifierButtons")
-         for i = 1,nbuttons do
-            local button = self:GetFrameRef('ModifierButton'..i)
-            if button ~= nil then
-               button:RunAttribute("SetActionBindings", modname)
-            end
-         end
-         local GroupNavigator = self:GetFrameRef('GroupNavigator')
-         if GroupNavigator ~= nil then
-            GroupNavigator:RunAttribute("SetActionBindings", modname)
-         end
+         self:RunAttribute("UpdateModuleBindings")
+
          local Crosshotbar = self:GetFrameRef('Crosshotbar')
          if Crosshotbar ~= nil then
             Crosshotbar:SetAttribute("state-shoulder", newstate)
@@ -467,23 +493,11 @@ function GamePadButtonsMixin:AddPaddleHandler()
       self:SetAttribute("paddlestate", newstate)
 
       self:RunAttribute("UpdateModifierName", "paddle")
-      local modname = self:GetAttribute("modname")
 
       local focus = self:GetAttribute("FocusState")
       if focus then
-         local nbuttons = self:GetAttribute("NumModifierButtons")
-         for i = 1,nbuttons do
-            local button = self:GetFrameRef('ModifierButton'..i)
-            if button ~= nil then
-               button:RunAttribute("SetActionBindings", modname)
-            end
-         end
-      
-         local GroupNavigator = self:GetFrameRef('GroupNavigator')
-         if GroupNavigator ~= nil then
-            GroupNavigator:RunAttribute("SetActionBindings", modname)
-         end
-      
+         self:RunAttribute("UpdateModuleBindings")
+
          local Crosshotbar = self:GetFrameRef('Crosshotbar')
          if Crosshotbar ~= nil then
             Crosshotbar:SetAttribute("state-paddle", newstate)
@@ -510,6 +524,7 @@ function GamePadButtonsMixin:AddRefreshButtonState()
       local paddlestate = self:GetAttribute("paddlestate")
       local expandedstate = self:GetAttribute("expandedstate")
 
+      self:SetAttribute("lastModName", nil)
       self:SetAttribute("state-trigger", triggerstate)
       self:SetAttribute("state-shoulder", shoulderstate)
       self:SetAttribute("state-paddle", paddlestate)
@@ -519,6 +534,8 @@ end
 
 function GamePadButtonsMixin:AddResetButtonState()
    self:SetAttribute("ResetButtonState", [[
+      self:SetAttribute("lastModName", nil)
+      self:SetAttribute("Mouseover", false)
       self:SetAttribute("state-trigger", 4)
       self:SetAttribute("state-shoulder", 4)
       self:SetAttribute("state-paddle", 4)
@@ -529,6 +546,7 @@ end
 function GamePadButtonsMixin:AddStateHandlers()
    self:SetAttribute("Mouseover", false)
    self:AddUpdateModifierName()
+   self:AddUpdateModuleBindings()
    self:AddTriggerHandler()
    self:AddShoulderHandler()
    self:AddPaddleHandler()

@@ -1,4 +1,5 @@
 local ADDON, addon = ...
+local locale = addon.Locale
 
 local ConfigUI = {
    preset = 0,
@@ -99,6 +100,32 @@ local function GetSharedPopup()
       end
    end
 
+   function popup:ScrollToSelected(center)
+      local sf = self.scrollFrame
+      local rowBtn = self.selectableRows[self.selectedIndex]
+      if not rowBtn then return end
+      local rowY = rowBtn._chbOffsetY or 0
+      local rowH = rowBtn:GetHeight() or 22
+      local viewH = sf:GetHeight()
+      if not viewH or viewH <= 0 then
+         viewH = math.max(rowH, (self:GetHeight() or 0) - 16)
+      end
+      local totalH = self.scrollChild:GetHeight() or 0
+      local maxScroll = math.max(0, totalH - viewH)
+      sf:UpdateScrollChildRect()
+      if center then
+         local target = rowY - (viewH - rowH) * 0.5
+         sf:SetVerticalScroll(math.max(0, math.min(maxScroll, target)))
+      else
+         local cur = sf:GetVerticalScroll()
+         if rowY + rowH > cur + viewH then
+            sf:SetVerticalScroll(math.min(maxScroll, rowY + rowH - viewH))
+         elseif rowY < cur then
+            sf:SetVerticalScroll(math.max(0, rowY))
+         end
+      end
+   end
+
    function popup:Step(dirSlot)
       local count = #self.selectableRows
       if count == 0 then return end
@@ -112,15 +139,7 @@ local function GetSharedPopup()
       end
 
       self:UpdateHighlight()
-      local sf = self.scrollFrame
-      local sc = self.scrollChild
-      local rowBtn = self.selectableRows[self.selectedIndex]
-      local offset = (sc:GetTop() or 0) - (rowBtn:GetTop() or 0)
-      if offset > sf:GetVerticalScroll() + sf:GetHeight() - 30 then
-         sf:SetVerticalScroll(offset - sf:GetHeight() + 30)
-      elseif offset < sf:GetVerticalScroll() then
-         sf:SetVerticalScroll(offset)
-      end
+      self:ScrollToSelected(false)
    end
 
    popup:SetScript("OnShow", function(p)
@@ -352,10 +371,10 @@ function CrossHotbarDropdownMixin:GenerateMenu()
 
    local popup = sharedPopup
    wipe(popup.selectableRows)
+   popup.selectedIndex = 1
    local rowH = 22
    local innerW = math.max(self:GetWidth(), 160)
    local scrollChild = popup.scrollChild
-   scrollChild:SetWidth(innerW)
 
    for idx, entry in ipairs(entries) do
       local row = popup.rows[idx]
@@ -365,31 +384,47 @@ function CrossHotbarDropdownMixin:GenerateMenu()
          row:SetHighlightTexture(
             "Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD"
          )
+         row.bullet = row:CreateFontString(
+            nil, "OVERLAY", "GameFontHighlightLarge"
+         )
+         row.bullet:SetPoint("LEFT", 6, 0)
+         row.bullet:SetWidth(12)
+         row.bullet:SetJustifyH("CENTER")
          row.label = row:CreateFontString(
             nil, "OVERLAY", "GameFontHighlightSmall"
          )
-         row.label:SetPoint("LEFT", 6, 0)
+         row.label:SetPoint("LEFT", 20, 0)
          row.label:SetPoint("RIGHT", -6, 0)
          row.label:SetJustifyH("LEFT")
+         row.label:SetWordWrap(false)
          popup.rows[idx] = row
       end
 
-      row:SetWidth(innerW)
-      row:SetPoint("TOPLEFT", 0, -((idx - 1) * rowH))
+      row._chbOffsetY = (idx - 1) * rowH
+      row:SetPoint("TOPLEFT", 0, -row._chbOffsetY)
 
       if entry.isTitle then
+         row.bullet:SetText("")
+         row.label:ClearAllPoints()
+         row.label:SetPoint("LEFT", 6, 0)
+         row.label:SetPoint("RIGHT", -6, 0)
          row.label:SetFontObject("GameFontNormalSmall")
          row.label:SetText(entry.text)
+         innerW = math.max(innerW, math.ceil(row.label:GetUnboundedStringWidth()) + 16)
          row:Disable()
          row:SetScript("OnMouseDown", nil)
          row:SetScript("OnClick", nil)
          row:SetScript("OnEnter", nil)
          row:SetScript("OnLeave", nil)
       else
-         row.label:SetFontObject("GameFontHighlightSmall")
          local checked = entry.isSelected and entry.isSelected(entry.data)
-         local prefix = checked and "|cff00ff00• |r" or "   "
-         row.label:SetText(prefix .. tostring(entry.text))
+         row.bullet:SetText(checked and "|cff00ff00•|r" or "")
+         row.label:ClearAllPoints()
+         row.label:SetPoint("LEFT", 20, 0)
+         row.label:SetPoint("RIGHT", -6, 0)
+         row.label:SetFontObject("GameFontHighlightSmall")
+         row.label:SetText(tostring(entry.text))
+         innerW = math.max(innerW, math.ceil(row.label:GetUnboundedStringWidth()) + 30)
          row:Enable()
          table.insert(popup.selectableRows, row)
          if checked then
@@ -426,6 +461,11 @@ function CrossHotbarDropdownMixin:GenerateMenu()
       row:Show()
    end
 
+   scrollChild:SetWidth(innerW)
+   for idx = 1, #entries do
+      popup.rows[idx]:SetWidth(innerW)
+   end
+
    for idx = #entries + 1, #popup.rows do
       popup.rows[idx]:Hide()
    end
@@ -457,6 +497,7 @@ function CrossHotbarDropdownMixin:OpenMenu()
    popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
    ConfigUI.ActivePopup = popup
    popup:Show()
+   popup:ScrollToSelected(true)
    popup:UpdateHighlight()
 end
 
@@ -476,11 +517,11 @@ function ConfigUI:UpdateFooterLegend()
    local spadR = addon:GetButtonIcon("SPADR")
 
    self.FooterLegend:SetText(
-      trigL .. trigR .. " Pages    "
-      .. dpadU .. dpadD .. " Navigate    "
-      .. faceD .. " Select    "
-      .. faceR .. " Back / Close    "
-      .. spadL .. spadR .. " Action Tabs"
+      trigL .. trigR .. " " .. locale.CONFIG_FOOTER_PAGES .. "    "
+      .. dpadU .. dpadD .. " " .. locale.CONFIG_FOOTER_NAVIGATE .. "    "
+      .. faceD .. " " .. locale.CONFIG_FOOTER_SELECT .. "    "
+      .. faceR .. " " .. locale.CONFIG_FOOTER_BACK_CLOSE .. "    "
+      .. spadL .. spadR .. " " .. locale.CONFIG_FOOTER_ACTION_TABS
    )
 end
 
@@ -559,10 +600,10 @@ function ConfigUI:ClearLayout()
       end
    end
    if foundTaint then
-      print("Removing frame from EditMode")
+      print(locale.CHAT_EDITMODE_REMOVED)
       C_EditMode.SaveLayouts(layoutInfo)
    else
-      print("No taint found.")
+      print(locale.CHAT_EDITMODE_NO_TAINT)
    end
 end
 
@@ -665,7 +706,7 @@ function ConfigUI:OpenColorPicker(initR, initG, initB, onChanged)
 
       local title = cp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
       title:SetPoint("TOP", 0, -12)
-      title:SetText("Select Highlight Color")
+      title:SetText(locale.CONFIG_COLOR_PICKER_TITLE)
 
       -- Live New vs Original swatch preview
       local newSwatch = cp:CreateTexture(nil, "ARTWORK")
@@ -682,7 +723,7 @@ function ConfigUI:OpenColorPicker(initR, initG, initB, onChanged)
          nil, "OVERLAY", "GameFontHighlightSmall"
       )
       previewLbl:SetPoint("LEFT", oldSwatch, "RIGHT", 8, 0)
-      previewLbl:SetText("New / Original")
+      previewLbl:SetText(locale.CONFIG_COLOR_PICKER_PREVIEW)
 
       -- Row 1: 8 Preset Color Buttons
       cp.presetBtns = {}
@@ -712,9 +753,9 @@ function ConfigUI:OpenColorPicker(initR, initG, initB, onChanged)
       -- Rows 2-4: R, G, B Sliders
       cp.sliders = {}
       local channels = {
-         { name = "Red",   color = { 1, 0.3, 0.3 } },
-         { name = "Green", color = { 0.3, 1, 0.3 } },
-         { name = "Blue",  color = { 0.4, 0.6, 1 } },
+         { name = locale.CONFIG_COLOR_RED,   color = { 1, 0.3, 0.3 } },
+         { name = locale.CONFIG_COLOR_GREEN, color = { 0.3, 1, 0.3 } },
+         { name = locale.CONFIG_COLOR_BLUE,  color = { 0.4, 0.6, 1 } },
       }
 
       for idx, ch in ipairs(channels) do
@@ -761,7 +802,7 @@ function ConfigUI:OpenColorPicker(initR, initG, initB, onChanged)
       local okBtn = CreateFrame("Button", nil, cp, "UIPanelButtonTemplate")
       okBtn:SetSize(90, 24)
       okBtn:SetPoint("BOTTOMLEFT", 32, 12)
-      okBtn:SetText("Okay")
+      okBtn:SetText(locale.COMMON_OKAY)
       okBtn:SetScript("OnClick", function()
          cp:Hide()
       end)
@@ -770,7 +811,7 @@ function ConfigUI:OpenColorPicker(initR, initG, initB, onChanged)
       local cancelBtn = CreateFrame("Button", nil, cp, "UIPanelButtonTemplate")
       cancelBtn:SetSize(90, 24)
       cancelBtn:SetPoint("BOTTOMRIGHT", -32, 12)
-      cancelBtn:SetText("Cancel")
+      cancelBtn:SetText(locale.COMMON_CANCEL)
       cancelBtn:SetScript("OnClick", function()
          if cp.callback and cp.origRGB then
             cp.callback(cp.origRGB)
@@ -780,14 +821,6 @@ function ConfigUI:OpenColorPicker(initR, initG, initB, onChanged)
       cp.cancelBtn = cancelBtn
 
       -- Focus cursor bar for active row (1=Presets, 2=R, 3=G, 4=B, 5=Buttons)
-      local rowFocus = cp:CreateTexture(nil, "OVERLAY")
-      rowFocus:SetColorTexture(1, 0.85, 0.1, 0.25)
-      cp.rowFocus = rowFocus
-      cp.focusRow = 1
-      cp.focusBtnCol = 1
-      cp.heldDir = nil
-      cp.repeatTimer = 0
-
       local cpHighlight = self:CreateChevronHighlight(cp)
       cp.highlight = cpHighlight
       cp.focusRow = 1
@@ -984,7 +1017,7 @@ function ConfigUI:ConfirmDialog(message, onConfirm)
       local yesBtn = CreateFrame("Button", nil, dlg, "UIPanelButtonTemplate")
       yesBtn:SetSize(96, 24)
       yesBtn:SetPoint("BOTTOMLEFT", 34, 16)
-      yesBtn:SetText("Delete")
+      yesBtn:SetText(locale.COMMON_DELETE)
       yesBtn:SetScript("OnClick", function()
          local cb = dlg.onConfirm
          dlg:Hide()
@@ -995,7 +1028,7 @@ function ConfigUI:ConfirmDialog(message, onConfirm)
       local noBtn = CreateFrame("Button", nil, dlg, "UIPanelButtonTemplate")
       noBtn:SetSize(96, 24)
       noBtn:SetPoint("BOTTOMRIGHT", -34, 16)
-      noBtn:SetText("Cancel")
+      noBtn:SetText(locale.COMMON_CANCEL)
       noBtn:SetScript("OnClick", function()
          dlg:Hide()
       end)
@@ -1313,10 +1346,6 @@ function ConfigUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, onTabC
    local repeatTimer = 0
    local INITIAL_DELAY = 0.35
    local REPEAT_RATE = 0.08
-
-   local highlight = CreateFrame("Frame", nil, highlightParent)
-   highlight:SetSize(24, 24)
-   highlight:SetFrameStrata("DIALOG")
 
    local highlight = CreateFrame("Frame", nil, highlightParent)
    highlight:SetSize(24, 24)
@@ -1695,7 +1724,7 @@ function ConfigUI:CreateFrame()
    SLASH_CROSSHOTBAR1, SLASH_CROSSHOTBAR2 = '/chb', '/wxhb'
    local function slashcmd(msg)
       if InCombatLockdown() then
-         print("CrossHotbar: Cannot open settings in combat.")
+         print(locale.CHAT_COMBAT_SETTINGS_BLOCKED)
          return
       end
       if msg == "clear layout" then

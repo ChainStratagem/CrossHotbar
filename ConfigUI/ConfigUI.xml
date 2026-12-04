@@ -58,7 +58,7 @@
         </Texture>
       </Layer>
     </Layers>
-    <ButtonText parentKey="Text" inherits="GameFontNormalSmall" justifyH="LEFT">
+    <ButtonText parentKey="Text" inherits="GameFontNormalSmall" justifyH="LEFT" wordwrap="false">
       <Anchors>
         <Anchor point="LEFT" x="10" y="0"/>
         <Anchor point="RIGHT" x="-10" y="0"/>
@@ -67,7 +67,6 @@
     <Scripts>
       <OnLoad method="OnLoad"/>
       <OnMouseDown method="OpenMenu"/>
-      <OnClick method="OpenMenu"/>
       <OnHide method="OnHide"/>
     </Scripts>
   </Button>

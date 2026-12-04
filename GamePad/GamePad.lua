@@ -69,9 +69,9 @@ end
 function GamePadMixin:SetupGamePad()
    SecureHandlerSetFrameRef(self, 'GamePad', addon.GamePad)
    SecureHandlerSetFrameRef(self, 'Crosshotbar', addon.Crosshotbar)
-   SecureHandlerSetFrameRef(self, 'GroupNavigator', addon.GroupNavigator)
-   
+
    self:AddSyncHandlers()
+   self:SyncBindingModules()
    self:AddEditHandlers()
    self:AddStateHandlers()
    self:CreateLeftTriggerButton()
@@ -120,6 +120,7 @@ function GamePadMixin:ApplyConfig()
    self:ClearActions()
    self:ConfigActions()
    self:ConfigEditMode()
+   self:ConfigSyncBindings()
 end
 
 function GamePadMixin:ConfigGamePad()
@@ -185,9 +186,11 @@ function GamePadMixin:ClearActions()
    ClearOverrideBindings(self.LeftPaddleButton);
    ClearOverrideBindings(self.RightPaddleButton);
 
+   self:SetAttribute("lastModName", nil)
    for i,button in ipairs(GamePadButtonList) do
       if self[button.."Button"] ~= nil then
          ClearOverrideBindings(self[button.."Button"])
+         self[button.."Button"]:SetAttribute("hasBindings", false)
          self[button.."Button"]:SetAttribute("BINDING", "")
          self[button.."Button"]:SetAttribute("ACTION", "")
          self[button.."Button"]:SetAttribute("TRIGBINDING", "")
@@ -283,8 +286,8 @@ end
 
 function GamePadMixin:AddMovieButtonHandlers()
    local cinematichandler = function(frame, button)
-      CinematicFrameCloseDialogResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR'), NO))
-      CinematicFrameCloseDialogConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR'), YES))
+      CinematicFrameCloseDialogResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
+      CinematicFrameCloseDialogConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
       if frame.closeDialog then
          if frame.closeDialog:IsShown() then
             if button == config.PadActions.FACER.BIND then CinematicFrameCloseDialogResumeButton:Click() end
@@ -301,8 +304,8 @@ function GamePadMixin:AddMovieButtonHandlers()
    end
    
    local moviehandler = function(frame, button)
-      MovieFrame.CloseDialog.ResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', '_ABBR'), NO))
-      MovieFrame.CloseDialog.ConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', '_ABBR'), YES))
+      MovieFrame.CloseDialog.ResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
+      MovieFrame.CloseDialog.ConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
       if frame.CloseDialog then
          if frame.CloseDialog:IsShown() then
             if button == config.PadActions.FACER.BIND then frame.CloseDialog.ResumeButton:Click() end
