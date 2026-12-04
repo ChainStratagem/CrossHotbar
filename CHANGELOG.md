@@ -2,20 +2,23 @@
 
 ## Crosshotbar-1.0.30-release
 * Added built-in mouseover casting while holding CAMERALOOKHOLD.
-   * Spells and items on the CrossHotbar automatically cast on the unit under your cursor while CAMERALOOKHOLD is held.
-   * No longer requires setting an extra modifier key (such as Shift) in WoW's Mouseover Cast options.
+   * Hotbar spells and items cast on the cursor target while held.
+   * No longer requires a Mouseover Cast modifier key in WoW options.
 * Raid and Party frame navigation updates.
-   * Updated solo UNITNAVUP and UNITNAVDOWN behavior to target yourself first before cycling friendly targets when you do not have a friendly target.
+   * Solo UNITNAVUP and UNITNAVDOWN now target yourself first.
+      * Cycles friendly targets once a friendly target is selected.
    * Various fixes and improvements.
 * Blizzard's GamepadMode (Forever) updates.
-   * Added GamepadMode bindings: TOGGLEPINGSYSTEM, INTERACTSOFTTARGET, GAMEPADLEFTTARGETMODIFIER, and GAMEPADRIGHTTARGETMODIFIER.
-      * INTERACTSOFTTARGET interacts with your current soft-interact target (NPCs, objects, loot, etc.) without starting auto-attack.
-      * GAMEPADLEFTTARGETMODIFIER and GAMEPADRIGHTTARGETMODIFIER enable Blizzard's GamepadMode targeting using the gamepad stick (friendly and hostile by default).
-   * Improved combat recovery and Edit Mode synchronization with Blizzard's GamepadMode.
+   * Added new GamepadMode bindings.
+      * TOGGLEPINGSYSTEM: Opens the ping wheel while held.
+      * INTERACTSOFTTARGET: Interacts with soft targets (no auto-attack).
+      * GAMEPADLEFTTARGETMODIFIER / GAMEPADRIGHTTARGETMODIFIER:
+         * Enables GamepadMode stick targeting (friendly/hostile).
+   * Improved combat recovery and Edit Mode sync with GamepadMode.
    * Improved hiding of Blizzard's GamepadMode action bars.
 * Hotbar Edit Mode improvements.
-   * Added a controller button legend footer to the Edit Hotbar window showing your configured Hotbar, Page, and Back/Exit bindings.
-   * Fixed equipment set display and closing the Edit Mode window when entering combat.
+   * Added a button legend footer for Hotbar, Page, and Back/Exit binds.
+   * Fixed equipment set display and closing Edit Mode on combat.
 * Configuration UI and localization updates.
 
 ## Crosshotbar-1.0.29-release
