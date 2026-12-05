@@ -344,8 +344,9 @@ local PageModifierActions = {
             GamePad:CallMethod("GPPlaySound", 1115)
          end
          local Crosshotbar = self:GetFrameRef('Crosshotbar')
-         local newset = abs(Crosshotbar:GetAttribute("activeset") + 1)%6
-         if newset == 0 then newset = 6 end
+         local numSets = Crosshotbar:GetAttribute("numSets") or 7
+         local cur = Crosshotbar:GetAttribute("activeset") or 1
+         local newset = (cur % numSets) + 1
          Crosshotbar:SetAttribute("state-page", newset)
       end
    ]]},
@@ -356,8 +357,9 @@ local PageModifierActions = {
             GamePad:CallMethod("GPPlaySound", 1115)
          end
          local Crosshotbar = self:GetFrameRef('Crosshotbar')
-         local newset = abs(Crosshotbar:GetAttribute("activeset") + 5)%6
-         if newset == 0 then newset = 6 end
+         local numSets = Crosshotbar:GetAttribute("numSets") or 7
+         local cur = Crosshotbar:GetAttribute("activeset") or 1
+         local newset = ((cur - 2) % numSets) + 1
          Crosshotbar:SetAttribute("state-page", newset)
       end
    ]]},
@@ -424,6 +426,17 @@ local PageModifierActions = {
          end
          local Crosshotbar = self:GetFrameRef('Crosshotbar')
          local newset = 6
+         Crosshotbar:SetAttribute("state-page", newset)
+      end
+   ]]},
+   {"PAGESEVEN", [[local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+         if GamePad then
+            GamePad:CallMethod("GPPlaySound", 1115)
+         end
+         local Crosshotbar = self:GetFrameRef('Crosshotbar')
+         local newset = 7
          Crosshotbar:SetAttribute("state-page", newset)
       end
    ]]}

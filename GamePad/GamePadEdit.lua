@@ -150,7 +150,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend()
          table.insert(items, table.concat(pageParts, "/") .. " " .. locale.WXHB_EDIT_FOOTER_PAGE)
       end
    else
-      local pageActions = { "PAGEONE", "PAGETWO", "PAGETHREE", "PAGEFOUR", "PAGEFIVE", "PAGESIX" }
+      local pageActions = { "PAGEONE", "PAGETWO", "PAGETHREE", "PAGEFOUR", "PAGEFIVE", "PAGESIX", "PAGESEVEN" }
       for _, act in ipairs(pageActions) do
          local pMod, pTrig, pBtn = FindActionCombo(act)
          if pBtn then

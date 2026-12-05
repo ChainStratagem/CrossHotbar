@@ -1729,6 +1729,10 @@ function ConfigUI:CreateFrame()
       end
       if msg == "clear layout" then
          self:ClearLayout()
+      elseif msg == "test sync" then
+         if addon.GamePad and addon.GamePad.TestContext9Bug then
+            addon.GamePad:TestContext9Bug()
+         end
       else
          Settings.OpenToCategory(self.category:GetID())         
          if SettingsTooltip then

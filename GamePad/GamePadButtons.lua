@@ -178,8 +178,12 @@ function GamePadButtonsMixin:RegisterClickNotifiers()
             local GamePadButtons = self:GetFrameRef('GamePadButtons')
             local editmode = GamePadButtons:GetAttribute("EditMode")
             if editmode then
-               local page = self:GetAttribute("actionpage")
-               local slotID = self:GetID() + ((page - 1) * 12)
+               local slotID = self:GetAttribute("action")
+               if not slotID then
+                  local page = self:GetAttribute("actionpage")
+                  local idx = self:GetAttribute("slotIndex") or 1
+                  slotID = idx + ((page - 1) * 12)
+               end
                GamePadButtons:CallMethod("EditBinding", slotID)
                self:SetAttribute("type", nil)
                return

@@ -39,55 +39,204 @@ local VehicleHideList = {
 addon:ActionListAdd("VehicleBarHides", "CATEGORY_VEHICLEBAR_HIDES", VehicleHideList)
 VehicleHideList = addon:ActionListToTable(VehicleHideList)
 
+local NUM_SETS = 7
+
+local PAGE_PAIRS = {
+   { 1, 2 },
+   { 3, 4 },
+   { 5, 6 },
+   { 7, 8 },
+   { 9, 10 },
+   { 13, 14 },
+}
+
 local PageNames = {
    ["1"] = locale.HOTBAR_PAGE_SET_1,
    ["2"] = locale.HOTBAR_PAGE_SET_2,
    ["3"] = locale.HOTBAR_PAGE_SET_3,
    ["4"] = locale.HOTBAR_PAGE_SET_4,
    ["5"] = locale.HOTBAR_PAGE_SET_5,
-   ["6"] = locale.HOTBAR_PAGE_SET_6
+   ["6"] = locale.HOTBAR_PAGE_SET_6,
+   ["7"] = locale.HOTBAR_PAGE_SET_7,
 }
 
---[[
-local PageNames = {
-   ["1"] = " Main ",
-   ["2"] = " [2:1]",
-   ["3"] = " [4:3]",
-   ["4"] = " [6:5]",
-   ["5"] = " [8:7]",
-   ["6"] = "[10:9]"
-}
+local function ParseConditionalPages(prefix, outTable)
+   if type(prefix) ~= "string" or prefix == "" then return end
+   for clause in string.gmatch(prefix, "[^;]+") do
+      local pageStr = string.match(clause, "%]%s*(%d+)%s*$")
+         or string.match(clause, "^%s*(%d+)%s*$")
+      if pageStr then
+         local num = tonumber(pageStr)
+         if num then
+            outTable[num] = true
+         end
+      end
+   end
+end
 
-local PageNames = {
-   ["1"] = "SET 1   [Main]",
-   ["2"] = "SET 2   [2:1] ",
-   ["3"] = "SET 3   [4:3] ",
-   ["4"] = "SET 4   [6:5] ",
-   ["5"] = "SET 5   [8:7] ",
-   ["6"] = "SET 6   [10:9]"
-}
---]]
+function addon:GetActionPageRoles(hotbarCfg)
+   local cfg = hotbarCfg or config.Hotbar
+   local condPages = {}
+   ParseConditionalPages(cfg.LPagePrefix, condPages)
+   ParseConditionalPages(cfg.RPagePrefix, condPages)
+   ParseConditionalPages(cfg.LRPagePrefix, condPages)
+   ParseConditionalPages(cfg.RLPagePrefix, condPages)
 
+   local roles = {}
+   for _, p in ipairs(addon.ValidActionPages) do
+      local isL    = (cfg.LPageIndex == p)
+      local isR    = (cfg.RPageIndex == p)
+      local isLR   = (cfg.LRPageIndex == p)
+      local isRL   = (cfg.RLPageIndex == p)
+      local isCond = (condPages[p] == true)
+
+      local tags = {}
+      if isL  then table.insert(tags, locale.HOTBAR_USAGE_LEFT)  end
+      if isR  then table.insert(tags, locale.HOTBAR_USAGE_RIGHT) end
+      if isLR then table.insert(tags, locale.HOTBAR_USAGE_LR)    end
+      if isRL then table.insert(tags, locale.HOTBAR_USAGE_RL)    end
+      if isCond then table.insert(tags, locale.HOTBAR_USAGE_COND) end
+
+      local kind = "OPEN"
+      if isL or isR then
+         kind = "MAIN"
+      elseif isLR or isRL then
+         kind = "BACK"
+      elseif isCond then
+         kind = "COND"
+      end
+
+      roles[p] = {
+         kind   = kind,
+         isL    = isL,
+         isR    = isR,
+         isLR   = isLR,
+         isRL   = isRL,
+         isCond = isCond,
+         tags   = tags,
+      }
+   end
+   return roles
+end
+
+function addon:GetActionPageUsageLabel(page, hotbarCfg)
+   local roles = self:GetActionPageRoles(hotbarCfg)
+   local info = roles[page]
+   local base = string.format(locale.HOTBAR_PAGE_OPTION_FORMAT, page)
+   if info and #info.tags > 0 then
+      return string.format("%s (%s)", base, table.concat(info.tags, "/"))
+   end
+   return base
+end
+
+local function FormatPairUsageTag(lInfo, rInfo)
+   local lKind = lInfo and lInfo.kind or "OPEN"
+   local rKind = rInfo and rInfo.kind or "OPEN"
+
+   if lKind == "OPEN" and rKind == "OPEN" then
+      return ""
+   elseif lKind == "COND" and rKind == "COND" then
+      return locale.HOTBAR_USAGE_COND
+   end
+
+   local tags = {}
+   local seen = {}
+   local function AddTags(info)
+      if info and info.tags then
+         for _, t in ipairs(info.tags) do
+            if not seen[t] then
+               seen[t] = true
+               table.insert(tags, t)
+            end
+         end
+      end
+   end
+   AddTags(lInfo)
+   AddTags(rInfo)
+   return table.concat(tags, "/")
+end
+
+local function GetPairBucket(lInfo, rInfo)
+   local lKind = lInfo and lInfo.kind or "OPEN"
+   local rKind = rInfo and rInfo.kind or "OPEN"
+   if lKind == "OPEN" and rKind == "OPEN" then
+      return 1
+   elseif lKind == "MAIN" or rKind == "MAIN" then
+      return 5
+   elseif lKind == "OPEN" or rKind == "OPEN" then
+      return 2
+   elseif lKind == "BACK" or rKind == "BACK" then
+      return 3
+   else
+      return 4
+   end
+end
 
 CrossHotbarMixin = {
 }
+
+function CrossHotbarMixin:BuildSetMap()
+   local roles = addon:GetActionPageRoles(config.Hotbar)
+   local candidates = {}
+
+   for idx, pair in ipairs(PAGE_PAIRS) do
+      local rPage, lPage = pair[1], pair[2]
+      local lInfo = roles[lPage]
+      local rInfo = roles[rPage]
+      table.insert(candidates, {
+         rPage  = rPage,
+         lPage  = lPage,
+         bucket = GetPairBucket(lInfo, rInfo),
+         order  = idx,
+         tag    = FormatPairUsageTag(lInfo, rInfo),
+      })
+   end
+
+   table.sort(candidates, function(a, b)
+      if a.bucket ~= b.bucket then
+         return a.bucket < b.bucket
+      end
+      return a.order < b.order
+   end)
+
+   self.SetConfig = {
+      [1] = {
+         rPage = config.Hotbar.RPageIndex,
+         lPage = config.Hotbar.LPageIndex,
+         tag   = locale.HOTBAR_USAGE_MAIN,
+         isMain = true,
+      },
+   }
+
+   for i, entry in ipairs(candidates) do
+      local setIdx = i + 1
+      self.SetConfig[setIdx] = entry
+      if not InCombatLockdown() then
+         self:SetAttribute("setR_" .. setIdx, entry.rPage)
+         self:SetAttribute("setL_" .. setIdx, entry.lPage)
+      end
+   end
+
+   if not InCombatLockdown() then
+      self:SetAttribute("numSets", NUM_SETS)
+   end
+end
 
 function CrossHotbarMixin:SetupCrosshotbar()   
    self:HideActionBars(config.Interface.ActionBarHide)
    self:HideVehicleElements(config.Interface.VehicleBarHide)
    
-   self.LHotbar = { WXHBLHotbar1, WXHBLHotbar2, WXHBLHotbar3 }
-   self.RHotbar = { WXHBRHotbar1, WXHBRHotbar2, WXHBRHotbar3 }
+   self.LHotbar = { WXHBLHotbar1 }
+   self.RHotbar = { WXHBRHotbar1 }
    self.MHotbar = { WXHBLRHotbar1, WXHBRLHotbar1 }
    
    SecureHandlerSetFrameRef(self, 'Hotbar1', WXHBLHotbar1)
-   SecureHandlerSetFrameRef(self, 'Hotbar2', WXHBLHotbar2)
-   SecureHandlerSetFrameRef(self, 'Hotbar3', WXHBLHotbar3)
-   SecureHandlerSetFrameRef(self, 'Hotbar4', WXHBRHotbar1)
-   SecureHandlerSetFrameRef(self, 'Hotbar5', WXHBRHotbar2)
-   SecureHandlerSetFrameRef(self, 'Hotbar6', WXHBRHotbar3)
-   SecureHandlerSetFrameRef(self, 'Hotbar7', WXHBLRHotbar1)
-   SecureHandlerSetFrameRef(self, 'Hotbar8', WXHBRLHotbar1)
+   SecureHandlerSetFrameRef(self, 'Hotbar2', WXHBRHotbar1)
+   SecureHandlerSetFrameRef(self, 'Hotbar3', WXHBLRHotbar1)
+   SecureHandlerSetFrameRef(self, 'Hotbar4', WXHBRLHotbar1)
+
+   SecureHandlerSetFrameRef(WXHBLHotbar1, 'Crosshotbar', self)
+   SecureHandlerSetFrameRef(WXHBRHotbar1, 'Crosshotbar', self)
 
    for k,hotbar in pairs(self.LHotbar) do
       hotbar:SetupHotbar()
@@ -99,6 +248,7 @@ function CrossHotbarMixin:SetupCrosshotbar()
       hotbar:SetupHotbar()
    end
 
+   self:BuildSetMap()
    self:SetupPageStatus()
 
    if WXHBDialog then
@@ -111,26 +261,26 @@ end
 function CrossHotbarMixin:SetupPageStatus()
    self.PageStatusFrame = CreateFrame("Button", nil, self:GetParent(), "SecureHandlerClickTemplate")
    self.PageStatusFrame.frameText = self.PageStatusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   self.PageStatusFrame.frameText:SetPoint("LEFT", self.PageStatusFrame, "CENTER", 0, 0)
-   self.PageStatusFrame.frameText:SetJustifyH("LEFT") 
+   self.PageStatusFrame.frameText:SetPoint("CENTER", self.PageStatusFrame, "CENTER", 0, 0)
+   self.PageStatusFrame.frameText:SetJustifyH("CENTER") 
    self.PageStatusFrame.frameText:SetTextColor(1.0, 1.0, 0.8, 1.0)
    self.PageStatusFrame.frameText:SetFont("Interface\\AddOns\\" .. ADDON .. "\\Fonts\\Michroma\\Michroma-Regular.ttf", 14, "")
    self.PageStatusFrame.frameText:SetText(PageNames["1"])
-   self.PageStatusFrame:SetSize(self.PageStatusFrame.frameText:GetWidth(),
-                                self.PageStatusFrame.frameText:GetHeight())
-   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", -self.PageStatusFrame:GetWidth()/2, 0)
+   self.PageStatusFrame:SetSize(math.max(60, self.PageStatusFrame.frameText:GetWidth() + 8),
+                                self.PageStatusFrame.frameText:GetHeight() + 4)
+   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", 0, -2)
    
    self.PageStatusFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
    SecureHandlerSetFrameRef(self.PageStatusFrame, 'Crosshotbar', addon.Crosshotbar)
    SecureHandlerWrapScript(self.PageStatusFrame, "OnClick", self.PageStatusFrame, [[
      local Crosshotbar = self:GetFrameRef('Crosshotbar')
+     local numSets = Crosshotbar:GetAttribute("numSets") or 7
+     local cur = Crosshotbar:GetAttribute("activeset") or 1
      if button == "LeftButton" then
-        local newset = abs(Crosshotbar:GetAttribute("activeset") + 1)%6
-        if newset == 0 then newset = 6 end
+        local newset = (cur % numSets) + 1
         Crosshotbar:SetAttribute("state-page", newset)
      elseif button == "RightButton" then
-        local newset = abs(Crosshotbar:GetAttribute("activeset") + 5)%6
-        if newset == 0 then newset = 6 end
+        local newset = ((cur - 2) % numSets) + 1
         Crosshotbar:SetAttribute("state-page", newset)
      end
    ]])
@@ -182,6 +332,12 @@ function CrossHotbarMixin:ApplyConfig()
    WXHBLRHotbar1:AddOverrideKeyBindings(bindings)
    WXHBRLHotbar1:AddOverrideKeyBindings(bindings)
 
+   self:BuildSetMap()
+
+   local condCluster = (addon.HotbarCondLayoutClusterMap
+      and addon.HotbarCondLayoutClusterMap[config.Hotbar.CondLayoutType]) or 0
+   self:SetAttribute("condLayoutCluster", condCluster)
+
    for k,hotbar in pairs(self.LHotbar) do
       hotbar:ApplyConfig()
    end
@@ -191,6 +347,16 @@ function CrossHotbarMixin:ApplyConfig()
    for k,hotbar in pairs(self.MHotbar) do
       hotbar:ApplyConfig()
    end 
+
+   local activeset = self:GetAttribute("activeset") or 1
+   if activeset < 1 or activeset > NUM_SETS then
+      activeset = 1
+   end
+   self:SetAttribute("activeset", activeset)
+   self:Execute([[
+      local activeset = self:GetAttribute("activeset") or 1
+      self:RunAttribute("ApplyPageState", activeset)
+   ]])
    
    self:UpdateCrosshotbar()
 end
@@ -200,6 +366,7 @@ function CrossHotbarMixin:OnLoad()
    self:AddShoulderHandler()
    self:AddPaddleHandler()
    self:AddExpandHandler()
+   self:AddCondLayoutHandler()
    self:AddPageHandler()
    
    addon.Crosshotbar = self
@@ -214,11 +381,32 @@ function CrossHotbarMixin:OnLoad()
    addon:AddApplyCallback(GenerateClosure(self.ApplyConfig, self)) 
 end
 
+function CrossHotbarMixin:GetSetStatusText(setIdx)
+   local idx = setIdx or self:GetAttribute("activeset") or 1
+   local baseName = PageNames[tostring(idx)] or ("SET " .. tostring(idx))
+   local info = self.SetConfig and self.SetConfig[idx]
+   if not info then
+      return baseName
+   end
+   if info.isMain then
+      return string.format("%s  [%s]", baseName, info.tag)
+   end
+   if info.tag and info.tag ~= "" then
+      return string.format("%s  [%d:%d %s]", baseName, info.lPage, info.rPage, info.tag)
+   end
+   return string.format("%s  [%d:%d]", baseName, info.lPage, info.rPage)
+end
+
 function CrossHotbarMixin:UpdatePageStatus()
    local activeset = self:GetAttribute("activeset")
-   if activeset then
-      local key = tostring(activeset)
-      self.PageStatusFrame.frameText:SetText(PageNames[key])
+   if activeset and self.PageStatusFrame then
+      self.PageStatusFrame.frameText:SetText(self:GetSetStatusText(activeset))
+      if not InCombatLockdown() then
+         self.PageStatusFrame:SetSize(
+            math.max(60, self.PageStatusFrame.frameText:GetStringWidth() + 8),
+            self.PageStatusFrame.frameText:GetStringHeight() + 4
+         )
+      end
    end
 end
 
@@ -231,13 +419,17 @@ function CrossHotbarMixin:OnEvent(event, ...)
       
       if isInitialLogin or isReloadingUi then    
          local configset = addon:GetConfigDBValue("ActiveSet")
-         if configset and configset >= 1 and configset <= 6  then
+         if configset and configset >= 1 and configset <= NUM_SETS then
             activeset = configset
          end
          self:ScaleCrosshotbar()
       end     
       
-      self:SetAttribute("state-page", activeset)
+      self:SetAttribute("activeset", activeset)
+      self:Execute([[
+         local activeset = self:GetAttribute("activeset") or 1
+         self:RunAttribute("ApplyPageState", activeset)
+      ]])
       self.PageStatusFrame:Show()
    elseif ( event == "PLAYER_REGEN_DISABLED" ) then
          self:ShowGrid(false)
@@ -268,7 +460,7 @@ function CrossHotbarMixin:AddTriggerHandler()
       if newstate == 3 then state = 3 end
       if newstate == 5 then state = 4 end
 
-      for i=1,8 do
+      for i = 1, 4 do
          local hotbar = self:GetFrameRef('Hotbar'..i)
          hotbar:SetAttribute("state-hotbar-expanded", expanded)
          hotbar:SetAttribute("state-hotbar-visibility", state)
@@ -285,7 +477,7 @@ function CrossHotbarMixin:AddShoulderHandler()
       if newstate == 7 or newstate == 5 or newstate == 1 then
          index = 2
       end
-      for i=1,8 do
+      for i = 1, 4 do
          local hotbar = self:GetFrameRef('Hotbar'..i)
          hotbar:SetAttribute("state-hotbar-modifier", index)
       end
@@ -301,7 +493,7 @@ function CrossHotbarMixin:AddPaddleHandler()
       if newstate == 7 or newstate == 5 or newstate == 1 then
          index = 4
       end
-      for i=1,8 do
+      for i = 1, 4 do
          local hotbar = self:GetFrameRef('Hotbar'..i)
          hotbar:SetAttribute("state-hotbar-modifier", index)
       end
@@ -314,44 +506,72 @@ function CrossHotbarMixin:AddExpandHandler()
   ]])
    self:SetAttribute('update-expanded', [[
       local expanded = self:GetAttribute("expanded")
-      for i=1,8 do
+      for i = 1, 4 do
          local hotbar = self:GetFrameRef('Hotbar'..i)
          hotbar:SetAttribute("state-hotbar-expanded", expanded)
       end
   ]])
 end
 
+function CrossHotbarMixin:AddCondLayoutHandler()
+   self:SetAttribute("condLayoutCluster", 0)
+   self:SetAttribute("UpdateCondLayout", [[
+      local condCluster = self:GetAttribute("condLayoutCluster") or 0
+      local activeset = self:GetAttribute("activeset") or 1
+      local lBar = self:GetFrameRef("Hotbar1")
+      local rBar = self:GetFrameRef("Hotbar2")
+      if not lBar or not rBar then return end
+
+      local lPage = 0
+      local rPage = 0
+      if condCluster > 0 and activeset == 1 then
+         local lShift = lBar:GetAttribute("isConditionalShift")
+         local rShift = rBar:GetAttribute("isConditionalShift")
+         if rShift and not lShift then
+            lPage = rBar:GetAttribute("shiftedPage") or 0
+         elseif lShift and not rShift then
+            rPage = lBar:GetAttribute("shiftedPage") or 0
+         end
+      end
+
+      if lBar:GetAttribute("SetCondLayout") then
+         lBar:RunAttribute("SetCondLayout", condCluster, lPage, rPage > 0)
+      end
+      if rBar:GetAttribute("SetCondLayout") then
+         rBar:RunAttribute("SetCondLayout", condCluster, rPage, lPage > 0)
+      end
+   ]])
+end
+
 function CrossHotbarMixin:AddPageHandler()
-   self:SetAttribute('_onstate-page', [[
+   self:SetAttribute("ApplyPageState", [[
+      local newstate = ...
       self:SetAttribute("activeset", newstate)
 
-      local pageindex = 1
+      local rpage = self:GetAttribute("setR_" .. newstate) or 1
+      local lpage = self:GetAttribute("setL_" .. newstate) or 2
 
-      if newstate == 3 then pageindex = 3 end
-      if newstate == 4 then pageindex = 5 end
-      if newstate == 5 then pageindex = 7 end
-      if newstate == 6 then pageindex = 9 end
-
-      for i=1,8 do
+      for i = 1, 4 do
          local hotbar = self:GetFrameRef('Hotbar'..i)
 
-         local pageprefix = ""
-         if newstate == 1 or i > 6 then
-            pageindex = hotbar:GetAttribute("pageindex")
-            pageprefix = hotbar:GetAttribute("pageprefix")
+         if newstate == 1 or i > 2 then
+            local pageindex = hotbar:GetAttribute("pageindex")
+            local pageprefix = hotbar:GetAttribute("pageprefix")
             RegisterStateDriver(hotbar, 'page', pageprefix .. pageindex)
+         elseif i == 1 then
+            RegisterStateDriver(hotbar, 'page', tostring(lpage))
          else
-            if i <= 3 then
-               RegisterStateDriver(hotbar, 'page', pageprefix .. (pageindex + 1))
-            else 
-               RegisterStateDriver(hotbar, 'page', pageprefix .. pageindex)
-            end
+            RegisterStateDriver(hotbar, 'page', tostring(rpage))
          end
          hotbar:CallMethod("UpdateHotkeys")
       end
 
+      self:RunAttribute("UpdateCondLayout")
       self:CallMethod("UpdatePageStatus")
-  ]])
+   ]])
+   self:SetAttribute('_onstate-page', [[
+      self:RunAttribute("ApplyPageState", newstate)
+   ]])
 end
 
 
@@ -390,9 +610,14 @@ function CrossHotbarMixin:UpdateCrosshotbar()
       hotbar:UpdateHotbar()
    end
    
-   self.PageStatusFrame:SetSize(self.PageStatusFrame.frameText:GetWidth(),
-                                self.PageStatusFrame.frameText:GetHeight())
-   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", -self.PageStatusFrame:GetWidth()/2, 0)
+   if self.PageStatusFrame and not InCombatLockdown() then
+      self.PageStatusFrame:SetSize(
+         math.max(60, self.PageStatusFrame.frameText:GetStringWidth() + 8),
+         self.PageStatusFrame.frameText:GetStringHeight() + 4
+      )
+      self.PageStatusFrame:ClearAllPoints()
+      self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", 0, -2)
+   end
 end
 
 function CrossHotbarMixin:ScaleCrosshotbar(scale)

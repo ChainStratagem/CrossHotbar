@@ -207,6 +207,7 @@ function GamePadMixin:ClearActions()
 end
 
 function GamePadMixin:ConfigActions()
+   local newGamepadModeBindings = {}
    for button, attributes in pairs(config.PadActions) do
       if button == "FACED" then
          self.SpellTargetConfirmButton = attributes.BIND
@@ -214,7 +215,11 @@ function GamePadMixin:ConfigActions()
       if button == "FACER" then
          self.SpellTargetCancelButton = attributes.BIND
       end
-      if self.Actions[attributes.ACTION] then
+      if self.GamepadModeActions and self.GamepadModeActions[attributes.ACTION] then
+         if attributes.BIND and attributes.BIND ~= "" and attributes.BIND ~= "NONE" then
+            newGamepadModeBindings[attributes.BIND] = attributes.ACTION
+         end
+      elseif self.Actions[attributes.ACTION] then
          SetOverrideBinding(self, true, attributes.BIND, attributes.ACTION)
       elseif self.Modifiers[attributes.ACTION] then
          if attributes.ACTION == "LEFTHOTBAR" then
@@ -272,6 +277,8 @@ function GamePadMixin:ConfigActions()
       end
       self:SetAttribute(button, attributes.BIND)
    end
+
+   self:ApplyGamepadModeBindings(newGamepadModeBindings)
 
    if DCLKList[config.Hotbar.DCLKType] ~= nil  then
       self:SetAttribute("wxhbdclk", DCLKList[config.Hotbar.DCLKType])

@@ -54,6 +54,10 @@ addon.GamePadButtonHotKeys = {
    SYSTM = {'PADSYSTEM', '', ''}
 }
 
+addon.ValidActionPages = {
+   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15
+}
+
 addon.GamePadModifierList = {
    "SPADL",
    "SPADR",
@@ -72,6 +76,7 @@ addon.Defaults_DB = {
             DCLKType = "ENABLE",
             DDAAType = "DADA",
             HKEYType = "_SHP",
+            CondLayoutType = "EXPANDED",
             LPagePrefix = "",
             RPagePrefix = "[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;",
             LRPagePrefix = "",
@@ -146,6 +151,7 @@ addon.Defaults_DB = {
             DCLKType = "ENABLE",
             DDAAType = "DADA",
             HKEYType = "_LTR",
+            CondLayoutType = "EXPANDED",
             LPagePrefix = "",
             RPagePrefix = "[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;",
             LRPagePrefix = "",
@@ -220,6 +226,7 @@ addon.Defaults_DB = {
             DCLKType = "ENABLE",
             DDAAType = "DDAA",
             HKEYType = "_LTR",
+            CondLayoutType = "EXPANDED",
             LPagePrefix = "[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;",
             RPagePrefix = "",
             LRPagePrefix = "",
@@ -294,6 +301,7 @@ addon.Defaults_DB = {
             DCLKType = "ENABLE",
             DDAAType = "DDAA",
             HKEYType = "_SHP",
+            CondLayoutType = "EXPANDED",
             LPagePrefix = "[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;",
             RPagePrefix = "",
             LRPagePrefix = "",
@@ -525,6 +533,43 @@ function addon:LoadConfig(isInitialLogin, isReloadingUi)
    addon:ApplyConfig(isInitialLogin or isReloadingUi)
 end
 
+local function BackfillPresetDefaults(target, defaults)
+   if not target or not defaults then return end
+   local sections = { "Hotbar", "GamePad", "Interface" }
+   for _, sec in ipairs(sections) do
+      if defaults[sec] then
+         if target[sec] == nil then
+            target[sec] = {}
+         end
+         for key, value in pairs(defaults[sec]) do
+            if target[sec][key] == nil then
+               if type(value) == "table" then
+                  target[sec][key] = CopyTable(value)
+               else
+                  target[sec][key] = value
+               end
+            end
+         end
+      end
+   end
+   if defaults.PadActions then
+      if target.PadActions == nil then
+         target.PadActions = {}
+      end
+      for button, attrs in pairs(defaults.PadActions) do
+         if target.PadActions[button] == nil then
+            target.PadActions[button] = CopyTable(attrs)
+         else
+            for key, value in pairs(attrs) do
+               if target.PadActions[button][key] == nil then
+                  target.PadActions[button][key] = value
+               end
+            end
+         end
+      end
+   end
+end
+
 function addon:InitConfig(addonName)
    if addonName == ADDON then      
       EventRegistry:UnregisterFrameEventAndCallback("ADDON_LOADED", ADDON)
@@ -561,6 +606,14 @@ function addon:InitConfig(addonName)
          if not default.Mutable or not hassaves then
             CrossHotbar_DB.Presets[k] = CopyTable(default)
          end
+      end
+
+      local defaultTemplate = addon.Defaults_DB.Presets[1]
+      for _, p in pairs(CrossHotbar_DB.Presets) do
+         BackfillPresetDefaults(p, defaultTemplate)
+      end
+      if CrossHotbar_DB.LastConfig then
+         BackfillPresetDefaults(CrossHotbar_DB.LastConfig, defaultTemplate)
       end
 
       if CrossHotbar_DB.LastConfig then

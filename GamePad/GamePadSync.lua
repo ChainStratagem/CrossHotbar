@@ -1,5 +1,22 @@
 local ADDON, addon = ...
 local config = addon.Config
+local locale = addon.Locale
+
+addon.GamePadSyncMixin = {
+   GamepadModeActions = {}
+}
+
+local GamePadSyncMixin = addon.GamePadSyncMixin
+
+-- Forever (Camelot) Context-9 (GamepadModeInGameCore) bindings affected by the
+-- ClearOverrideBindings/SetOverrideBinding workaround below.
+local Context9Actions = {
+   OPENRADIAL = true,
+   TOGGLEUIFOCUS = true,
+   TOGGLEPINGSYSTEM = true,
+   GAMEPADLEFTTARGETMODIFIER = true,
+   GAMEPADRIGHTTARGETMODIFIER = true
+}
 
 if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
    local GamepadModeActions = {
@@ -13,17 +30,8 @@ if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
 
    addon:ActionListAdd("GamePadActions", "CATEGORY_ACTIONS_GAMEPADMODE", GamepadModeActions, "NONE")
    addon:ActionListAdd("GamePadModifiers", "CATEGORY_ACTIONS_GAMEPADMODE", GamepadModeActions, "NONE")
-   if addon.GamePadActionsMixin and addon.GamePadActionsMixin.Actions then
-      for key, value in pairs(addon:ActionListToTable(GamepadModeActions)) do
-         addon.GamePadActionsMixin.Actions[key] = value
-      end
-   end
+   GamePadSyncMixin.GamepadModeActions = addon:ActionListToTable(GamepadModeActions)
 end
-
-addon.GamePadSyncMixin = {
-}
-
-local GamePadSyncMixin = addon.GamePadSyncMixin
 
 function GamePadSyncMixin:AddCombatFocusHandler()
    self:SetAttribute("_onstate-combat", [[
@@ -94,7 +102,51 @@ function GamePadSyncMixin:ConfigSyncBindings()
          ]])
       end
    end
+   self:ConfigNativeBarResync()
 end
+
+-------------------------------------------------------------------------------
+-- WORKAROUND: Forever (Camelot) Native Center Bar Trigger-Release Resync (PR #4)
+--
+-- Active only when ActionBarHide == "NOHIDE" (Blizzard's native gamepad bar is
+-- shown alongside CrossHotbar). On LT/RT release, securely bounces Blizzard's
+-- native ChangePageButton forward and back so PageUnit re-checks physical
+-- trigger state after Trigger + Bumper combos (pet panel / target modifiers).
+-------------------------------------------------------------------------------
+function GamePadSyncMixin:ConfigNativeBarResync()
+   if InCombatLockdown() then return end
+   if not self.LeftTriggerButton or not self.RightTriggerButton then return end
+
+   local pageUnit = GamepadMainActionBarFrame and GamepadMainActionBarFrame.PageUnit
+   local pageButton = pageUnit and pageUnit.PageTracker and pageUnit.PageTracker.ChangePageButton
+   local enable = (WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
+      and config.Interface and (config.Interface.ActionBarHide == "NOHIDE")
+      and (pageButton ~= nil)
+
+   if enable then
+      if not self.NativeBarResyncButton then
+         local resync = CreateFrame("Button", ADDON .. "NativeBarResyncButton", UIParent, "SecureActionButtonTemplate")
+         resync:RegisterForClicks("AnyDown", "AnyUp")
+         resync:SetAttribute("type", "click")
+         resync:SetAttribute("clickbutton", pageButton)
+         self.NativeBarResyncButton = resync
+      end
+      local name = self.NativeBarResyncButton:GetName()
+      local macrotext = "/click " .. name .. " LeftButton true\n/click " .. name .. " RightButton true"
+      for _, button in ipairs({ self.LeftTriggerButton, self.RightTriggerButton }) do
+         button:SetAttribute("useOnKeyDown", false)
+         button:SetAttribute("type", "macro")
+         button:SetAttribute("macrotext", macrotext)
+      end
+   else
+      for _, button in ipairs({ self.LeftTriggerButton, self.RightTriggerButton }) do
+         button:SetAttribute("useOnKeyDown", true)
+         button:SetAttribute("type", nil)
+         button:SetAttribute("macrotext", nil)
+      end
+   end
+end
+-- END WORKAROUND: Forever (Camelot) Native Center Bar Trigger-Release Resync
 
 function GamePadSyncMixin:SetEditSyncActive(enable)
    if self.SyncBindingsFrame and not InCombatLockdown() then
@@ -117,7 +169,208 @@ function GamePadSyncMixin:SetEditSyncActive(enable)
    end
 end
 
+-------------------------------------------------------------------------------
+-- WORKAROUND: Forever (Camelot) Context-9 Override Binding Bug
+--
+-- In Forever, Context-9 GamepadMode actions (OPENRADIAL, TOGGLEUIFOCUS,
+-- TOGGLEPINGSYSTEM, GAMEPADLEFTTARGETMODIFIER, GAMEPADRIGHTTARGETMODIFIER)
+-- are not cleanly purged by ClearOverrideBindings() or SetOverrideBinding(nil):
+-- re-binding the same key in-session resurrects stale Context-9 overrides so
+-- they win over Context-0 priority click overrides until /reload.
+--
+-- Mitigation:
+--   1. Isolate GamepadModeActions on a dedicated frame (GamepadModeFrame) with
+--      priority=false so priority=true trigger/modifier clicks win cleanly.
+--   2. Diff bindings per key so unrelated config changes (HotbarUI, etc.) never
+--      clear or re-bind GamepadModeFrame.
+--   3. Show a non-blocking /reload notice only when a Context-9 binding itself
+--      is added, changed, or removed after initial load.
+--
+-- Remove this workaround section if Blizzard fixes Context-9 override clearing.
+-------------------------------------------------------------------------------
+
+function GamePadSyncMixin:InitGamepadModeBindings()
+   self.GamepadModeFrame = CreateFrame("Frame", ADDON .. "GamepadModeFrame", self)
+   self.GamepadModeBindings = {}
+   self.GamepadModeBindingsInit = false
+end
+
+function GamePadSyncMixin:ShowReloadNotice()
+   if InCombatLockdown() then return end
+
+   if not self.ReloadNoticeFrame then
+      local dlg = CreateFrame("Frame", ADDON .. "ReloadNoticeFrame", UIParent, "BackdropTemplate")
+      dlg:SetSize(360, 128)
+      dlg:SetPoint("CENTER")
+      dlg:SetFrameStrata("FULLSCREEN_DIALOG")
+      dlg:SetToplevel(true)
+      dlg:EnableMouse(true)
+      dlg:SetClampedToScreen(true)
+      dlg:SetBackdrop({
+         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+         tile = true, tileSize = 16, edgeSize = 16,
+         insets = { left = 4, right = 4, top = 4, bottom = 4 }
+      })
+
+      local msgText = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      msgText:SetPoint("TOPLEFT", 20, -20)
+      msgText:SetPoint("TOPRIGHT", -20, -20)
+      msgText:SetJustifyH("CENTER")
+      msgText:SetText(locale.SYNC_RELOAD_REQUIRED)
+      dlg.msgText = msgText
+
+      local okBtn = CreateFrame("Button", nil, dlg, "UIPanelButtonTemplate")
+      okBtn:SetSize(100, 24)
+      okBtn:SetPoint("BOTTOM", 0, 16)
+      okBtn:SetText(locale.COMMON_OKAY)
+      okBtn:SetScript("OnClick", function()
+         dlg:Hide()
+      end)
+      dlg.okBtn = okBtn
+
+      dlg:EnableGamePadButton(true)
+      dlg:SetScript("OnGamePadButtonDown", function(selfDlg, button)
+         local faced = (config.PadActions and config.PadActions.FACED and config.PadActions.FACED.BIND) or "PAD1"
+         local facer = (config.PadActions and config.PadActions.FACER and config.PadActions.FACER.BIND) or "PAD2"
+         if button == faced or button == facer or button == "PAD1" or button == "PAD2" then
+            selfDlg:Hide()
+         end
+      end)
+
+      dlg:RegisterEvent("PLAYER_REGEN_DISABLED")
+      dlg:SetScript("OnEvent", function(selfDlg)
+         selfDlg:Hide()
+      end)
+
+      tinsert(UISpecialFrames, dlg:GetName())
+      self.ReloadNoticeFrame = dlg
+   end
+
+   local dlg = self.ReloadNoticeFrame
+   dlg.msgText:SetText(locale.SYNC_RELOAD_REQUIRED)
+   dlg:SetHeight(math.max(120, dlg.msgText:GetStringHeight() + 72))
+   dlg:Show()
+end
+
+function GamePadSyncMixin:ApplyGamepadModeBindings(newBindings)
+   if not self.GamepadModeFrame then return end
+
+   local needsClear = false
+   local needsReload = false
+
+   for bind, action in pairs(self.GamepadModeBindings) do
+      if newBindings[bind] ~= action then
+         needsClear = true
+         if Context9Actions[action] then
+            needsReload = true
+         end
+      end
+   end
+
+   for bind, action in pairs(newBindings) do
+      if self.GamepadModeBindings[bind] ~= action and Context9Actions[action] then
+         needsReload = true
+      end
+   end
+
+   if needsClear then
+      ClearOverrideBindings(self.GamepadModeFrame)
+      self.GamepadModeBindings = {}
+   end
+
+   for bind, action in pairs(newBindings) do
+      if self.GamepadModeBindings[bind] ~= action then
+         SetOverrideBinding(self.GamepadModeFrame, false, bind, action)
+         self.GamepadModeBindings[bind] = action
+      end
+   end
+
+   if self.GamepadModeBindingsInit then
+      if needsReload then
+         self:ShowReloadNotice()
+      end
+   else
+      self.GamepadModeBindingsInit = true
+   end
+end
+
+-- Hidden diagnostic (invoked via "/chb test sync") to check if Blizzard has
+-- fixed Forever's Context-9 ClearOverrideBindings / rebind bug on future builds.
+function GamePadSyncMixin:TestContext9Bug()
+   if WOW_PROJECT_ID ~= WOW_PROJECT_CAMELOT then
+      print("CrossHotbar: Context-9 sync test only applies to WoW Forever.")
+      return
+   end
+   if InCombatLockdown() then
+      print("CrossHotbar: Cannot run sync test in combat.")
+      return
+   end
+
+   local used = {}
+   if config.PadActions then
+      for _, attrs in pairs(config.PadActions) do
+         if attrs.BIND and attrs.BIND ~= "" and attrs.BIND ~= "NONE" then
+            used[attrs.BIND] = true
+         end
+      end
+   end
+
+   local testKey = nil
+   for _, key in ipairs({ "PADPADDLE4", "PADPADDLE3", "PAD6", "PAD5" }) do
+      if not used[key]
+         and GetBindingAction(key, true, 0) == ""
+         and GetBindingAction(key, true, 9) == "" then
+         testKey = key
+         break
+      end
+   end
+   testKey = testKey or "PADPADDLE4"
+
+   local fCmd = CreateFrame("Frame")
+   local fClk = CreateFrame("Frame")
+
+   -- Check 1: Does ClearOverrideBindings leak/resurrect a Context-9 binding?
+   SetOverrideBinding(fCmd, false, testKey, "TOGGLEPINGSYSTEM")
+   ClearOverrideBindings(fCmd)
+   SetOverrideBinding(fCmd, false, testKey, "INTERACTSOFTTARGET")
+   local ghostC9 = GetBindingAction(testKey, true, 9) or ""
+   ClearOverrideBindings(fCmd)
+
+   -- Check 2: Does a re-bound non-priority Context-9 override beat a priority Context-0 click?
+   SetOverrideBinding(fCmd, false, testKey, "OPENRADIAL")
+   SetOverrideBindingClick(fClk, true, testKey, "UIParent", "LeftButton")
+   local firstC9 = GetBindingAction(testKey, true, 9) or ""
+   ClearOverrideBindings(fClk)
+   ClearOverrideBindings(fCmd)
+
+   SetOverrideBinding(fCmd, false, testKey, "OPENRADIAL")
+   SetOverrideBindingClick(fClk, true, testKey, "UIParent", "LeftButton")
+   local rebindC9 = GetBindingAction(testKey, true, 9) or ""
+   ClearOverrideBindings(fClk)
+   ClearOverrideBindings(fCmd)
+
+   local hasGhostBug = (ghostC9 == "TOGGLEPINGSYSTEM")
+   local hasRebindBug = (rebindC9 == "OPENRADIAL")
+
+   if hasGhostBug or hasRebindBug then
+      print(string.format(
+         "|cffff5555CrossHotbar: Forever Context-9 bug is STILL PRESENT|r (key=%s, ghost=[%s], first=[%s], rebind=[%s])",
+         testKey, ghostC9, firstC9, rebindC9
+      ))
+   else
+      print(string.format(
+         "|cff00ff00CrossHotbar: Forever Context-9 bug appears FIXED!|r (key=%s, ghost=[%s], first=[%s], rebind=[%s])",
+         testKey, ghostC9, firstC9, rebindC9
+      ))
+   end
+end
+
+-- END WORKAROUND: Forever (Camelot) Context-9 Override Binding Bug
+-------------------------------------------------------------------------------
+
 function GamePadSyncMixin:AddSyncHandlers()
+   self:InitGamepadModeBindings()
    self:CreateSyncBindingsFrame()
    self:AddCombatFocusHandler()
    self:UpdateActionBarFocusedState()

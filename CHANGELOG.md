@@ -1,5 +1,20 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.31-release
+* Expanded hotbar paging to 7 SETs and added Action Pages 13-15.
+   * Dynamically orders free page pairs first and labels page assignments.
+      * Keeps open bars on lower SETs for easy customization.
+      * Moves conditional, backbar, and main pages to higher SETs for editing.
+   * Updated SET indicator to show active page numbers and assignments.
+   * Added PAGESEVEN action binding.
+* Added Conditional Layout option under Hotbar settings.
+   * Places slots 9-12 of a shifted bar on Expanded, Opposite Face, or D-Pad.
+* Reduced hotbar memory usage.
+* Known Issue (Forever / GamepadMode):
+   * Changing or removing a GamepadMode binding requires /reload to clear.
+   * Added a workaround so unrelated settings changes do not trigger it.
+   * Added a reminder dialog to notify you when a /reload is needed.
+
 ## Crosshotbar-1.0.30-release
 * Added built-in mouseover casting while holding CAMERALOOKHOLD.
    * Hotbar spells and items cast on the cursor target while held.
