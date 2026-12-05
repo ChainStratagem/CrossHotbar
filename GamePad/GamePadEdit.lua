@@ -22,8 +22,8 @@ function WXHBCrosshotbarEditBindingInfoMixin:OnLoad()
    self.TitleBox.Title = locale.WXHB_EDIT_INFO_FRAME_TITLE
    self.TitleBox.TitleText:SetText(self.TitleBox.Title)
 
-   local width = self.TitleBox.TitleText:GetWidth() + 60
-   local height = self.TitleBox.TitleText:GetHeight() + 34
+   local width = self.TitleBox.TitleText:GetWidth() + 36
+   local height = self.TitleBox.TitleText:GetHeight() + 18
    self.TitleBox:SetSize(width, height)
    
    self.ActionName:SetText(locale.COMMON_EMPTY)   
@@ -111,7 +111,7 @@ local function FormatModifierPrefix(modifier, useTrig, trigLabel)
    return ""
 end
 
-function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend()
+function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend(isPickup)
    if not self.FooterLegend then return end
 
    local items = {}
@@ -161,12 +161,26 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend()
       end
    end
 
-   -- Exit / Back binding
+   if isPickup == nil then
+      isPickup = addon.GamePad
+         and addon.GamePad.editBinding ~= nil
+         and addon.GamePad.editBinding.bindType == BINDTYPE.PICKUP
+   end
    local isBlizzardBind = addon.GamePad
       and addon.GamePad.SyncBindingsFrame
       and addon.GamePad.SyncBindingsFrame:GetAttribute("active")
-   if isBlizzardBind then
+   local hasFaceR = config.PadActions
+      and config.PadActions.FACER
+      and config.PadActions.FACER.BIND
+      and config.PadActions.FACER.BIND ~= ""
+
+   -- Cancel / Back / Exit binding
+   if isPickup and hasFaceR then
+      table.insert(items, addon:GetButtonIcon("FACER") .. " " .. locale.COMMON_CANCEL)
+   elseif isBlizzardBind then
       table.insert(items, addon:GetButtonIcon("FACER") .. " " .. locale.WXHB_EDIT_FOOTER_BACK)
+   elseif hasFaceR then
+      table.insert(items, addon:GetButtonIcon("FACER") .. " " .. locale.WXHB_EDIT_FOOTER_EXIT)
    else
       local exitMod, exitTrig, exitBtn = FindActionCombo("EDITMODE")
       if not exitBtn then
@@ -220,7 +234,6 @@ end
 WXHBCrosshotbarBindingDialogMixin = {}
 
 function WXHBCrosshotbarBindingDialogMixin:OnLoad()
-   self:OnBackdropLoaded()
    tinsert(UISpecialFrames, self:GetName())
    self:RegisterEvent("PLAYER_REGEN_DISABLED")
 end
@@ -253,13 +266,117 @@ addon.GamePadEditMixin = {
 local GamePadEditMixin = addon.GamePadEditMixin
 
 function GamePadEditMixin:ConfigEditMode()
+   if self.EditCancelFrame and not InCombatLockdown() then
+      ClearOverrideBindings(self.EditCancelFrame)
+      self.EditCancelFrame:SetAttribute("hasBindings", false)
+      self.EditCancelFrame:SetAttribute("cancelKey", config.PadActions.FACER.BIND or "")
+      if self.EditCancelFrame:GetAttribute("active") then
+         self:Execute([[
+            if self:GetAttribute("FocusState") and self:GetAttribute("UpdateModuleBindings") then
+               self:RunAttribute("UpdateModuleBindings", true)
+            end
+         ]])
+      end
+   end
    if WXHBCrosshotbarBindingInfoFrame then
       WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend()
    end
 end
 
+function GamePadEditMixin:CreateEditCancelFrame()
+   local cancelBtn = CreateFrame("Button", ADDON .. "EditCancelPickupButton", self)
+   cancelBtn:RegisterForClicks("LeftButtonUp")
+   cancelBtn:SetScript("OnClick", function()
+      self:CancelEditPickup()
+   end)
+   cancelBtn:Hide()
+   self.EditCancelButton = cancelBtn
+
+   local frame = CreateFrame("Frame", ADDON .. "EditCancelBindingsFrame", self, "SecureHandlerStateTemplate")
+   frame:SetAttribute("active", false)
+   frame:SetAttribute("hasBindings", false)
+   frame:SetAttribute("cancelKey", "")
+   frame:SetAttribute("cancelButton", cancelBtn:GetName())
+   frame:SetAttribute("SetActionBindings", [[
+      local modname = ...
+      local active = self:GetAttribute("active")
+      local hasBindings = self:GetAttribute("hasBindings")
+      if active and modname == "" and not PlayerInCombat() then
+         local key = self:GetAttribute("cancelKey")
+         local buttonName = self:GetAttribute("cancelButton")
+         if key and key ~= "" and buttonName and buttonName ~= "" then
+            self:SetBindingClick(true, key, buttonName, "LeftButton")
+            self:SetAttribute("hasBindings", true)
+            return
+         end
+      end
+      if hasBindings then
+         self:ClearBindings()
+         self:SetAttribute("hasBindings", false)
+      end
+   ]])
+   frame:SetAttribute("_onstate-combat", [[
+      if newstate == 1 then
+         self:SetAttribute("active", false)
+         if self:GetAttribute("hasBindings") then
+            self:ClearBindings()
+            self:SetAttribute("hasBindings", false)
+         end
+      end
+   ]])
+   RegisterStateDriver(frame, "combat", "[combat] 1; 0")
+
+   self.EditCancelFrame = frame
+   SecureHandlerSetFrameRef(self, "EditCancelFrame", frame)
+   addon:RegisterBindingModule(frame, 95)
+end
+
+function GamePadEditMixin:SetEditCancelActive(enable)
+   if self.EditCancelFrame and not InCombatLockdown() then
+      local active = enable and true or false
+      if self.EditCancelFrame:GetAttribute("active") == active then
+         return
+      end
+      self.EditCancelFrame:SetAttribute("active", active)
+      if not active then
+         ClearOverrideBindings(self.EditCancelFrame)
+         self.EditCancelFrame:SetAttribute("hasBindings", false)
+      end
+      self:Execute([[
+         if self:GetAttribute("FocusState") and self:GetAttribute("UpdateModuleBindings") then
+            self:RunAttribute("UpdateModuleBindings", true)
+         end
+      ]])
+   end
+end
+
+function GamePadEditMixin:UpdateEditCancelActive(isPickup)
+   local inEditMode = self:GetAttribute("EditMode") and true or false
+   if isPickup == nil then
+      isPickup = self.editBinding ~= nil and self.editBinding.bindType == BINDTYPE.PICKUP
+   end
+   local isBlizzardBind = self.SyncBindingsFrame and self.SyncBindingsFrame:GetAttribute("active")
+   self:SetEditCancelActive(inEditMode and (isPickup or not isBlizzardBind))
+end
+
+function GamePadEditMixin:CancelEditPickup()
+   if InCombatLockdown() then
+      return
+   end
+   if self.editBinding and self.editBinding.bindType == BINDTYPE.PICKUP then
+      ClearCursor()
+      self.editBinding = nil
+      self:GPPlaySound(851)
+      self:SetEditIcon(nil)
+   elseif self:GetAttribute("EditMode") then
+      self:GPPlaySound(851)
+      self:EditMode(false)
+   end
+end
+
 function GamePadEditMixin:AddEditHandlers()
    self:SetAttribute("EditMode", false)
+   self:CreateEditCancelFrame()
 end
 
 function GamePadEditMixin:EditMode(enable)
@@ -269,7 +386,9 @@ function GamePadEditMixin:EditMode(enable)
       end
       if enable then
          self:SetAttribute("EditMode", true)
+         self.editBinding = nil
          self:SetEditSyncActive(true)
+         self:UpdateEditCancelActive()
          WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay()
          WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend()
          WXHBCrosshotbarBindingInfoFrame:Show()
@@ -277,17 +396,20 @@ function GamePadEditMixin:EditMode(enable)
          
       else
          self:SetAttribute("EditMode", false)
+         self.editBinding = nil
+         self:SetEditCancelActive(false)
          self:SetEditSyncActive(false)
          WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay()
          WXHBCrosshotbarBindingInfoFrame:Hide()
          addon.Crosshotbar:SetEditMode(false)
-         self.editBinding = nil
          ClearCursor()
       end
    end
 end
 
 function GamePadEditMixin:SetEditIcon(bindingInfo)
+   local isPickup = bindingInfo ~= nil and bindingInfo.bindType == BINDTYPE.PICKUP
+   self:UpdateEditCancelActive(isPickup)
    if bindingInfo then
       if bindingInfo.bindType == BINDTYPE.ITEM then
          local itemActionName, _, _, _, _, _, _, _, _, itemActionTexture = C_Item.GetItemInfo(bindingInfo.itemID)
@@ -381,6 +503,7 @@ function GamePadEditMixin:SetEditIcon(bindingInfo)
    else
       WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay()
    end
+   WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend(isPickup)
 end
 
 function GamePadEditMixin:BindItem(itemID)
@@ -578,8 +701,8 @@ function GamePadEditMixin:EditBinding(slotID)
                      PlaceAction(slotID)
                      PlaceAction(self.editBinding.slotIndex)
                      ClearCursor()
-                     self:SetEditIcon(nil)
                      self.editBinding = nil
+                     self:SetEditIcon(nil)
                   else                     
                      self:ConfirmDialog (
                         locale.WXHB_EDIT_DELETE_CONFIRM,
@@ -587,14 +710,14 @@ function GamePadEditMixin:EditBinding(slotID)
                         function()
                            PickupAction(slotID)
                            ClearCursor()
-                           self:SetEditIcon(nil)
                            self.editBinding = nil
+                           self:SetEditIcon(nil)
                         end,
                         locale.COMMON_CANCEL,
                         function()
                            ClearCursor()
-                           self:SetEditIcon(nil)
                            self.editBinding = nil
+                           self:SetEditIcon(nil)
                         end
                      )
                      
@@ -604,14 +727,14 @@ function GamePadEditMixin:EditBinding(slotID)
                if GetCursorInfo() then
                   PlaceAction(slotID)
                   ClearCursor()
-                  self:SetEditIcon(nil)
                   self.editBinding = nil
+                  self:SetEditIcon(nil)
                else
                   PickupAction(self.editBinding.slotIndex)
                   PlaceAction(slotID)
                   ClearCursor()
-                  self:SetEditIcon(nil)
                   self.editBinding = nil
+                  self:SetEditIcon(nil)
                end
             end
          end

@@ -6,15 +6,40 @@
   <Script file="GamePadSync.lua"/>
   <Script file="GamePad.lua"/>
 
-  <Frame name="WXHBCrosshotbarEditInfoTemplate" virtual="true" frameStrata="DIALOG">
-    <Frames>
-      <Frame parentKey="Border" inherits="DialogBorderDarkTemplate" setAllPoints="true"/>
-    </Frames>
+  <Frame name="WXHBCrosshotbarEditBorderTemplate" inherits="BackdropTemplate" virtual="true" useParentLevel="true">
+    <KeyValues>
+      <KeyValue key="centerAlpha" value="0.90" type="number"/>
+      <KeyValue key="borderAlpha" value="0.60" type="number"/>
+    </KeyValues>
+    <Layers>
+      <Layer level="BACKGROUND" textureSubLevel="-1">
+        <Texture parentKey="BgFill">
+          <Color r="0.07" g="0.08" b="0.10" a="1"/>
+          <Anchors>
+            <Anchor point="TOPLEFT" x="3" y="-3"/>
+            <Anchor point="BOTTOMRIGHT" x="-3" y="3"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+    </Layers>
+    <Scripts>
+      <OnLoad>
+        self.BgFill:SetAlpha(self.centerAlpha or 0.90)
+        self:SetBackdrop({
+          edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+          edgeSize = 12,
+        })
+        self:SetBackdropBorderColor(0.95, 0.80, 0.30, self.borderAlpha or 0.60)
+      </OnLoad>
+    </Scripts>
+  </Frame>
+
+  <Frame name="WXHBCrosshotbarEditInfoTemplate" virtual="true">
     <Layers>
       <Layer level="ARTWORK">
 	<FontString name="$parentTitleText" parentKey="TitleText" inherits="GameFontNormalLarge2" text="DEFAULT_TITLE">
 	  <Anchors>
-	    <Anchor point="CENTER" relativeKey="$parent.Border"/>
+	    <Anchor point="CENTER"/>
 	  </Anchors>
 	</FontString>
       </Layer>
@@ -26,28 +51,55 @@
 
   <Frame name="WXHBCrosshotbarEditBindingsInfoTemplate" virtual="true" mixin="WXHBCrosshotbarEditBindingInfoMixin">
     <Frames>
-      <Frame parentKey="Border" inherits="DialogBorderTemplate" setAllPoints="true"/>
+      <Frame parentKey="Border" inherits="WXHBCrosshotbarEditBorderTemplate" setAllPoints="true"/>
       <Frame parentKey="TitleBox" inherits="WXHBCrosshotbarEditInfoTemplate">
 	<Anchors>
-	  <Anchor point="CENTER" relativePoint="TOP" x="0" y="-7"/>
+	  <Anchor point="TOP" x="0" y="-4"/>
 	</Anchors>
 	<KeyValues>
-          <KeyValue key="backdropInfo" value="BACKDROP_DIALOG_32_32" type="global"/>
 	  <KeyValue key="Title" value="DEFAULT_TITLE" type="global"/>
 	</KeyValues>
       </Frame>
     </Frames>
     <Layers>
       <Layer level="ARTWORK">
+	<Texture parentKey="TitleDivider">
+	  <Size y="1"/>
+	  <Color r="0" g="0" b="0" a="0"/>
+	  <Anchors>
+	    <Anchor point="TOPLEFT" x="20" y="-40"/>
+	    <Anchor point="TOPRIGHT" x="-20" y="-40"/>
+	  </Anchors>
+	</Texture>
+	<Texture file="Interface\Buttons\WHITE8X8">
+	  <Anchors>
+	    <Anchor point="TOPLEFT" relativeKey="$parent.TitleDivider" relativePoint="TOPLEFT"/>
+	    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.TitleDivider" relativePoint="BOTTOM"/>
+	  </Anchors>
+	  <Gradient orientation="HORIZONTAL">
+	    <MinColor r="0.95" g="0.80" b="0.30" a="0"/>
+	    <MaxColor r="0.95" g="0.80" b="0.30" a="0.45"/>
+	  </Gradient>
+	</Texture>
+	<Texture file="Interface\Buttons\WHITE8X8">
+	  <Anchors>
+	    <Anchor point="TOPLEFT" relativeKey="$parent.TitleDivider" relativePoint="TOP"/>
+	    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.TitleDivider" relativePoint="BOTTOMRIGHT"/>
+	  </Anchors>
+	  <Gradient orientation="HORIZONTAL">
+	    <MinColor r="0.95" g="0.80" b="0.30" a="0.45"/>
+	    <MaxColor r="0.95" g="0.80" b="0.30" a="0"/>
+	  </Gradient>
+	</Texture>
 	<FontString parentKey="BindInstructionText" inherits="GameFontNormalLarge" text="">
 	  <Color color="WHITE_FONT_COLOR"/>
 	  <Anchors>
-	    <Anchor point="TOP" y="-44"/>
+	    <Anchor point="TOP" y="-50"/>
 	  </Anchors>
 	</FontString>
 	<FontString parentKey="ActionName" inherits="GameFontNormalLarge2">
 	  <Anchors>
-	    <Anchor point="CENTER" x="0" y="16"/>
+	    <Anchor point="CENTER" x="0" y="8"/>
 	  </Anchors>
 	</FontString>
 	<Texture parentKey="ActionIcon">
@@ -58,11 +110,31 @@
 	</Texture>
 	<Texture parentKey="FooterDivider">
 	  <Size y="1"/>
-	  <Color r="0.5" g="0.5" b="0.5" a="0.4"/>
+	  <Color r="0" g="0" b="0" a="0"/>
 	  <Anchors>
-	    <Anchor point="BOTTOMLEFT" x="22" y="44"/>
-	    <Anchor point="BOTTOMRIGHT" x="-22" y="44"/>
+	    <Anchor point="BOTTOMLEFT" x="20" y="38"/>
+	    <Anchor point="BOTTOMRIGHT" x="-20" y="38"/>
 	  </Anchors>
+	</Texture>
+	<Texture file="Interface\Buttons\WHITE8X8">
+	  <Anchors>
+	    <Anchor point="TOPLEFT" relativeKey="$parent.FooterDivider" relativePoint="TOPLEFT"/>
+	    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.FooterDivider" relativePoint="BOTTOM"/>
+	  </Anchors>
+	  <Gradient orientation="HORIZONTAL">
+	    <MinColor r="0.95" g="0.80" b="0.30" a="0"/>
+	    <MaxColor r="0.95" g="0.80" b="0.30" a="0.45"/>
+	  </Gradient>
+	</Texture>
+	<Texture file="Interface\Buttons\WHITE8X8">
+	  <Anchors>
+	    <Anchor point="TOPLEFT" relativeKey="$parent.FooterDivider" relativePoint="TOP"/>
+	    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.FooterDivider" relativePoint="BOTTOMRIGHT"/>
+	  </Anchors>
+	  <Gradient orientation="HORIZONTAL">
+	    <MinColor r="0.95" g="0.80" b="0.30" a="0.45"/>
+	    <MaxColor r="0.95" g="0.80" b="0.30" a="0"/>
+	  </Gradient>
 	</Texture>
 	<FontString parentKey="FooterLegend" inherits="GameFontHighlightSmall" justifyH="CENTER">
 	  <Anchors>
@@ -88,15 +160,11 @@
       <Anchor point="CENTER" x="0" y="75"/>
     </Anchors>
     <Frames>
-      <Frame name="WXHBCrosshotbarBindingDialogFrame" parentKey="dialogFrame" inherits="BackdropTemplate" mixin="WXHBCrosshotbarBindingDialogMixin" frameStrata="DIALOG" enableMouse="true" hidden="true">
+      <Frame name="WXHBCrosshotbarBindingDialogFrame" parentKey="dialogFrame" mixin="WXHBCrosshotbarBindingDialogMixin" frameStrata="DIALOG" enableMouse="true" hidden="true">
         <Size x="340" y="120"/>
         <Anchors>
           <Anchor point="CENTER" x="0" y="0"/>
         </Anchors>
-
-        <KeyValues>
-          <KeyValue key="backdropInfo" value="BACKDROP_DIALOG_32_32" type="global"/>
-        </KeyValues>
 
         <Layers>
           <Layer level="ARTWORK">
@@ -110,6 +178,12 @@
         </Layers>
 
         <Frames>
+          <Frame parentKey="Border" inherits="WXHBCrosshotbarEditBorderTemplate" setAllPoints="true">
+            <KeyValues>
+              <KeyValue key="centerAlpha" value="0.96" type="number"/>
+              <KeyValue key="borderAlpha" value="0.72" type="number"/>
+            </KeyValues>
+          </Frame>
           <Button name="$parentButton1" parentKey="btn1" inherits="UIPanelButtonTemplate">
             <Size x="110" y="24"/>
             <Anchors>
