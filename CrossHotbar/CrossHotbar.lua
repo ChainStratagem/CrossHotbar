@@ -223,6 +223,8 @@ function CrossHotbarMixin:BuildSetMap()
 end
 
 function CrossHotbarMixin:SetupCrosshotbar()   
+   self.appliedActionBarHide = config.Interface.ActionBarHide
+   self.appliedVehicleBarHide = config.Interface.VehicleBarHide
    self:HideActionBars(config.Interface.ActionBarHide)
    self:HideVehicleElements(config.Interface.VehicleBarHide)
    
@@ -359,6 +361,19 @@ function CrossHotbarMixin:ApplyConfig()
    ]])
    
    self:UpdateCrosshotbar()
+
+   if self.appliedActionBarHide ~= nil and config.Interface.ActionBarHide ~= self.appliedActionBarHide then
+      self.appliedActionBarHide = config.Interface.ActionBarHide
+      if addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
+         addon.ConfigUI:MarkReloadRequired()
+      end
+   end
+   if self.appliedVehicleBarHide ~= nil and config.Interface.VehicleBarHide ~= self.appliedVehicleBarHide then
+      self.appliedVehicleBarHide = config.Interface.VehicleBarHide
+      if addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
+         addon.ConfigUI:MarkReloadRequired()
+      end
+   end
 end
 
 function CrossHotbarMixin:OnLoad()

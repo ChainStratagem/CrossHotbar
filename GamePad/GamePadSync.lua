@@ -1,6 +1,5 @@
 local ADDON, addon = ...
 local config = addon.Config
-local locale = addon.Locale
 
 addon.GamePadSyncMixin = {
    GamepadModeActions = {}
@@ -195,64 +194,6 @@ function GamePadSyncMixin:InitGamepadModeBindings()
    self.GamepadModeBindingsInit = false
 end
 
-function GamePadSyncMixin:ShowReloadNotice()
-   if InCombatLockdown() then return end
-
-   if not self.ReloadNoticeFrame then
-      local dlg = CreateFrame("Frame", ADDON .. "ReloadNoticeFrame", UIParent, "BackdropTemplate")
-      dlg:SetSize(360, 128)
-      dlg:SetPoint("CENTER")
-      dlg:SetFrameStrata("FULLSCREEN_DIALOG")
-      dlg:SetToplevel(true)
-      dlg:EnableMouse(true)
-      dlg:SetClampedToScreen(true)
-      dlg:SetBackdrop({
-         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-         tile = true, tileSize = 16, edgeSize = 16,
-         insets = { left = 4, right = 4, top = 4, bottom = 4 }
-      })
-
-      local msgText = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-      msgText:SetPoint("TOPLEFT", 20, -20)
-      msgText:SetPoint("TOPRIGHT", -20, -20)
-      msgText:SetJustifyH("CENTER")
-      msgText:SetText(locale.SYNC_RELOAD_REQUIRED)
-      dlg.msgText = msgText
-
-      local okBtn = CreateFrame("Button", nil, dlg, "UIPanelButtonTemplate")
-      okBtn:SetSize(100, 24)
-      okBtn:SetPoint("BOTTOM", 0, 16)
-      okBtn:SetText(locale.COMMON_OKAY)
-      okBtn:SetScript("OnClick", function()
-         dlg:Hide()
-      end)
-      dlg.okBtn = okBtn
-
-      dlg:EnableGamePadButton(true)
-      dlg:SetScript("OnGamePadButtonDown", function(selfDlg, button)
-         local faced = (config.PadActions and config.PadActions.FACED and config.PadActions.FACED.BIND) or "PAD1"
-         local facer = (config.PadActions and config.PadActions.FACER and config.PadActions.FACER.BIND) or "PAD2"
-         if button == faced or button == facer or button == "PAD1" or button == "PAD2" then
-            selfDlg:Hide()
-         end
-      end)
-
-      dlg:RegisterEvent("PLAYER_REGEN_DISABLED")
-      dlg:SetScript("OnEvent", function(selfDlg)
-         selfDlg:Hide()
-      end)
-
-      tinsert(UISpecialFrames, dlg:GetName())
-      self.ReloadNoticeFrame = dlg
-   end
-
-   local dlg = self.ReloadNoticeFrame
-   dlg.msgText:SetText(locale.SYNC_RELOAD_REQUIRED)
-   dlg:SetHeight(math.max(120, dlg.msgText:GetStringHeight() + 72))
-   dlg:Show()
-end
-
 function GamePadSyncMixin:ApplyGamepadModeBindings(newBindings)
    if not self.GamepadModeFrame then return end
 
@@ -287,8 +228,8 @@ function GamePadSyncMixin:ApplyGamepadModeBindings(newBindings)
    end
 
    if self.GamepadModeBindingsInit then
-      if needsReload then
-         self:ShowReloadNotice()
+      if needsReload and addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
+         addon.ConfigUI:MarkReloadRequired()
       end
    else
       self.GamepadModeBindingsInit = true

@@ -584,6 +584,15 @@ end
 
 function ConfigUI:OnConfigInit()
    ConfigUI.preset = CrossHotbar_DB.ActivePreset
+   self.reloadPending = false
+end
+
+function ConfigUI:MarkReloadRequired()
+   if SettingsPanel and SettingsPanel:IsShown() then
+      self.reloadPending = true
+   else
+      self:ShowReloadNotice()
+   end
 end
 
 function ConfigUI:ClearLayout()
@@ -1083,6 +1092,75 @@ function ConfigUI:ConfirmDialog(message, onConfirm)
    confirmPopup.col = 2
    confirmPopup:UpdateFocus()
    confirmPopup:Show()
+end
+
+local reloadPopup = nil
+
+function ConfigUI:ShowReloadNotice()
+   if InCombatLockdown() then return end
+
+   if not reloadPopup then
+      local dlg = CreateFrame("Frame", ADDON .. "ReloadNoticeFrame", UIParent, "BackdropTemplate")
+      dlg:SetSize(360, 128)
+      dlg:SetPoint("CENTER")
+      dlg:SetFrameStrata("FULLSCREEN_DIALOG")
+      dlg:SetToplevel(true)
+      dlg:EnableMouse(true)
+      dlg:SetClampedToScreen(true)
+      dlg:SetBackdrop({
+         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+         tile = true, tileSize = 16, edgeSize = 16,
+         insets = { left = 4, right = 4, top = 4, bottom = 4 }
+      })
+
+      local msgText = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      msgText:SetPoint("TOPLEFT", 20, -20)
+      msgText:SetPoint("TOPRIGHT", -20, -20)
+      msgText:SetJustifyH("CENTER")
+      dlg.msgText = msgText
+
+      local okBtn = CreateFrame("Button", ADDON .. "ReloadNoticeOkayButton", dlg, "UIPanelButtonTemplate")
+      okBtn:SetSize(100, 24)
+      okBtn:SetPoint("BOTTOM", 0, 16)
+      okBtn:SetText(locale.COMMON_OKAY)
+      okBtn:SetScript("OnClick", function()
+         dlg:Hide()
+      end)
+      dlg.okBtn = okBtn
+
+      dlg:SetScript("OnShow", function(selfDlg)
+         if not InCombatLockdown() then
+            local padActions = addon.Config and addon.Config.PadActions
+            local faced = (padActions and padActions.FACED and padActions.FACED.BIND) or "PAD1"
+            local facer = (padActions and padActions.FACER and padActions.FACER.BIND) or "PAD2"
+            if faced ~= "" and faced ~= "NONE" then
+               SetOverrideBindingClick(selfDlg, true, faced, selfDlg.okBtn:GetName())
+            end
+            if facer ~= "" and facer ~= "NONE" then
+               SetOverrideBindingClick(selfDlg, true, facer, selfDlg.okBtn:GetName())
+            end
+         end
+      end)
+
+      dlg:SetScript("OnHide", function(selfDlg)
+         if not InCombatLockdown() then
+            ClearOverrideBindings(selfDlg)
+         end
+      end)
+
+      dlg:RegisterEvent("PLAYER_REGEN_DISABLED")
+      dlg:SetScript("OnEvent", function(selfDlg)
+         selfDlg:Hide()
+      end)
+
+      tinsert(UISpecialFrames, dlg:GetName())
+      reloadPopup = dlg
+   end
+
+   reloadPopup.msgText:SetText(locale.CONFIG_RELOAD_REQUIRED)
+   reloadPopup:SetHeight(math.max(120, reloadPopup.msgText:GetStringHeight() + 72))
+   reloadPopup:Show()
 end
 
 -------------------------------------------------------------------------------
@@ -1718,6 +1796,12 @@ function ConfigUI:CreateFrame()
    if SettingsPanel then
       SettingsPanel:HookScript("OnHide", function()
          ConfigUI:CloseActiveMenus()
+         if ConfigUI.reloadPending then
+            ConfigUI.reloadPending = false
+            RunNextFrame(function()
+               ConfigUI:ShowReloadNotice()
+            end)
+         end
       end)
    end
 

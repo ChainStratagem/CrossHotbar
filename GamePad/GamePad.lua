@@ -129,6 +129,17 @@ function GamePadMixin:ConfigGamePad()
    self.GamePadLookEnabled = config.GamePad.GamePadLook
    self.GamePadEnabled = config.GamePad.CVSetup
 
+   if self.appliedCVSetup == nil then
+      self.appliedCVSetup = config.GamePad.CVSetup
+   elseif config.GamePad.CVSetup ~= self.appliedCVSetup then
+      local wasEnabled = self.appliedCVSetup
+      self.appliedCVSetup = config.GamePad.CVSetup
+      if wasEnabled and not config.GamePad.CVSetup
+         and addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
+         addon.ConfigUI:MarkReloadRequired()
+      end
+   end
+
    if self.GamePadEnabled then
       if self.MouseLookEnabled then
          SetCVar("cameraYawMoveSpeed", 40)
