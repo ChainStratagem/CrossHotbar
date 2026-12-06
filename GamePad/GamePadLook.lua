@@ -229,8 +229,43 @@ function GamePadLookMixin:CreateLookStatusFrame()
    SecureHandlerSetFrameRef(self, "MouseStatusFrame", self.MouseStatusFrame)
 end
 
+local function IsMouseUnlockPanelOpen()
+   return (GameMenuFrame and GameMenuFrame:IsShown())
+      or (SettingsPanel and SettingsPanel:IsShown())
+      or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
+      or (CrossHotbarReloadNoticeFrame and CrossHotbarReloadNoticeFrame:IsShown())
+      or false
+end
+
+function GamePadLookMixin:UpdateMouseLookForMenus()
+   if not self.MouseLookEnabled then
+      self.mouseLookSuspended = false
+      self.savedMouseLookState = false
+      return
+   end
+
+   if IsMouseUnlockPanelOpen() then
+      if not self.mouseLookSuspended then
+         self.savedMouseLookState = self.MouseLookState and true or false
+         self.mouseLookSuspended = true
+         if self.MouseLookState then
+            self:SetMouseLook(false)
+         end
+      end
+   elseif self.mouseLookSuspended then
+      local restore = self.savedMouseLookState
+      self.mouseLookSuspended = false
+      self.savedMouseLookState = false
+      if restore then
+         self:SetMouseLook(true)
+      end
+   end
+end
+
 function GamePadLookMixin:CreateLookUpdateHooks()
    self.MouseLookState = IsMouselooking()
+   self.mouseLookSuspended = false
+   self.savedMouseLookState = false
    self.MouseOnUpdateFrame = CreateFrame("Frame", ADDON .. "OnUpdateFrame")
    
    function self.MouseOnUpdateFrame:onUpdate(...)
@@ -250,19 +285,15 @@ function GamePadLookMixin:CreateLookUpdateHooks()
       hooksecurefunc('SetGamePadCursorControl',  GenerateClosure(self.SetGamePadCursorControl, self))
    end
 
-   local laststate = addon.GamePad.MouseLookState
-   local function UnlockMouse(self, GameMenuFrame)
-      if self.MouseLookEnabled then
-         if GameMenuFrame:IsShown() and addon.GamePad.MouseLookState then
-            laststate = addon.GamePad.MouseLookState
-            self:SetMouseLook(false)
-         else
-            self:SetMouseLook(laststate)
-         end
-      end
+   local syncMenus = GenerateClosure(self.UpdateMouseLookForMenus, self)
+   if GameMenuFrame then
+      GameMenuFrame:HookScript("OnShow", syncMenus)
+      GameMenuFrame:HookScript("OnHide", syncMenus)
    end
-   
-   hooksecurefunc("ToggleGameMenu", GenerateClosure(UnlockMouse, self, GameMenuFrame))
+   if SettingsPanel then
+      SettingsPanel:HookScript("OnShow", syncMenus)
+      SettingsPanel:HookScript("OnHide", syncMenus)
+   end
 end
 
 function GamePadLookMixin:AddMovieLookHandlers()

@@ -154,12 +154,18 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
       cp.repeatTimer = 0
 
       function cp:UpdateRowFocus()
+         local useNav = CoreUI:IsGamepadNavEnabled()
          for i, b in ipairs(self.presetBtns) do
-            if self.focusRow == 1 and i == self.presetIdx then
+            if useNav and self.focusRow == 1 and i == self.presetIdx then
                b:SetBackdropBorderColor(0.85, 0.85, 0.85, 1)
             else
                b:SetBackdropBorderColor(0.2, 0.2, 0.2, 1)
             end
+         end
+
+         if not useNav then
+            cpHighlight:Hide()
+            return
          end
 
          local anchorWidget
@@ -227,11 +233,25 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
          end
       end
 
-      cp:EnableGamePadButton(true)
-      cp:EnableGamePadStick(true)
-      if not InCombatLockdown() then
-         cp:SetPropagateKeyboardInput(false)
+      function cp:SyncGamepadNav()
+         local useNav = CoreUI:IsGamepadNavEnabled()
+         self:EnableGamePadButton(useNav)
+         self:EnableGamePadStick(useNav)
+         if not InCombatLockdown() then
+            self:SetPropagateKeyboardInput(not useNav)
+         end
+         if not useNav then
+            self.heldDir = nil
+         end
+         if self:IsShown() then
+            self:UpdateRowFocus()
+         end
       end
+
+      cp:SyncGamepadNav()
+      CoreUI:RegisterNavSyncCallback(function()
+         cp:SyncGamepadNav()
+      end)
       cp:SetScript("OnUpdate", function(selfCp, elapsed)
          if not selfCp.heldDir or not selfCp:IsVisible() then
             selfCp.heldDir = nil
@@ -245,6 +265,7 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
       end)
 
       cp:SetScript("OnGamePadStick", function(selfCp, stick, x, y, len)
+         if not CoreUI:IsGamepadNavEnabled() then return end
          if stick == "Left" and len and len > 0.2 then
             if selfCp.focusRow >= 2 and selfCp.focusRow <= 4 then
                local sl = selfCp.sliders[selfCp.focusRow - 1]
@@ -265,6 +286,7 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
       end)
 
       cp:SetScript("OnGamePadButtonDown", function(selfCp, button)
+         if not CoreUI:IsGamepadNavEnabled() then return end
          if CoreUI:IsPadBind(button, "DPADD", "PADDDOWN") then
             selfCp:StepNav("DPADD")
             selfCp.heldDir = "DPADD"
@@ -296,6 +318,9 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
          end
       end)
 
+      cp:SetScript("OnShow", function(selfCp)
+         selfCp:SyncGamepadNav()
+      end)
       cp:SetScript("OnHide", function(selfCp)
          selfCp.heldDir = nil
       end)
@@ -327,7 +352,7 @@ function CoreUI:ConfirmDialog(message, onConfirm)
       dlg:SetSize(300, 120)
       dlg:SetPoint("CENTER")
       dlg:SetFrameStrata("FULLSCREEN_DIALOG")
-      CoreUI:RegisterModal(dlg, false)
+      CoreUI:RegisterModal(dlg, true)
 
       local msgText = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
       msgText:SetPoint("TOPLEFT", 18, -18)
@@ -359,6 +384,10 @@ function CoreUI:ConfirmDialog(message, onConfirm)
       dlg.col = 2 -- Default focus on Cancel for safety
 
       function dlg:UpdateFocus()
+         if not CoreUI:IsGamepadNavEnabled() then
+            chevron:Hide()
+            return
+         end
          local target = (self.col == 1) and self.yesBtn or self.noBtn
          chevron:SetFrameStrata("FULLSCREEN_DIALOG")
          chevron:SetFrameLevel(target:GetFrameLevel() + 10)
@@ -376,12 +405,28 @@ function CoreUI:ConfirmDialog(message, onConfirm)
          dlg:UpdateFocus()
       end)
 
-      dlg:EnableGamePadButton(true)
-      if not InCombatLockdown() then
-         dlg:SetPropagateKeyboardInput(false)
+      function dlg:SyncGamepadNav()
+         local useNav = CoreUI:IsGamepadNavEnabled()
+         self:EnableGamePadButton(useNav)
+         if not InCombatLockdown() then
+            self:SetPropagateKeyboardInput(not useNav)
+         end
+         if self:IsShown() then
+            self:UpdateFocus()
+         end
       end
 
+      dlg:SyncGamepadNav()
+      CoreUI:RegisterNavSyncCallback(function()
+         dlg:SyncGamepadNav()
+      end)
+
+      dlg:SetScript("OnShow", function(selfDlg)
+         selfDlg:SyncGamepadNav()
+      end)
+
       dlg:SetScript("OnGamePadButtonDown", function(selfDlg, button)
+         if not CoreUI:IsGamepadNavEnabled() then return end
          if CoreUI:IsPadBind(button, "DPADL", "PADDLEFT")
             or CoreUI:IsPadBind(button, "DPADR", "PADDRIGHT")
          then
@@ -419,6 +464,7 @@ function CoreUI:ShowReloadNotice()
       dlg:SetSize(360, 128)
       dlg:SetPoint("CENTER")
       dlg:SetFrameStrata("FULLSCREEN_DIALOG")
+      tinsert(UISpecialFrames, dlg:GetName())
       CoreUI:RegisterModal(dlg, false)
 
       local msgText = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -436,23 +482,39 @@ function CoreUI:ShowReloadNotice()
       end)
       dlg.okBtn = okBtn
 
+      dlg:RegisterEvent("PLAYER_REGEN_ENABLED")
+      dlg:SetScript("OnEvent", function(selfDlg, event)
+         if event == "PLAYER_REGEN_ENABLED" and selfDlg.pendingClearBindings and not selfDlg:IsShown() then
+            selfDlg.pendingClearBindings = nil
+            ClearOverrideBindings(selfDlg)
+         end
+      end)
+
       dlg:SetScript("OnShow", function(selfDlg)
-         if not InCombatLockdown() then
+         selfDlg.pendingClearBindings = nil
+         if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
+            addon.GamePad:UpdateMouseLookForMenus()
+         end
+         if not InCombatLockdown() and CoreUI:IsGamepadNavEnabled() then
             local padActions = addon.Config and addon.Config.PadActions
-            local faced = (padActions and padActions.FACED and padActions.FACED.BIND) or "PAD1"
-            local facer = (padActions and padActions.FACER and padActions.FACER.BIND) or "PAD2"
-            if faced ~= "" and faced ~= "NONE" then
-               SetOverrideBindingClick(selfDlg, true, faced, selfDlg.okBtn:GetName())
-            end
-            if facer ~= "" and facer ~= "NONE" then
-               SetOverrideBindingClick(selfDlg, true, facer, selfDlg.okBtn:GetName())
-            end
+            local faced = padActions and padActions.FACED and padActions.FACED.BIND
+            local facer = padActions and padActions.FACER and padActions.FACER.BIND
+            if not faced or faced:sub(1, 3) ~= "PAD" then faced = "PAD1" end
+            if not facer or facer:sub(1, 3) ~= "PAD" then facer = "PAD2" end
+            SetOverrideBindingClick(selfDlg, true, faced, selfDlg.okBtn:GetName())
+            SetOverrideBindingClick(selfDlg, true, facer, selfDlg.okBtn:GetName())
          end
       end)
 
       dlg:SetScript("OnHide", function(selfDlg)
-         if not InCombatLockdown() then
+         if InCombatLockdown() then
+            selfDlg.pendingClearBindings = true
+         else
+            selfDlg.pendingClearBindings = nil
             ClearOverrideBindings(selfDlg)
+         end
+         if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
+            addon.GamePad:UpdateMouseLookForMenus()
          end
       end)
 

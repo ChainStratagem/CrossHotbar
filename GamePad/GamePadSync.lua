@@ -354,7 +354,7 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
       end
       
       local modalOpen = (WXHBCrosshotbarBindingDialogFrame and WXHBCrosshotbarBindingDialogFrame:IsShown())
-         or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
+         or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown() and CrossHotbarQuickPanel:IsGamepadNavEnabled())
 
       if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
          if force == nil and GamepadSharedUtility then

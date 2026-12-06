@@ -225,6 +225,17 @@ end
 WXHBCrosshotbarBindingDialogMixin = {}
 
 function WXHBCrosshotbarBindingDialogMixin:OnShow()
+   if not self.regenCleanupHooked then
+      self.regenCleanupHooked = true
+      self:RegisterEvent("PLAYER_REGEN_ENABLED")
+      self:SetScript("OnEvent", function(dlg, event)
+         if event == "PLAYER_REGEN_ENABLED" and dlg.pendingClearBindings and not dlg:IsShown() then
+            dlg.pendingClearBindings = nil
+            ClearOverrideBindings(dlg)
+         end
+      end)
+   end
+   self.pendingClearBindings = nil
    if not InCombatLockdown() then
       addon.GamePad:UpdateActionBarFocusedState(false)
       SetOverrideBindingClick(self, true, config.PadActions.FACED.BIND, self.btn1:GetName())
@@ -233,7 +244,10 @@ function WXHBCrosshotbarBindingDialogMixin:OnShow()
 end
 
 function WXHBCrosshotbarBindingDialogMixin:OnHide()
-   if not InCombatLockdown() then
+   if InCombatLockdown() then
+      self.pendingClearBindings = true
+   else
+      self.pendingClearBindings = nil
       addon.GamePad:UpdateActionBarFocusedState()
       ClearOverrideBindings(self)
    end

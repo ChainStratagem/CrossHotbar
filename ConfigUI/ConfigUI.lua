@@ -27,6 +27,11 @@ setmetatable(ConfigUI, { __index = CoreUI })
 
 function ConfigUI:UpdateFooterLegend()
    if not self.Footer then return end
+   if not CoreUI:IsGamepadNavEnabled() then
+      self.Footer:Hide()
+      return
+   end
+   self.Footer:Show()
    self.Footer:SetItems({
       { addon:GetButtonIcon("TRIGL") .. addon:GetButtonIcon("TRIGR"), locale.CONFIG_FOOTER_PAGES },
       { addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD"), locale.CONFIG_FOOTER_NAVIGATE },
@@ -52,14 +57,16 @@ function ConfigUI:Refresh(updated)
       end
    end
 
+   local useNav = CoreUI:IsGamepadNavEnabled()
    if self.NavLeftHint then
-      self.NavLeftHint:SetText(addon:GetButtonIcon("TRIGL"))
+      self.NavLeftHint:SetText(useNav and addon:GetButtonIcon("TRIGL") or "")
    end
    if self.NavRightHint then
-      self.NavRightHint:SetText(addon:GetButtonIcon("TRIGR"))
+      self.NavRightHint:SetText(useNav and addon:GetButtonIcon("TRIGR") or "")
    end
 
    self:UpdateFooterLegend()
+   CoreUI:SyncGamepadNav()
 
    addon:ApplyConfig(updated)
 end
@@ -242,6 +249,9 @@ function ConfigUI:CreateFrame()
    addon:AddInitCallback(GenerateClosure(self.OnConfigInit, self))
 
    self.ConfigFrame:SetScript("OnShow", function()
+      if CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown() then
+         CrossHotbarQuickPanel:Hide()
+      end
       self:SelectPage(self.activePageIndex or 1)
    end)
 

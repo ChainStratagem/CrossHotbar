@@ -36,9 +36,24 @@ local function GetSharedPopup()
    scrollFrame:SetScrollChild(scrollChild)
    popup.scrollChild = scrollChild
 
+   function popup:SyncGamepadNav()
+      local useNav = CoreUI:IsGamepadNavEnabled()
+      self:EnableGamePadButton(useNav)
+      if not InCombatLockdown() then
+         self:SetPropagateKeyboardInput(not useNav)
+      end
+      if not useNav then
+         self.heldDir = nil
+      end
+      if self:IsShown() then
+         self:UpdateHighlight()
+      end
+   end
+
    function popup:UpdateHighlight()
+      local useNav = CoreUI:IsGamepadNavEnabled()
       for idx, rowBtn in ipairs(self.selectableRows) do
-         if idx == self.selectedIndex then
+         if useNav and idx == self.selectedIndex then
             rowBtn:LockHighlight()
             CoreUI:ShowWidgetTooltip(rowBtn)
          else
@@ -91,6 +106,7 @@ local function GetSharedPopup()
 
    popup:SetScript("OnShow", function(p)
       p:RegisterEvent("GLOBAL_MOUSE_DOWN")
+      p:SyncGamepadNav()
    end)
    popup:SetScript("OnHide", function(p)
       p.heldDir = nil
@@ -107,10 +123,10 @@ local function GetSharedPopup()
       end
    end)
 
-   popup:EnableGamePadButton(true)
-   if not InCombatLockdown() then
-      popup:SetPropagateKeyboardInput(false)
-   end
+   popup:SyncGamepadNav()
+   CoreUI:RegisterNavSyncCallback(function()
+      popup:SyncGamepadNav()
+   end)
    popup:SetScript("OnUpdate", function(p, elapsed)
       if not p.heldDir or not p:IsVisible() then
          p.heldDir = nil
@@ -130,6 +146,9 @@ local function GetSharedPopup()
       end
    end)
    popup:SetScript("OnGamePadButtonDown", function(p, button)
+      if not CoreUI:IsGamepadNavEnabled() then
+         return
+      end
       if #p.selectableRows == 0 then
          p:Hide()
          return

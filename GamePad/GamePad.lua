@@ -174,8 +174,16 @@ function GamePadMixin:ConfigGamePad()
    if self.MouseLookEnabled then
       self.MouseLookState = IsMouselooking()
       self.MouseOnUpdateFrame:Show()
-   elseif self.MouseOnUpdateFrame then
-      self.MouseOnUpdateFrame:Hide()
+   else
+      if self.MouseLookState or IsMouselooking() then
+         self:SetMouseLook(false)
+      end
+      if self.MouseOnUpdateFrame then
+         self.MouseOnUpdateFrame:Hide()
+      end
+   end
+   if self.UpdateMouseLookForMenus then
+      self:UpdateMouseLookForMenus()
    end
    
    if self.GamePadLookEnabled then

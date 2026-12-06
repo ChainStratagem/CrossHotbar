@@ -274,6 +274,9 @@ function CrossHotbarMixin:ApplyConfig()
       if CrossHotbarQuickPanel.PresetDropdown then
          CrossHotbarQuickPanel.PresetDropdown:Update()
       end
+      if CrossHotbarQuickPanel.SyncGamepadNav then
+         CrossHotbarQuickPanel:SyncGamepadNav()
+      end
       if CrossHotbarQuickPanel.UpdateFooterLegend then
          CrossHotbarQuickPanel:UpdateFooterLegend()
       end

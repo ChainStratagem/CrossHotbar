@@ -21,6 +21,7 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
 
    local heldDir = nil
    local repeatTimer = 0
+   local enabled = CoreUI:IsGamepadNavEnabled()
    local INITIAL_DELAY = 0.35
    local REPEAT_RATE = 0.08
 
@@ -87,8 +88,22 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
       nav:UpdateHighlight()
    end
 
+   function nav:SetEnabled(enable)
+      enabled = enable and true or false
+      panelFrame:EnableGamePadButton(enabled)
+      if not InCombatLockdown() then
+         panelFrame:SetPropagateKeyboardInput(not enabled)
+      end
+      if not enabled then
+         heldDir = nil
+         highlight:Hide()
+      elseif panelFrame:IsShown() then
+         nav:UpdateHighlight()
+      end
+   end
+
    function nav:UpdateHighlight()
-      if #grid == 0 then
+      if not enabled or #grid == 0 then
          highlight:Hide()
          return
       end
@@ -161,13 +176,13 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
       end
    end
 
-   panelFrame:EnableGamePadButton(true)
+   panelFrame:EnableGamePadButton(enabled)
    if not InCombatLockdown() then
-      panelFrame:SetPropagateKeyboardInput(false)
+      panelFrame:SetPropagateKeyboardInput(not enabled)
    end
 
    panelFrame:SetScript("OnUpdate", function(selfFrame, elapsed)
-      if not heldDir or not selfFrame:IsVisible() or CoreUI:IsModalOpen(panelFrame) then
+      if not enabled or not heldDir or not selfFrame:IsVisible() or CoreUI:IsModalOpen(panelFrame) then
          heldDir = nil
          return
       end
@@ -190,7 +205,7 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
    end)
 
    panelFrame:SetScript("OnGamePadButtonDown", function(selfFrame, button)
-      if CoreUI:IsModalOpen(panelFrame) then
+      if not enabled or CoreUI:IsModalOpen(panelFrame) then
          return
       end
 
@@ -260,11 +275,17 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
       end
    end)
 
+   panelFrame:HookScript("OnShow", function()
+      nav:SetEnabled(CoreUI:IsGamepadNavEnabled())
+   end)
+
    panelFrame:HookScript("OnHide", function()
       heldDir = nil
       highlight:Hide()
       CoreUI:CloseActiveMenus()
    end)
+
+   CoreUI:RegisterNav(nav)
 
    return nav
 end
