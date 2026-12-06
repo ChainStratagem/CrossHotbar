@@ -58,8 +58,8 @@ local CLUSTER_SLOTS = {
    INNER_L = { -1.80, 0.0 },
    INNER_R = {  1.80, 0.0 },
    OUTER_R = {  5.35, 0.0 },
-   EXP_L   = { -7.15, 2.5 },
-   EXP_R   = {  7.15, 2.5 },
+   EXP_L   = { -6.65, 2.5 },
+   EXP_R   = {  6.65, 2.5 },
 }
 
 local ClusterLayout = {
