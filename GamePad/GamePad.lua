@@ -55,10 +55,8 @@ function GamePadMixin:OnLoad()
    self:SetAttribute("modtype", "")
    self:SetAttribute("wxhbdclk", 0)
 
-   self:RegisterEvent("PLAYER_ENTERING_WORLD")
    self:RegisterEvent("PLAYER_REGEN_ENABLED")
    self:RegisterEvent("PLAYER_REGEN_DISABLED")
-   self:RegisterEvent("CURSOR_CHANGED")
    self:RegisterEvent("CURRENT_SPELL_CAST_CHANGED")
 
    self:SetupGamePad()
@@ -67,6 +65,12 @@ function GamePadMixin:OnLoad()
 end
 
 function GamePadMixin:SetupGamePad()
+   -- Sync mode flags from loaded config before installing hooks (ConfigGamePad
+   -- runs later during ApplyConfig at PLAYER_ENTERING_WORLD).
+   self.MouseLookEnabled = config.GamePad.MouseLook
+   self.GamePadLookEnabled = config.GamePad.GamePadLook
+   self.GamePadEnabled = config.GamePad.CVSetup
+
    SecureHandlerSetFrameRef(self, 'GamePad', addon.GamePad)
    SecureHandlerSetFrameRef(self, 'Crosshotbar', addon.Crosshotbar)
 
@@ -99,23 +103,18 @@ function GamePadMixin:SetupGamePad()
 end
 
 function GamePadMixin:OnEvent(event, ...)
-   if event == 'PLAYER_ENTERING_WORLD' then
-      local isInitialLogin, isReloadingUi = ...         
-      if isInitialLogin or isReloadingUi then
-         self:GamePadActionsInit()
-      end
-   elseif event == 'PLAYER_REGEN_ENABLED' then
+   if event == 'PLAYER_REGEN_ENABLED' then
       self:UpdateActionBarFocusedState()
    elseif event == 'PLAYER_REGEN_DISABLED' then
       self:UpdateActionBarFocusedState(true)
       self:EditMode(false)
-   elseif event == 'CURSOR_CHANGED' then
    elseif event == 'CURRENT_SPELL_CAST_CHANGED' then
       self:OnSpellTarget()
    end
 end
 
 function GamePadMixin:ApplyConfig()
+   self:GamePadActionsInit()
    self:ConfigGamePad()
    self:ClearActions()
    self:ConfigActions()
@@ -172,9 +171,11 @@ function GamePadMixin:ConfigGamePad()
    self.GamePadAutoDisableJump = GetCVar('GamePadCursorAutoDisableJump')
    self.GamePadAutoEnable = GetCVar('GamePadCursorAutoEnable')
 
-   if self.MouseLookEnabled then      
+   if self.MouseLookEnabled then
       self.MouseLookState = IsMouselooking()
       self.MouseOnUpdateFrame:Show()
+   elseif self.MouseOnUpdateFrame then
+      self.MouseOnUpdateFrame:Hide()
    end
    
    if self.GamePadLookEnabled then
@@ -304,6 +305,7 @@ end
 
 function GamePadMixin:AddMovieButtonHandlers()
    local cinematichandler = function(frame, button)
+      if not addon.GamePad.GamePadEnabled then return end
       CinematicFrameCloseDialogResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
       CinematicFrameCloseDialogConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
       if frame.closeDialog then
@@ -315,13 +317,14 @@ function GamePadMixin:AddMovieButtonHandlers()
          end
       end
    end
-   
-   if addon.GamePad.GamePadEnabled then
+
+   if self.GamePadEnabled then
       CinematicFrame:HookScript('OnGamePadButtonDown', cinematichandler)
       CinematicFrame:HookScript('OnKeyDown', cinematichandler)
    end
-   
+
    local moviehandler = function(frame, button)
+      if not addon.GamePad.GamePadEnabled then return end
       MovieFrame.CloseDialog.ResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
       MovieFrame.CloseDialog.ConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
       if frame.CloseDialog then
@@ -333,8 +336,8 @@ function GamePadMixin:AddMovieButtonHandlers()
          end
       end
    end
-   
-   if addon.GamePad.GamePadEnabled then
+
+   if self.GamePadEnabled then
       MovieFrame:HookScript('OnGamePadButtonDown', moviehandler)
       MovieFrame:HookScript('OnKeyDown', moviehandler)
    end

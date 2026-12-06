@@ -58,7 +58,6 @@ local GroupNavigatorMixin = {
 
 function GroupNavigatorMixin:OnLoad()
    self:RegisterForClicks("AnyUp", "AnyDown")
-   self:RegisterEvent("ADDON_LOADED")
    self:RegisterEvent("GROUP_JOINED")
    self:RegisterEvent("GROUP_LEFT")
    self:RegisterEvent("GROUP_ROSTER_UPDATE")
@@ -75,9 +74,7 @@ function GroupNavigatorMixin:OnLoad()
 end
 
 function GroupNavigatorMixin:OnEvent(event, ...)
-   if event == "ADDON_LOADED" then
-      self:updateRoster()
-   elseif event == "GROUP_JOINED" then
+   if event == "GROUP_JOINED" then
       self:updateRoster(true)
    elseif event == "GROUP_LEFT" then
       self:updateRoster()
@@ -101,13 +98,18 @@ function GroupNavigatorMixin:OnEvent(event, ...)
    elseif event == "PLAYER_ROLES_ASSIGNED" then
       self:updateRoster()
    elseif event == "PLAYER_ENTERING_WORLD" then
+      local isInitialLogin, isReloadingUi = ...
+      self.SoftTargetFrame.trackedGUID = nil
+      self.SoftTargetFrame:Hide()
+      if (isInitialLogin or isReloadingUi) and ChatFrame1EditBox then
+         ChatFrame1EditBox:SetAltArrowKeyMode(false)
+      end
+      self:updateRoster(true)
+      -- Follow-up pass for third-party/compact unit frames that finish layout
+      -- asynchronously after PLAYER_ENTERING_WORLD (do not hide SoftTargetFrame
+      -- here so early navigation isn't cleared).
       C_Timer.After(1.5, function()
          self:updateRoster(true)
-         if ChatFrame1EditBox then
-            ChatFrame1EditBox:SetAltArrowKeyMode(false)
-         end
-         self.SoftTargetFrame.trackedGUID = nil
-         self.SoftTargetFrame:Hide()
       end)
    elseif event == "PLAYER_REGEN_ENABLED" then
       self:updateRoster()

@@ -456,9 +456,11 @@ addon.GamePadActionsMixin = {
 local GamePadActionsMixin = addon.GamePadActionsMixin
 
 function GamePadActionsMixin:GamePadActionsInit()
-   -- Add binding support for ExtraQuestButton.
-   if _G["ExtraQuestButton"] then      
+   -- Add binding support for ExtraQuestButton (runs from ApplyConfig so it
+   -- automatically retries on PLAYER_REGEN_ENABLED if deferred by combat).
+   if not self.extraQuestButtonBound and _G["ExtraQuestButton"] and not InCombatLockdown() then
       SecureHandlerSetFrameRef(self, 'ExtraQuestButton', _G["ExtraQuestButton"])
+      self.extraQuestButtonBound = true
    end
 end
 

@@ -171,6 +171,16 @@ function CrossHotbarMixin:SetupCrosshotbar()
    end
 
    self:BuildSetMap()
+
+   local savedSet = addon:GetConfigDBValue("ActiveSet")
+   if not InCombatLockdown() then
+      if savedSet and savedSet >= 1 and savedSet <= NUM_SETS then
+         self:SetAttribute("activeset", savedSet)
+      else
+         self:SetAttribute("activeset", 1)
+      end
+   end
+
    self:SetupPageStatus()
 
    if CrossHotbarQuickPanel then
@@ -240,7 +250,10 @@ function CrossHotbarMixin:ApplyConfig()
       hotbar:ApplyConfig()
    end 
 
-   local activeset = self:GetAttribute("activeset") or 1
+   local activeset = self:GetAttribute("activeset")
+   if not activeset then
+      activeset = addon:GetConfigDBValue("ActiveSet") or 1
+   end
    if activeset < 1 or activeset > NUM_SETS then
       activeset = 1
    end
@@ -251,6 +264,7 @@ function CrossHotbarMixin:ApplyConfig()
    ]])
    
    self:UpdateCrosshotbar()
+   self:ScaleCrosshotbar()
 
    if self:IsGridPinned() then
       self:ShowGrid(true, true)
@@ -312,25 +326,19 @@ end
 function CrossHotbarMixin:OnEvent(event, ...)
    if ( event == "PLAYER_ENTERING_WORLD" ) then
       local isInitialLogin, isReloadingUi = ...
-      self:UpdateCrosshotbar()
-      
-      local activeset = self:GetAttribute("activeset")
-      
-      if isInitialLogin or isReloadingUi then    
-         local configset = addon:GetConfigDBValue("ActiveSet")
-         if configset and configset >= 1 and configset <= NUM_SETS then
-            activeset = configset
+      if not InCombatLockdown() then
+         if isInitialLogin or isReloadingUi then
+            self:ScaleCrosshotbar()
+         else
+            self:UpdateCrosshotbar()
+            self:Execute([[
+               local activeset = self:GetAttribute("activeset") or 1
+               self:RunAttribute("ApplyPageState", activeset)
+            ]])
          end
-         self:ScaleCrosshotbar()
-      end     
-      
-      self:SetAttribute("activeset", activeset)
-      self:Execute([[
-         local activeset = self:GetAttribute("activeset") or 1
-         self:RunAttribute("ApplyPageState", activeset)
-      ]])
-      if self:GetSetDisplayMode() ~= "HIDE" then
-         self.PageStatusFrame:Show()
+         if self:GetSetDisplayMode() ~= "HIDE" then
+            self.PageStatusFrame:Show()
+         end
       end
    elseif ( event == "PLAYER_REGEN_DISABLED" ) then
       if WXHBCrossHotbarMover then

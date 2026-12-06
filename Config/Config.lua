@@ -474,20 +474,20 @@ function addon:ApplyConfig(updated)
    if updated then
       addon.ConfigUpdated = true
    end
-   for key, button in pairs(addon.GamePadButtonHotKeys) do
-      local text = button[1] .. addon.Config.Hotbar.HKEYType
-      button[2] = GetBindingText(text)
-      if button[2] == text then
-         button[2] = GetBindingText(button[1])
-      end
-      button[3] = GetBindingText(text, 'KEY_ABBR_')
-      if button[3] == text then
-         button[3] = GetBindingText(button[1], 'KEY_ABBR_')
-      end
-      addon.GamePadButtonHotKeys[key][2] = button[2]
-      addon.GamePadButtonHotKeys[key][3] = button[3]
-   end
    if addon.ConfigUpdated then
+      for key, button in pairs(addon.GamePadButtonHotKeys) do
+         local text = button[1] .. addon.Config.Hotbar.HKEYType
+         button[2] = GetBindingText(text)
+         if button[2] == text then
+            button[2] = GetBindingText(button[1])
+         end
+         button[3] = GetBindingText(text, 'KEY_ABBR_')
+         if button[3] == text then
+            button[3] = GetBindingText(button[1], 'KEY_ABBR_')
+         end
+         addon.GamePadButtonHotKeys[key][2] = button[2]
+         addon.GamePadButtonHotKeys[key][3] = button[3]
+      end
       if not InCombatLockdown() then
          for _, callback in ipairs(addon.ApplyCallbacks) do
             callback()

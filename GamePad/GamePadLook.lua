@@ -174,6 +174,8 @@ function GamePadLookMixin:OnSpellTarget()
    elseif self.SpellTargetingStarted then
       if self.GamePadLookEnabled and not self.GamePadMouseMode then                    
          local function togglecvar()
+            -- Abort if a new ground-targeted spell started before release.
+            if SpellIsTargeting() then return end
             -- We need to wait for the click to finish.
             -- 11.0.2 was interacting with the world
             -- while left mouse was down and errored
@@ -285,15 +287,10 @@ function GamePadLookMixin:AddMovieLookHandlers()
    local mousehandlerstart = createmousehandler(true)
    local mousehandlerstop = createmousehandler(false)
 
-   if addon.GamePad.MouseLookEnabled or
-      addon.GamePad.GamePadLookEnabled then
-      CinematicFrameCloseDialog:HookScript("OnShow", mousehandlerstart)
-      CinematicFrameCloseDialog:HookScript("OnHide", mousehandlerstop)
-   end
-
-   if addon.GamePad.MouseLookEnabled or
-      addon.GamePad.GamePadLookEnabled then
-      MovieFrame.CloseDialog:HookScript("OnShow", mousehandlerstart)
-      MovieFrame.CloseDialog:HookScript("OnHide", mousehandlerstop)
-   end
+   -- Hook unconditionally; createmousehandler checks MouseLookEnabled and
+   -- GamePadLookEnabled live so toggling either option works without reload.
+   CinematicFrameCloseDialog:HookScript("OnShow", mousehandlerstart)
+   CinematicFrameCloseDialog:HookScript("OnHide", mousehandlerstop)
+   MovieFrame.CloseDialog:HookScript("OnShow", mousehandlerstart)
+   MovieFrame.CloseDialog:HookScript("OnHide", mousehandlerstop)
 end

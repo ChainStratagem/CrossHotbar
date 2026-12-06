@@ -620,6 +620,7 @@ function HotbarMixin:AddExpandHandler()
 end
 
 function HotbarMixin:UpdateHotbar()
+   if InCombatLockdown() then return end
    local slotKeys = self[self.Type]
    if not slotKeys then return end
 
@@ -773,7 +774,6 @@ end
 function HotbarMixin:OnEvent(event, ...)
    if event == "PLAYER_ENTERING_WORLD" then
       local isInitialLogin, isReloadingUi = ...
-      self:UpdateHotbar()
       if isInitialLogin or isReloadingUi then
 
          --[[
@@ -821,6 +821,8 @@ function HotbarMixin:OnEvent(event, ...)
          
          ThemeManager:addButtons(self.Buttons, self.Type, handleMasqueUpdates)
          handleMasqueUpdates()
+         -- Re-measure after Masque skins buttons in case button size changed.
+         self:UpdateHotbar()
       end
    elseif (event == "UPDATE_BINDINGS" or
            event == "GAME_PAD_ACTIVE_CHANGED") then
