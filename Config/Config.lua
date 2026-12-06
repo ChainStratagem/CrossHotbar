@@ -1,6 +1,10 @@
 local ADDON, addon = ...
 local locale = addon.Locale
 
+-------------------------------------------------------------------------------
+-- Constants & Static Schema
+-------------------------------------------------------------------------------
+
 addon.ConfigUpdated = true
 addon.ApplyCallbacks = {}
 addon.InitializeCallbacks = {}
@@ -65,314 +69,16 @@ addon.GamePadModifierList = {
    "PPADR"
 }
 
-addon.Defaults_DB = {
-   Presets = {
-      [1] = {
-         Mutable = false,
-         Name = "Gamepad_Preset",
-         Description = locale.PRESET_DESC_GAMEPAD,
-         Hotbar = {
-            WXHBType = "HIDE",
-            DCLKType = "ENABLE",
-            DDAAType = "DADA",
-            HKEYType = "_SHP",
-            CondLayoutType = "EXPANDED",
-            LPagePrefix = "",
-            RPagePrefix = "[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;",
-            LRPagePrefix = "",
-            RLPagePrefix = "",
-            LPageIndex = 2,
-            RPageIndex = 1,
-            LRPageIndex = 6,
-            RLPageIndex = 5
-         },
-         GamePad = {
-            CVSetup = true,
-            MouseLook = false,
-            GamePadLook = true,
-            GPEnable = 1,
-            GPAutoCursor = 0,
-            GPAutoSticks = 0,
-            GPAutoJump = 0,
-            GPTargetCursor = 1,
-            GPCenterCursor = 0,
-            GPCenterEmu = 1,
-            GPDeviceID = 1,
-            GPYawSpeed = 3,
-            GPPitchSpeed = 3,
-            GPShift = "NONE",
-            GPCtrl = "NONE",
-            GPAlt = "NONE",
-            GPLeftClick = "PADLTRIGGER",
-            GPRightClick = "PADRTRIGGER",
-            GPOverlapMouse = 2000
-         },
-         Interface = {
-            ActionBarHide = "HIDEALL",
-            VehicleBarHide = "HIDEALL",
-            UnitRaidOrientation = "VERTICAL",
-            UnitPartyOrientation = "VERTICAL",
-            UnitTargetActiveEnable = true,
-            UnitTargetActiveColor = {1.0, 1.0, 1.0},
-            UnitTargetInActiveEnable = true,
-            UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-            UnitTargetPadding = 3
-         },
-         PadActions = {
-            FACER = {BIND="PAD2",         ACTION="CLEARTARGETING",   TRIGACTION="HOTBARBTN1",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVRIGHT",        PPADLTRIGACTION="HOTBARBTN5",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACEU = {BIND="PAD4",         ACTION="JUMP",             TRIGACTION="HOTBARBTN2",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGEONE",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVUP",           PPADLTRIGACTION="HOTBARBTN6",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACED = {BIND="PAD1",         ACTION="INTERACTTARGET",   TRIGACTION="HOTBARBTN3",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGETHREE",    SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVDOWN",         PPADLTRIGACTION="HOTBARBTN7",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACEL = {BIND="PAD3" ,        ACTION="TOGGLEWORLDMAP",   TRIGACTION="HOTBARBTN4",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGEFOUR",     SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVLEFT",         PPADLTRIGACTION="HOTBARBTN8",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADR = {BIND="PADDRIGHT",    ACTION="UNITNAVRIGHT",     TRIGACTION="HOTBARBTN5",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN9",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADU = {BIND="PADDUP",       ACTION="UNITNAVUP",        TRIGACTION="HOTBARBTN6",          SPADLACTION="ZOOMIN",        SPADLTRIGACTION="NONE",     SPADRACTION="NEXTPAGE",     SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN10",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADD = {BIND="PADDDOWN",     ACTION="UNITNAVDOWN",      TRIGACTION="HOTBARBTN7",          SPADLACTION="ZOOMOUT",       SPADLTRIGACTION="NONE",     SPADRACTION="PREVPAGE",     SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN11",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADL = {BIND="PADDLEFT",     ACTION="UNITNAVLEFT",      TRIGACTION="HOTBARBTN8",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN12",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            STCKL = {BIND="PADLSTICK",    ACTION="MACRO CH_MACRO_1", TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            STCKR = {BIND="PADRSTICK",    ACTION="TOGGLESHEATH",     TRIGACTION="EXTRAACTIONBUTTON1",  SPADLACTION="GAMEPADMOUSE",  SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SPADL = {BIND="PADLSHOULDER", ACTION="LEFTSHOULDER",     TRIGACTION="TARGETPREVIOUSENEMY", SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="TARGETLASTHOSTILE",   PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SPADR = {BIND="PADRSHOULDER", ACTION="RIGHTSHOULDER",    TRIGACTION="TARGETNEARESTENEMY",  SPADLACTION="TOGGLESHEATH",  SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="ASSISTTARGET",        PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TRIGL = {BIND="PADLTRIGGER",  ACTION="LEFTHOTBAR",       TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TRIGR = {BIND="PADRTRIGGER",  ACTION="RIGHTHOTBAR",      TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            PPADL = {BIND="PADPADDLE2",   ACTION="LEFTPADDLE",       TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            PPADR = {BIND="PADPADDLE1",   ACTION="RIGHTPADDLE",      TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TPADL = {BIND="PADBACK",      ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TPADR = {BIND="PAD6",         ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SOCIA = {BIND="PADSOCIAL",    ACTION="TOGGLEGAMEMENU",   TRIGACTION="EDITMODE",            SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            OPTIO = {BIND="PADFORWARD",   ACTION="GAMEPADMOUSE",     TRIGACTION="CAMERALOOKTOGGLE",    SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SYSTM = {BIND="PADSYSTEM",    ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}
-         }
-      },
-      [2] = {
-         Mutable = false,
-         Name = "Keyboard_Preset",
-         Description = locale.PRESET_DESC_KEYBOARD,
-         Hotbar = {
-            WXHBType = "HIDE",
-            DCLKType = "ENABLE",
-            DDAAType = "DADA",
-            HKEYType = "_LTR",
-            CondLayoutType = "EXPANDED",
-            LPagePrefix = "",
-            RPagePrefix = "[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;",
-            LRPagePrefix = "",
-            RLPagePrefix = "",
-            LPageIndex = 2,
-            RPageIndex = 1,
-            LRPageIndex = 6,
-            RLPageIndex = 5
-         },
-         GamePad = {
-            CVSetup = true,
-            MouseLook = true,
-            GamePadLook = false,
-            GPEnable = 1,
-            GPAutoCursor = 0,
-            GPAutoSticks = 0,
-            GPAutoJump = 0,
-            GPTargetCursor = 1,
-            GPCenterCursor = 0,
-            GPCenterEmu = 1,
-            GPDeviceID = 1,
-            GPYawSpeed = 3,
-            GPPitchSpeed = 3,
-            GPShift = "NONE",
-            GPCtrl = "NONE",
-            GPAlt = "NONE",
-            GPLeftClick = "PADLTRIGGER",
-            GPRightClick = "PADRTRIGGER",
-            GPOverlapMouse = 2000
-         },
-         Interface = {
-            ActionBarHide = "HIDEALL",
-            VehicleBarHide = "HIDEALL",
-            UnitRaidOrientation = "VERTICAL",
-            UnitPartyOrientation = "VERTICAL",
-            UnitTargetActiveEnable = true,
-            UnitTargetActiveColor = {1.0, 1.0, 1.0},
-            UnitTargetInActiveEnable = true,
-            UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-            UnitTargetPadding = 3
-         },
-         PadActions = {
-            FACER = {BIND="1", ACTION="CLEARTARGETING",   TRIGACTION="HOTBARBTN1",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVRIGHT",        PPADLTRIGACTION="HOTBARBTN5",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACEU = {BIND="2", ACTION="JUMP",             TRIGACTION="HOTBARBTN2",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGEONE",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVUP",           PPADLTRIGACTION="HOTBARBTN6",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            FACED = {BIND="3", ACTION="INTERACTTARGET",   TRIGACTION="HOTBARBTN3",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGETHREE",    SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVDOWN",         PPADLTRIGACTION="HOTBARBTN7",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            FACEL = {BIND="4" ,ACTION="TOGGLEWORLDMAP",   TRIGACTION="HOTBARBTN4",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGEFOUR",     SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVLEFT",         PPADLTRIGACTION="HOTBARBTN8",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            DPADR = {BIND="5", ACTION="UNITNAVRIGHT",     TRIGACTION="HOTBARBTN5",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN9",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            DPADU = {BIND="6", ACTION="UNITNAVUP",        TRIGACTION="HOTBARBTN6",          SPADLACTION="ZOOMIN",        SPADLTRIGACTION="NONE",     SPADRACTION="NEXTPAGE",     SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN10",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            DPADD = {BIND="7", ACTION="UNITNAVDOWN",      TRIGACTION="HOTBARBTN7",          SPADLACTION="ZOOMOUT",       SPADLTRIGACTION="NONE",     SPADRACTION="PREVPAGE",     SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN11",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            DPADL = {BIND="8", ACTION="UNITNAVLEFT",      TRIGACTION="HOTBARBTN8",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN12",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            STCKL = {BIND="9", ACTION="MACRO CH_MACRO_1", TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            STCKR = {BIND="0", ACTION="TOGGLESHEATH",     TRIGACTION="EXTRAACTIONBUTTON1",  SPADLACTION="GAMEPADMOUSE",  SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            SPADL = {BIND="-", ACTION="LEFTSHOULDER",     TRIGACTION="TARGETPREVIOUSENEMY", SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="TARGETLASTHOSTILE",   PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            SPADR = {BIND="=", ACTION="RIGHTSHOULDER",    TRIGACTION="TARGETNEARESTENEMY",  SPADLACTION="TOGGLESHEATH",  SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="ASSISTTARGET",        PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            TRIGL = {BIND="[", ACTION="LEFTHOTBAR",       TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            TRIGR = {BIND="]", ACTION="RIGHTHOTBAR",      TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            PPADL = {BIND="\\",ACTION="LEFTPADDLE",       TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}, 
-            PPADR = {BIND="'", ACTION="RIGHTPADDLE",      TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},             
-            TPADL = {BIND=",", ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TPADR = {BIND=".", ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SOCIA = {BIND=";", ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            OPTIO = {BIND="/", ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SYSTM = {BIND="`", ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}
-         }
-      },
-      [3] = {
-         Mutable = true,
-         Name = "Steam_Controller",
-         Description = locale.PRESET_DESC_STEAM,
-         Hotbar = {
-            WXHBType = "SHOW",
-            DCLKType = "ENABLE",
-            DDAAType = "DDAA",
-            HKEYType = "_LTR",
-            CondLayoutType = "EXPANDED",
-            LPagePrefix = "[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;",
-            RPagePrefix = "",
-            LRPagePrefix = "",
-            RLPagePrefix = "",
-            LPageIndex = 2,
-            RPageIndex = 1,
-            LRPageIndex = 6,
-            RLPageIndex = 5
-         },
-         GamePad = {
-            CVSetup = true,
-            MouseLook = true,
-            GamePadLook = false,
-            GPEnable = 1,
-            GPAutoCursor = 0,
-            GPAutoSticks = 0,
-            GPAutoJump = 0,
-            GPTargetCursor = 1,
-            GPCenterCursor = 0,
-            GPCenterEmu = 1,
-            GPDeviceID = 1,
-            GPYawSpeed = 3,
-            GPPitchSpeed = 3,
-            GPShift = "NONE",
-            GPCtrl = "NONE",
-            GPAlt = "NONE",
-            GPLeftClick = "PADLTRIGGER",
-            GPRightClick = "PADRTRIGGER",
-            GPOverlapMouse = 2000
-         },
-         Interface = {
-            ActionBarHide = "HIDEALL",
-            VehicleBarHide = "HIDEALL",
-            UnitRaidOrientation = "VERTICAL",
-            UnitPartyOrientation = "VERTICAL",
-            UnitTargetActiveEnable = true,
-            UnitTargetActiveColor = {1.0, 1.0, 1.0},
-            UnitTargetInActiveEnable = true,
-            UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-            UnitTargetPadding = 3
-         },
-         PadActions = {
-            FACER = {BIND="1",  ACTION="UNITNAVRIGHT",     TRIGACTION="HOTBARBTN1",          SPADLACTION="TARGETPARTYMEMBER2",     SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",     SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="HOTBARBTN5",          PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACEU = {BIND="2",  ACTION="UNITNAVUP",        TRIGACTION="HOTBARBTN2",          SPADLACTION="TARGETPARTYMEMBER1",     SPADLTRIGACTION="NONE",     SPADRACTION="PAGEONE",     SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="HOTBARBTN6",          PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACED = {BIND="3",  ACTION="UNITNAVDOWN",      TRIGACTION="HOTBARBTN3",          SPADLACTION="TARGETPARTYMEMBER3",     SPADLTRIGACTION="NONE",     SPADRACTION="PAGETHREE",   SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="HOTBARBTN7",          PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACEL = {BIND="4" , ACTION="UNITNAVLEFT",      TRIGACTION="HOTBARBTN4",          SPADLACTION="TARGETPARTYMEMBER4",     SPADLTRIGACTION="NONE",     SPADRACTION="PAGEFOUR",    SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="HOTBARBTN8",          PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADR = {BIND="5",  ACTION="CLEARTARGETING",   TRIGACTION="HOTBARBTN9",          SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NEXTPAGE",    SPADRTRIGACTION="NONE",         PPADLACTION="UNITNAVRIGHT",       PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADU = {BIND="6",  ACTION="JUMP",             TRIGACTION="HOTBARBTN10",         SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="ZOOMIN",      SPADRTRIGACTION="NONE",         PPADLACTION="UNITNAVUP",          PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADD = {BIND="7",  ACTION="INTERACTTARGET",   TRIGACTION="HOTBARBTN11",         SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="ZOOMOUT",     SPADRTRIGACTION="NONE",         PPADLACTION="UNITNAVDOWN",        PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADL = {BIND="8",  ACTION="TOGGLEWORLDMAP",   TRIGACTION="HOTBARBTN12",         SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="PREVPAGE",    SPADRTRIGACTION="NONE",         PPADLACTION="UNITNAVLEFT",        PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            STCKL = {BIND="9",  ACTION="MACRO CH_MACRO_1", TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            STCKR = {BIND="0",  ACTION="TOGGLESHEATH",     TRIGACTION="EXTRAACTIONBUTTON1",  SPADLACTION="TARGETSELF",             SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SPADL = {BIND="-",  ACTION="LEFTSHOULDER",     TRIGACTION="TARGETPREVIOUSENEMY", SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="TARGETLASTHOSTILE",  PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SPADR = {BIND="=",  ACTION="RIGHTSHOULDER",    TRIGACTION="TARGETNEARESTENEMY",  SPADLACTION="TOGGLESHEATH",           SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="ASSISTTARGET",       PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TRIGL = {BIND="[",  ACTION="LEFTHOTBAR",       TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TRIGR = {BIND="]",  ACTION="RIGHTHOTBAR",      TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            PPADL = {BIND="\\", ACTION="LEFTPADDLE",       TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            PPADR = {BIND="'",  ACTION="CAMERALOOKHOLD",   TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TPADL = {BIND=",",  ACTION="CAMERALOOKON",     TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TPADR = {BIND=".",  ACTION="CAMERALOOKOFF",    TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SOCIA = {BIND=";",  ACTION="GAMEMENU",         TRIGACTION="EDITMODE",            SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            OPTIO = {BIND="/",  ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SYSTM = {BIND="`",  ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",                   SPADLTRIGACTION="NONE",     SPADRACTION="NONE",        SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="NONE",                PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}
-         }
-      },
-      [4] = {
-         Mutable = true,
-         Name = "Dualshock 5 Edge",
-         Description = locale.PRESET_DESC_DS5_EDGE,
-         Hotbar = {
-            WXHBType = "SHOW",
-            DCLKType = "ENABLE",
-            DDAAType = "DDAA",
-            HKEYType = "_SHP",
-            CondLayoutType = "EXPANDED",
-            LPagePrefix = "[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;",
-            RPagePrefix = "",
-            LRPagePrefix = "",
-            RLPagePrefix = "",
-            LPageIndex = 2,
-            RPageIndex = 1,
-            LRPageIndex = 6,
-            RLPageIndex = 5
-         },
-         GamePad = {
-            CVSetup = true,
-            MouseLook = false,
-            GamePadLook = true,
-            GPEnable = 1,
-            GPAutoCursor = 0,
-            GPAutoSticks = 0,
-            GPAutoJump = 0,
-            GPTargetCursor = 0,
-            GPCenterCursor = 0,
-            GPCenterEmu = 1,
-            GPDeviceID = 1,
-            GPYawSpeed = 3,
-            GPPitchSpeed = 3,
-            GPShift = "NONE",
-            GPCtrl = "NONE",
-            GPAlt = "NONE",
-            GPLeftClick = "PADLTRIGGER",
-            GPRightClick = "PADRTRIGGER",
-            GPOverlapMouse = 2000
-         },
-         Interface = {
-            ActionBarHide = "HIDEALL",
-            VehicleBarHide = "HIDEALL",
-            UnitRaidOrientation = "VERTICAL",
-            UnitPartyOrientation = "VERTICAL",
-            UnitTargetActiveEnable = true,
-            UnitTargetActiveColor = {1.0, 1.0, 1.0},
-            UnitTargetInActiveEnable = true,
-            UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-            UnitTargetPadding = 3
-         },
-         PadActions = {
-            FACER = {BIND="PAD2",         ACTION="CLEARTARGETING",   TRIGACTION="HOTBARBTN1",          SPADLACTION="TARGETPARTYMEMBER2",      SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVRIGHT",        PPADLTRIGACTION="HOTBARBTN5",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACEU = {BIND="PAD4",         ACTION="JUMP",             TRIGACTION="HOTBARBTN2",          SPADLACTION="TARGETPARTYMEMBER1",      SPADLTRIGACTION="NONE",     SPADRACTION="PAGEONE",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVUP",           PPADLTRIGACTION="HOTBARBTN6",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACED = {BIND="PAD1",         ACTION="INTERACTTARGET",   TRIGACTION="HOTBARBTN3",          SPADLACTION="TARGETPARTYMEMBER3",      SPADLTRIGACTION="NONE",     SPADRACTION="PAGETHREE",    SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVDOWN",         PPADLTRIGACTION="HOTBARBTN7",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            FACEL = {BIND="PAD3" ,        ACTION="TOGGLEWORLDMAP",   TRIGACTION="HOTBARBTN4",          SPADLACTION="TARGETPARTYMEMBER4",      SPADLTRIGACTION="NONE",     SPADRACTION="PAGEFOUR",     SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVLEFT",         PPADLTRIGACTION="HOTBARBTN8",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADR = {BIND="PADDRIGHT",    ACTION="UNITNAVRIGHT",     TRIGACTION="HOTBARBTN5",          SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NEXTPAGE",     SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN9",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADU = {BIND="PADDUP",       ACTION="UNITNAVUP",        TRIGACTION="HOTBARBTN6",          SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="ZOOMIN",       SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN10",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADD = {BIND="PADDDOWN",     ACTION="UNITNAVDOWN",      TRIGACTION="HOTBARBTN7",          SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="ZOOMOUT",      SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN11",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            DPADL = {BIND="PADDLEFT",     ACTION="UNITNAVLEFT",      TRIGACTION="HOTBARBTN8",          SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="PREVPAGE",     SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="HOTBARBTN12",     PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            STCKL = {BIND="PADLSTICK",    ACTION="MACRO CH_MACRO_1", TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            STCKR = {BIND="PADRSTICK",    ACTION="TOGGLESHEATH",     TRIGACTION="EXTRAACTIONBUTTON1",  SPADLACTION="TARGETSELF",              SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SPADL = {BIND="PADLSHOULDER", ACTION="LEFTSHOULDER",     TRIGACTION="TARGETPREVIOUSENEMY", SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="TARGETLASTHOSTILE",   PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SPADR = {BIND="PADRSHOULDER", ACTION="RIGHTSHOULDER",    TRIGACTION="TARGETNEARESTENEMY",  SPADLACTION="TOGGLESHEATH",            SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="ASSISTTARGET",        PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TRIGL = {BIND="PADLTRIGGER",  ACTION="LEFTHOTBAR",       TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TRIGR = {BIND="PADRTRIGGER",  ACTION="RIGHTHOTBAR",      TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            PPADL = {BIND="PADPADDLE2",   ACTION="LEFTPADDLE",       TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            PPADR = {BIND="PADPADDLE1",   ACTION="CAMERALOOKHOLD",   TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TPADL = {BIND="PADBACK",      ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            TPADR = {BIND="PAD6",         ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SOCIA = {BIND="PADSOCIAL",    ACTION="TOGGLEGAMEMENU",   TRIGACTION="EDITMODE",            SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            OPTIO = {BIND="PADFORWARD",   ACTION="GAMEPADMOUSE",     TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
-            SYSTM = {BIND="PADSYSTEM",    ACTION="NONE",             TRIGACTION="NONE",                SPADLACTION="NONE",                    SPADLTRIGACTION="NONE",     SPADRACTION="NONE",         SPADRTRIGACTION="NONE",     PPADLACTION="NONE",                PPADLTRIGACTION="NONE",            PPADRACTION="NONE",      PPADRTRIGACTION="NONE"}
-         }
-      }
-   }
-}
-
+-- IMPORTANT: Every module caches `local config = addon.Config` at load time.
+-- Never reassign `addon.Config = ...` after load; always update it in place
+-- via `addon:StorePreset(addon.Config, source)`.
 addon.Config = CopyTable(addon.Defaults_DB.Presets[1])
 addon.Config.Mutable = true
 addon.Config.Name = ""
+
+-------------------------------------------------------------------------------
+-- Registries & Lookup Helpers
+-------------------------------------------------------------------------------
 
 function addon:ActionListAdd(listname, category, actionlist, defaultvalue)
    if addon[listname] == nil then
@@ -380,88 +86,32 @@ function addon:ActionListAdd(listname, category, actionlist, defaultvalue)
    end
 
    local idx = 0
-   for i,data in ipairs(addon[listname]) do
+   for i, data in ipairs(addon[listname]) do
       if data.cat == category then
-          idx = i
+         idx = i
       end
    end
    if idx == 0 then
       table.insert(addon[listname], { cat = category, values = {} })
       idx = #addon[listname]
    end
-   
-   for _,action in ipairs(actionlist) do
+
+   for _, action in ipairs(actionlist) do
       table.insert(addon[listname][idx].values, action[1])
    end
-   
-   table.sort(addon[listname], function (a, b)
-      return(a.cat < b.cat)
+
+   table.sort(addon[listname], function(a, b)
+      return (a.cat < b.cat)
    end)
 end
 
 function addon:ActionListToTable(actionlist)
    local actiontable = {}
-   for _,action in ipairs(actionlist) do
-      local key,value = unpack(action)
+   for _, action in ipairs(actionlist) do
+      local key, value = unpack(action)
       actiontable[key] = value
    end
    return actiontable
-end
-
-function addon:GetConfigDBValue(name) 
-   if CrossHotbar_DB and name then
-      return CrossHotbar_DB[name] 
-   end
-   return nil
-end
-
-function addon:SetConfigDBValue(name, value)
-   if CrossHotbar_DB and name and value ~= nil then
-      CrossHotbar_DB[name] = value 
-   end
-end
-
-function addon:StorePreset(to, from)
-   if to.Mutable then
-      if from.Mutable then
-         to.Name = from.Name
-      else
-         to.Name = ""
-      end
-      to.Description = from.Description
-      if to.Hotbar == nil then to.Hotbar = {} end
-      if from.Hotbar then
-         for key, value in pairs(from.Hotbar) do
-            to.Hotbar[key] = value 
-         end
-      end
-      
-      if to.GamePad == nil then to.GamePad = {} end
-      if from.GamePad then
-         for key, value in pairs(from.GamePad) do
-            to.GamePad[key] = value 
-         end
-      end
-
-      if to.Interface == nil then to.Interface = {} end
-      if from.Interface then
-         for key, value in pairs(from.Interface) do
-            to.Interface[key] = value 
-         end
-      end
-      
-      if to.PadActions == nil then to.PadActions = {} end
-      if from.PadActions then
-         for button, attributes in pairs(from.PadActions) do
-            for key, value in pairs(attributes) do
-               if to.PadActions[button] == nil then
-                  to.PadActions[button] = {}
-               end
-               to.PadActions[button][key] = value 
-            end
-         end
-      end
-   end
 end
 
 function addon:AddApplyCallback(applyfunc)
@@ -502,11 +152,329 @@ function addon:GetButtonHotKey(button)
    return addon.GamePadButtonHotKeys[button][3]
 end
 
+local function ParseConditionalPages(prefix, outTable)
+   if type(prefix) ~= "string" or prefix == "" then return end
+   for clause in string.gmatch(prefix, "[^;]+") do
+      local pageStr = string.match(clause, "%]%s*(%d+)%s*$")
+         or string.match(clause, "^%s*(%d+)%s*$")
+      if pageStr then
+         local num = tonumber(pageStr)
+         if num then
+            outTable[num] = true
+         end
+      end
+   end
+end
+
+function addon:GetActionPageRoles(hotbarCfg)
+   local cfg = hotbarCfg or addon.Config.Hotbar
+   local condPages = {}
+   ParseConditionalPages(cfg.LPagePrefix, condPages)
+   ParseConditionalPages(cfg.RPagePrefix, condPages)
+   ParseConditionalPages(cfg.LRPagePrefix, condPages)
+   ParseConditionalPages(cfg.RLPagePrefix, condPages)
+
+   local roles = {}
+   for _, p in ipairs(addon.ValidActionPages) do
+      local isL    = (cfg.LPageIndex == p)
+      local isR    = (cfg.RPageIndex == p)
+      local isLR   = (cfg.LRPageIndex == p)
+      local isRL   = (cfg.RLPageIndex == p)
+      local isCond = (condPages[p] == true)
+
+      local tags = {}
+      if isL  then table.insert(tags, locale.HOTBAR_USAGE_LEFT)  end
+      if isR  then table.insert(tags, locale.HOTBAR_USAGE_RIGHT) end
+      if isLR then table.insert(tags, locale.HOTBAR_USAGE_LR)    end
+      if isRL then table.insert(tags, locale.HOTBAR_USAGE_RL)    end
+      if isCond then table.insert(tags, locale.HOTBAR_USAGE_COND) end
+
+      local kind = "OPEN"
+      if isL or isR then
+         kind = "MAIN"
+      elseif isLR or isRL then
+         kind = "BACK"
+      elseif isCond then
+         kind = "COND"
+      end
+
+      roles[p] = {
+         kind   = kind,
+         isL    = isL,
+         isR    = isR,
+         isLR   = isLR,
+         isRL   = isRL,
+         isCond = isCond,
+         tags   = tags,
+      }
+   end
+   return roles
+end
+
+function addon:GetActionPageUsageLabel(page, hotbarCfg)
+   local roles = self:GetActionPageRoles(hotbarCfg)
+   local info = roles[page]
+   local base = string.format(locale.HOTBAR_PAGE_OPTION_FORMAT, page)
+   if info and #info.tags > 0 then
+      return string.format("%s (%s)", base, table.concat(info.tags, "/"))
+   end
+   return base
+end
+
+-------------------------------------------------------------------------------
+-- SavedVariables & Preset Helpers
+-------------------------------------------------------------------------------
+
+-- Top-level scalar/table sections copied and backfilled for every preset
+-- (PadActions is handled separately because it is a 2-level button map).
+-- Exposed on `addon` so PresetUI's dirty check stays in sync automatically.
+local PRESET_SECTIONS = { "Hotbar", "GamePad", "Interface" }
+addon.PresetSections = PRESET_SECTIONS
+
+function addon:GetConfigDBValue(name)
+   if CrossHotbar_DB and name then
+      return CrossHotbar_DB[name]
+   end
+   return nil
+end
+
+function addon:SetConfigDBValue(name, value)
+   if CrossHotbar_DB and name and value ~= nil then
+      CrossHotbar_DB[name] = value
+   end
+end
+
+-- Copies preset data into `to` in place (preserving table references).
+-- Traps to avoid:
+-- - Guard `to == from` before wiping, otherwise a self-copy erases `from`.
+-- - Wipe sections in place rather than leaving leftover keys; stale keys from
+--   older SavedVariables would keep PresetUI's `tCompare` dirty check stuck on.
+-- - Deep-copy nested tables (e.g. RGB color arrays) so presets never alias.
+-- - Loading an immutable preset clears `to.Name` to "" so the user must enter
+--   a custom name rather than attempting to overwrite the built-in default.
+--   Callers overwriting a mutable preset MUST set `from.Name` first.
+function addon:StorePreset(to, from)
+   if not to or not to.Mutable or not from or to == from then return end
+
+   if from.Mutable then
+      to.Name = from.Name or ""
+   else
+      to.Name = ""
+   end
+   to.Description = from.Description or ""
+
+   for _, sec in ipairs(PRESET_SECTIONS) do
+      if to[sec] == nil then
+         to[sec] = {}
+      else
+         wipe(to[sec])
+      end
+      if from[sec] then
+         for key, value in pairs(from[sec]) do
+            if type(value) == "table" then
+               to[sec][key] = CopyTable(value)
+            else
+               to[sec][key] = value
+            end
+         end
+      end
+   end
+
+   if to.PadActions == nil then
+      to.PadActions = {}
+   else
+      wipe(to.PadActions)
+   end
+   if from.PadActions then
+      for button, attributes in pairs(from.PadActions) do
+         if type(attributes) == "table" then
+            to.PadActions[button] = {}
+            for key, value in pairs(attributes) do
+               if type(value) == "table" then
+                  to.PadActions[button][key] = CopyTable(value)
+               else
+                  to.PadActions[button][key] = value
+               end
+            end
+         end
+      end
+   end
+end
+
+-- Fills missing or wrong-typed fields on an existing preset/LastConfig using
+-- `defaults` (Presets[1]) without overwriting valid user values.
+-- Intentionally additive-only (does not prune unknown/older keys) so user
+-- presets are modified as little as possible and schema drift vs updated
+-- built-in presets remains visible via "* Unsaved changes".
+local function BackfillPresetDefaults(target, defaults)
+   if not target or not defaults then return end
+   if type(target.Name) ~= "string" then
+      target.Name = ""
+   end
+   if type(target.Description) ~= "string" then
+      target.Description = ""
+   end
+   for _, sec in ipairs(PRESET_SECTIONS) do
+      if defaults[sec] then
+         if type(target[sec]) ~= "table" then
+            target[sec] = {}
+         end
+         for key, value in pairs(defaults[sec]) do
+            if type(value) == "table" then
+               local cur = target[sec][key]
+               if type(cur) ~= "table" or (#value > 0 and #cur < #value) then
+                  target[sec][key] = CopyTable(value)
+               end
+            elseif target[sec][key] == nil then
+               target[sec][key] = value
+            end
+         end
+      end
+   end
+   if defaults.PadActions then
+      if type(target.PadActions) ~= "table" then
+         target.PadActions = {}
+      end
+      for button, attrs in pairs(defaults.PadActions) do
+         if type(target.PadActions[button]) ~= "table" then
+            target.PadActions[button] = CopyTable(attrs)
+         else
+            for key, value in pairs(attrs) do
+               if target.PadActions[button][key] == nil then
+                  target.PadActions[button][key] = value
+               end
+            end
+         end
+      end
+   end
+end
+
+-- Self-healing helper used by ReconcilePresets for three SavedVariables cases:
+-- 1) blank preset names, 2) duplicate mutable names (both possible from the
+-- pre-1.0.31 Save-overwrite bug), and 3) mutable presets colliding with a
+-- built-in immutable default's name. Never triggers on clean, unique names.
+local function GetUniquePresetName(baseName, usedNames)
+   if not usedNames[baseName] then
+      return baseName
+   end
+   local suffix = 2
+   while usedNames[baseName .. " " .. suffix] do
+      suffix = suffix + 1
+   end
+   return baseName .. " " .. suffix
+end
+
+-- Rebuilds `db.Presets` safely across new installs, upgrades, and edited DBs.
+-- Invariants / traps to avoid:
+-- - NEVER overwrite `db.Presets[1]` / `[2]` by hardcoded index: a user who
+--   deleted immutable defaults in an older version or SavedVariables may have
+--   custom presets shifted into `[1]` / `[2]`. Match built-ins by Name instead.
+-- - NEVER gate starter-sample seeding on "has any mutable preset": deleting
+--   both starter examples intentionally leaves zero mutable presets. Only pass
+--   `seedSamples = true` for a brand-new DB or an empty Presets table.
+-- - Track `activePreset` by table identity before rebuilding so `ActivePreset`
+--   follows the user's preset if indices shift, and clamp invalid indices to 1.
+local function ReconcilePresets(db, seedSamples)
+   local oldPresets = db.Presets
+   local activePreset = (type(db.ActivePreset) == "number")
+      and oldPresets[db.ActivePreset] or nil
+
+   -- Collect existing presets in numeric key order, compacting any sparse gaps
+   -- so `ipairs` in dropdowns never stops early and hides later presets.
+   local existingKeys = {}
+   for k, p in pairs(oldPresets) do
+      if type(k) == "number" and type(p) == "table" then
+         table.insert(existingKeys, k)
+      end
+   end
+   table.sort(existingKeys)
+
+   local newPresets = {}
+   local immutableByName = {}
+   local reservedNames = {}
+   local assignedNames = {}
+   local newActiveIdx = nil
+
+   -- Always place fresh copies of immutable defaults first.
+   for _, default in ipairs(addon.Defaults_DB.Presets) do
+      if not default.Mutable then
+         table.insert(newPresets, CopyTable(default))
+         immutableByName[default.Name] = #newPresets
+         reservedNames[default.Name] = true
+         assignedNames[default.Name] = true
+      end
+   end
+
+   if activePreset and not activePreset.Mutable and immutableByName[activePreset.Name] then
+      newActiveIdx = immutableByName[activePreset.Name]
+   end
+
+   if seedSamples then
+      -- Brand-new DB or empty preset list: seed mutable example presets once.
+      for _, default in ipairs(addon.Defaults_DB.Presets) do
+         if default.Mutable then
+            table.insert(newPresets, CopyTable(default))
+            reservedNames[default.Name] = true
+            assignedNames[default.Name] = true
+         end
+      end
+   else
+      -- Pre-collect existing names so generated fallback/dedup names cannot
+      -- collide with a preset appearing later in the list.
+      for _, k in ipairs(existingKeys) do
+         local p = oldPresets[k]
+         if type(p.Name) == "string" then
+            local trimmed = strtrim(p.Name)
+            if trimmed ~= "" then
+               reservedNames[trimmed] = true
+            end
+         end
+      end
+
+      -- Existing DB: preserve every user/mutable preset without overwriting by index.
+      for _, k in ipairs(existingKeys) do
+         local p = oldPresets[k]
+         local isBuiltInImmutable = (not p.Mutable) and immutableByName[p.Name] ~= nil
+         if not isBuiltInImmutable then
+            local name = (type(p.Name) == "string") and strtrim(p.Name) or ""
+            if name == "" then
+               p.Name = GetUniquePresetName(locale.PRESET_CUSTOM_NAME, reservedNames)
+            elseif immutableByName[name] then
+               p.Name = GetUniquePresetName(
+                  name .. " (" .. locale.PRESET_CUSTOM_NAME .. ")", reservedNames
+               )
+            elseif assignedNames[name] then
+               p.Name = GetUniquePresetName(name, reservedNames)
+            else
+               p.Name = name
+            end
+            reservedNames[p.Name] = true
+            assignedNames[p.Name] = true
+            table.insert(newPresets, p)
+            if p == activePreset then
+               newActiveIdx = #newPresets
+            end
+         end
+      end
+   end
+
+   db.Presets = newPresets
+   if newActiveIdx and newPresets[newActiveIdx] then
+      db.ActivePreset = newActiveIdx
+   elseif type(db.ActivePreset) ~= "number" or not newPresets[db.ActivePreset] then
+      db.ActivePreset = 1
+   end
+end
+
+-------------------------------------------------------------------------------
+-- Lifecycle & Events
+-------------------------------------------------------------------------------
+
 function addon:ApplyConfig(updated)
    if updated then
       addon.ConfigUpdated = true
    end
-   for key,button in pairs(addon.GamePadButtonHotKeys) do
+   for key, button in pairs(addon.GamePadButtonHotKeys) do
       local text = button[1] .. addon.Config.Hotbar.HKEYType
       button[2] = GetBindingText(text)
       if button[2] == text then
@@ -520,8 +488,8 @@ function addon:ApplyConfig(updated)
       addon.GamePadButtonHotKeys[key][3] = button[3]
    end
    if addon.ConfigUpdated then
-      if not InCombatLockdown() then 
-         for i,callback in ipairs(addon.ApplyCallbacks) do
+      if not InCombatLockdown() then
+         for _, callback in ipairs(addon.ApplyCallbacks) do
             callback()
          end
          addon.ConfigUpdated = false
@@ -533,48 +501,12 @@ function addon:LoadConfig(isInitialLogin, isReloadingUi)
    addon:ApplyConfig(isInitialLogin or isReloadingUi)
 end
 
-local function BackfillPresetDefaults(target, defaults)
-   if not target or not defaults then return end
-   local sections = { "Hotbar", "GamePad", "Interface" }
-   for _, sec in ipairs(sections) do
-      if defaults[sec] then
-         if target[sec] == nil then
-            target[sec] = {}
-         end
-         for key, value in pairs(defaults[sec]) do
-            if target[sec][key] == nil then
-               if type(value) == "table" then
-                  target[sec][key] = CopyTable(value)
-               else
-                  target[sec][key] = value
-               end
-            end
-         end
-      end
-   end
-   if defaults.PadActions then
-      if target.PadActions == nil then
-         target.PadActions = {}
-      end
-      for button, attrs in pairs(defaults.PadActions) do
-         if target.PadActions[button] == nil then
-            target.PadActions[button] = CopyTable(attrs)
-         else
-            for key, value in pairs(attrs) do
-               if target.PadActions[button][key] == nil then
-                  target.PadActions[button][key] = value
-               end
-            end
-         end
-      end
-   end
-end
-
 function addon:InitConfig(addonName)
-   if addonName == ADDON then      
+   if addonName == ADDON then
       EventRegistry:UnregisterFrameEventAndCallback("ADDON_LOADED", ADDON)
-      
-      if CrossHotbar_DB == nil then
+
+      local isNewDB = (CrossHotbar_DB == nil)
+      if isNewDB then
          CrossHotbar_DB = {
             Version = "v1.0.0",
             ActivePreset = 1,
@@ -582,17 +514,17 @@ function addon:InitConfig(addonName)
             Presets = {}
          }
       end
-      
-      local preset = CrossHotbar_DB.ActivePreset
-      
-      local hassaves = false
-      for k,p in pairs(CrossHotbar_DB.Presets) do
-         if p.Mutable then
-            hassaves = true
-         end
+
+      -- Order matters: ensure Presets exists -> reconcile & clamp ActivePreset ->
+      -- backfill missing keys -> load addon.Config -> run InitializeCallbacks.
+      if type(CrossHotbar_DB.Presets) ~= "table" then
+         CrossHotbar_DB.Presets = {}
       end
-      
-      for k,default in pairs(addon.Defaults_DB) do
+
+      local seedSamples = isNewDB or (next(CrossHotbar_DB.Presets) == nil)
+      ReconcilePresets(CrossHotbar_DB, seedSamples)
+
+      for k, default in pairs(addon.Defaults_DB) do
          if CrossHotbar_DB[k] == nil then
             if type(default) == "table" then
                CrossHotbar_DB[k] = CopyTable(default)
@@ -601,38 +533,30 @@ function addon:InitConfig(addonName)
             end
          end
       end
-      
-      for k,default in pairs(addon.Defaults_DB.Presets) do
-         if not default.Mutable or not hassaves then
-            CrossHotbar_DB.Presets[k] = CopyTable(default)
-         end
-      end
 
       local defaultTemplate = addon.Defaults_DB.Presets[1]
-      for _, p in pairs(CrossHotbar_DB.Presets) do
+      for _, p in ipairs(CrossHotbar_DB.Presets) do
          BackfillPresetDefaults(p, defaultTemplate)
       end
-      if CrossHotbar_DB.LastConfig then
+      if type(CrossHotbar_DB.LastConfig) == "table" then
          BackfillPresetDefaults(CrossHotbar_DB.LastConfig, defaultTemplate)
-      end
-
-      if CrossHotbar_DB.LastConfig then
          addon:StorePreset(addon.Config, CrossHotbar_DB.LastConfig)
       else
-         addon:StorePreset(addon.Config, CrossHotbar_DB.Presets[preset])
+         addon:StorePreset(
+            addon.Config, CrossHotbar_DB.Presets[CrossHotbar_DB.ActivePreset]
+         )
       end
 
       addon.parentFrame = _G["Crosshotbar"]
-      for i,callback in ipairs(addon.InitializeCallbacks) do
+      for _, callback in ipairs(addon.InitializeCallbacks) do
          callback()
       end
    end
 end
 
 function addon:StoreConfig()
-   CrossHotbar_DB.LastConfig = CopyTable(addon.Defaults_DB.Presets[1])
-   CrossHotbar_DB.LastConfig.Mutable = true
-   CrossHotbar_DB.LastConfig.Name = ""
+   if not CrossHotbar_DB then return end
+   CrossHotbar_DB.LastConfig = { Mutable = true, Name = "" }
    addon:StorePreset(CrossHotbar_DB.LastConfig, addon.Config)
 end
 

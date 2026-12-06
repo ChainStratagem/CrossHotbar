@@ -50,91 +50,12 @@ local PAGE_PAIRS = {
    { 13, 14 },
 }
 
-local PageNames = {
-   ["1"] = locale.HOTBAR_PAGE_SET_1,
-   ["2"] = locale.HOTBAR_PAGE_SET_2,
-   ["3"] = locale.HOTBAR_PAGE_SET_3,
-   ["4"] = locale.HOTBAR_PAGE_SET_4,
-   ["5"] = locale.HOTBAR_PAGE_SET_5,
-   ["6"] = locale.HOTBAR_PAGE_SET_6,
-   ["7"] = locale.HOTBAR_PAGE_SET_7,
-}
-
-local function ParseConditionalPages(prefix, outTable)
-   if type(prefix) ~= "string" or prefix == "" then return end
-   for clause in string.gmatch(prefix, "[^;]+") do
-      local pageStr = string.match(clause, "%]%s*(%d+)%s*$")
-         or string.match(clause, "^%s*(%d+)%s*$")
-      if pageStr then
-         local num = tonumber(pageStr)
-         if num then
-            outTable[num] = true
-         end
-      end
-   end
-end
-
-function addon:GetActionPageRoles(hotbarCfg)
-   local cfg = hotbarCfg or config.Hotbar
-   local condPages = {}
-   ParseConditionalPages(cfg.LPagePrefix, condPages)
-   ParseConditionalPages(cfg.RPagePrefix, condPages)
-   ParseConditionalPages(cfg.LRPagePrefix, condPages)
-   ParseConditionalPages(cfg.RLPagePrefix, condPages)
-
-   local roles = {}
-   for _, p in ipairs(addon.ValidActionPages) do
-      local isL    = (cfg.LPageIndex == p)
-      local isR    = (cfg.RPageIndex == p)
-      local isLR   = (cfg.LRPageIndex == p)
-      local isRL   = (cfg.RLPageIndex == p)
-      local isCond = (condPages[p] == true)
-
-      local tags = {}
-      if isL  then table.insert(tags, locale.HOTBAR_USAGE_LEFT)  end
-      if isR  then table.insert(tags, locale.HOTBAR_USAGE_RIGHT) end
-      if isLR then table.insert(tags, locale.HOTBAR_USAGE_LR)    end
-      if isRL then table.insert(tags, locale.HOTBAR_USAGE_RL)    end
-      if isCond then table.insert(tags, locale.HOTBAR_USAGE_COND) end
-
-      local kind = "OPEN"
-      if isL or isR then
-         kind = "MAIN"
-      elseif isLR or isRL then
-         kind = "BACK"
-      elseif isCond then
-         kind = "COND"
-      end
-
-      roles[p] = {
-         kind   = kind,
-         isL    = isL,
-         isR    = isR,
-         isLR   = isLR,
-         isRL   = isRL,
-         isCond = isCond,
-         tags   = tags,
-      }
-   end
-   return roles
-end
-
-function addon:GetActionPageUsageLabel(page, hotbarCfg)
-   local roles = self:GetActionPageRoles(hotbarCfg)
-   local info = roles[page]
-   local base = string.format(locale.HOTBAR_PAGE_OPTION_FORMAT, page)
-   if info and #info.tags > 0 then
-      return string.format("%s (%s)", base, table.concat(info.tags, "/"))
-   end
-   return base
-end
-
 local function FormatPairUsageTag(lInfo, rInfo)
    local lKind = lInfo and lInfo.kind or "OPEN"
    local rKind = rInfo and rInfo.kind or "OPEN"
 
    if lKind == "OPEN" and rKind == "OPEN" then
-      return ""
+      return locale.HOTBAR_USAGE_FREE
    elseif lKind == "COND" and rKind == "COND" then
       return locale.HOTBAR_USAGE_COND
    end
@@ -172,8 +93,7 @@ local function GetPairBucket(lInfo, rInfo)
    end
 end
 
-CrossHotbarMixin = {
-}
+CrossHotbarMixin = {}
 
 function CrossHotbarMixin:BuildSetMap()
    local roles = addon:GetActionPageRoles(config.Hotbar)
@@ -254,73 +174,11 @@ function CrossHotbarMixin:SetupCrosshotbar()
    self:SetupPageStatus()
 
    if CrossHotbarQuickPanel then
-      CrossHotbarQuickPanel.TitleText:SetText(locale.WXHB_QUICK_PANEL_TITLE)
-      CrossHotbarQuickPanel.PresetLabel:SetText(locale.PRESET_DROPDOWN_LABEL)
-      CrossHotbarQuickPanel.PresetDropdown:SetDefaultText(locale.PRESET_DROPDOWN_LABEL)
-      CrossHotbarQuickPanel.PresetDropdown:SetupMenu(function(owner, rootDescription)
-         rootDescription:CreateTitle(locale.PRESET_DROPDOWN_TITLE)
-         for i, p in ipairs(CrossHotbar_DB.Presets) do
-            rootDescription:CreateRadio(
-               p.Name,
-               function(idx) return CrossHotbar_DB.ActivePreset == idx end,
-               function(idx)
-                  CrossHotbar_DB.ActivePreset = idx
-                  if addon.ConfigUI then
-                     addon.ConfigUI.preset = idx
-                  end
-                  addon:StorePreset(config, CrossHotbar_DB.Presets[idx])
-                  if addon.ConfigUI then
-                     addon.ConfigUI:Refresh(true)
-                  else
-                     addon:ApplyConfig(true)
-                  end
-               end,
-               i
-            )
-         end
-      end)
-      CrossHotbarQuickPanel.ScaleSlider.titleLabel = locale.WXHB_QUICK_PANEL_SCALE
-      CrossHotbarQuickPanel.ScaleSlider.Title:SetText(locale.WXHB_QUICK_PANEL_SCALE)
-      CrossHotbarQuickPanel.LockBarCheck.Label:SetText(locale.WXHB_QUICK_PANEL_LOCK_BAR)
-      CrossHotbarQuickPanel.Options:SetText(locale.WXHB_QUICK_PANEL_OPTIONS)
+      CrossHotbarQuickPanel:Init(self)
    end
    if WXHBCrossHotbarMover then
-      WXHBCrossHotbarMover.tooltipTitle = locale.WXHB_QUICK_PANEL_TITLE
-      WXHBCrossHotbarMover.tooltipHint = locale.WXHB_MOVER_TOOLTIP
-      WXHBCrossHotbarMover.tooltipHintLocked = locale.WXHB_MOVER_TOOLTIP_LOCKED
+      WXHBCrossHotbarMover:Init()
    end
-   self:SetBarLocked(addon:GetConfigDBValue("BarLocked"))
-end
-
-function CrossHotbarMixin:SetupPageStatus()
-   self.PageStatusFrame = CreateFrame("Button", nil, self:GetParent(), "SecureHandlerClickTemplate")
-   self.PageStatusFrame.frameText = self.PageStatusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   self.PageStatusFrame.frameText:SetPoint("CENTER", self.PageStatusFrame, "CENTER", 0, 0)
-   self.PageStatusFrame.frameText:SetJustifyH("CENTER") 
-   self.PageStatusFrame.frameText:SetTextColor(1.0, 1.0, 0.8, 1.0)
-   self.PageStatusFrame.frameText:SetFont("Interface\\AddOns\\" .. ADDON .. "\\Fonts\\Michroma\\Michroma-Regular.ttf", 14, "")
-   self.PageStatusFrame.frameText:SetText(PageNames["1"])
-   self.PageStatusFrame:SetSize(math.max(60, self.PageStatusFrame.frameText:GetWidth() + 8),
-                                self.PageStatusFrame.frameText:GetHeight() + 4)
-   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", 0, -2)
-   
-   self.PageStatusFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-   SecureHandlerSetFrameRef(self.PageStatusFrame, 'Crosshotbar', addon.Crosshotbar)
-   SecureHandlerWrapScript(self.PageStatusFrame, "OnClick", self.PageStatusFrame, [[
-     local Crosshotbar = self:GetFrameRef('Crosshotbar')
-     local numSets = Crosshotbar:GetAttribute("numSets") or 7
-     local cur = Crosshotbar:GetAttribute("activeset") or 1
-     if button == "LeftButton" then
-        local newset = (cur % numSets) + 1
-        Crosshotbar:SetAttribute("state-page", newset)
-     elseif button == "RightButton" then
-        local newset = ((cur - 2) % numSets) + 1
-        Crosshotbar:SetAttribute("state-page", newset)
-     end
-   ]])
-   
-   self:UpdatePageStatus()
-   self.PageStatusFrame:Hide()
 end
 
 function CrossHotbarMixin:RegisterHotbarButtons(RegisterFunc)
@@ -437,22 +295,6 @@ function CrossHotbarMixin:OnLoad()
    addon:AddApplyCallback(GenerateClosure(self.ApplyConfig, self)) 
 end
 
-function CrossHotbarMixin:GetSetStatusText(setIdx)
-   local idx = setIdx or self:GetAttribute("activeset") or 1
-   local baseName = PageNames[tostring(idx)] or ("SET " .. tostring(idx))
-   local info = self.SetConfig and self.SetConfig[idx]
-   if not info then
-      return baseName
-   end
-   if info.isMain then
-      return string.format("%s  [%s]", baseName, info.tag)
-   end
-   if info.tag and info.tag ~= "" then
-      return string.format("%s  [%d:%d %s]", baseName, info.lPage, info.rPage, info.tag)
-   end
-   return string.format("%s  [%d:%d]", baseName, info.lPage, info.rPage)
-end
-
 function CrossHotbarMixin:StepSet(delta)
    if InCombatLockdown() then return end
    local numSets = self:GetAttribute("numSets") or NUM_SETS
@@ -462,31 +304,8 @@ function CrossHotbarMixin:StepSet(delta)
 end
 
 function CrossHotbarMixin:SetBarLocked(locked)
-   locked = locked and true or false
-   addon:SetConfigDBValue("BarLocked", locked)
    if WXHBCrossHotbarMover then
-      WXHBCrossHotbarMover.barLocked = locked
-      WXHBCrossHotbarMover.MoverTexture:SetAlpha(locked and 0.35 or 1.0)
-   end
-   if CrossHotbarQuickPanel and CrossHotbarQuickPanel.LockBarCheck then
-      CrossHotbarQuickPanel.LockBarCheck:SetChecked(locked)
-   end
-end
-
-function CrossHotbarMixin:UpdatePageStatus()
-   local activeset = self:GetAttribute("activeset")
-   local statusText = activeset and self:GetSetStatusText(activeset)
-   if statusText and self.PageStatusFrame then
-      self.PageStatusFrame.frameText:SetText(statusText)
-      if not InCombatLockdown() then
-         self.PageStatusFrame:SetSize(
-            math.max(60, self.PageStatusFrame.frameText:GetStringWidth() + 8),
-            self.PageStatusFrame.frameText:GetStringHeight() + 4
-         )
-      end
-   end
-   if statusText and CrossHotbarQuickPanel and CrossHotbarQuickPanel.PageText then
-      CrossHotbarQuickPanel.PageText:SetText(statusText)
+      WXHBCrossHotbarMover:SetLocked(locked)
    end
 end
 
@@ -510,7 +329,9 @@ function CrossHotbarMixin:OnEvent(event, ...)
          local activeset = self:GetAttribute("activeset") or 1
          self:RunAttribute("ApplyPageState", activeset)
       ]])
-      self.PageStatusFrame:Show()
+      if self:GetSetDisplayMode() ~= "HIDE" then
+         self.PageStatusFrame:Show()
+      end
    elseif ( event == "PLAYER_REGEN_DISABLED" ) then
       if WXHBCrossHotbarMover then
          WXHBCrossHotbarMover.isDragging = nil
@@ -714,10 +535,7 @@ function CrossHotbarMixin:UpdateCrosshotbar()
    end
    
    if self.PageStatusFrame and not InCombatLockdown() then
-      self.PageStatusFrame:SetSize(
-         math.max(60, self.PageStatusFrame.frameText:GetStringWidth() + 8),
-         self.PageStatusFrame.frameText:GetStringHeight() + 4
-      )
+      self:UpdatePageStatus()
       self.PageStatusFrame:ClearAllPoints()
       self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", 0, -2)
    end
@@ -743,183 +561,6 @@ function CrossHotbarMixin:ScaleCrosshotbar(scale)
       WXHBCrossHotbarMover.MoverTexture:SetHeight(moverHeight)
       WXHBCrossHotbarMover.DragTexture:SetWidth(self:GetWidth() * scale)
       WXHBCrossHotbarMover.DragTexture:SetHeight(self:GetHeight() * scale)
-   end
-end
-
-function CrossHotbarMixin:HideActionBar(actionbar)
-   if actionbar then
-      if actionbar.EndCaps then
-         actionbar.EndCaps.LeftEndCap:SetShown(false)
-         actionbar.EndCaps.RightEndCap:SetShown(false)
-      end
-      if actionbar.BorderArt then
-         actionbar.BorderArt:SetTexture(nil)
-      end
-      if actionbar.Background then
-         actionbar.Background:SetShown(false)
-      end
-      if actionbar.ActionBarPageNumber then
-         actionbar.ActionBarPageNumber:SetShown(false)
-         actionbar.ActionBarPageNumber.Text:SetShown(false)
-      end
-      
-      if actionbar.system then
-         actionbar["isShownExternal"] = nil
-         local c = 42
-         repeat
-            if actionbar[c]  == nil then
-               actionbar[c]  = nil
-            end
-            c = c + 1
-         until issecurevariable(actionbar, "isShownExternal")
-      end
-      if actionbar.HideBase then
-         actionbar:HideBase()
-      else
-         actionbar:Hide()
-      end
-      actionbar:ClearAllPoints()
-      actionbar:SetParent(addon.UIHider)
-      
-      actionbar:UnregisterEvent("PLAYER_REGEN_ENABLED")
-      actionbar:UnregisterEvent("PLAYER_REGEN_DISABLED")
-      actionbar:UnregisterEvent("ACTIONBAR_SHOWGRID")
-      actionbar:UnregisterEvent("ACTIONBAR_HIDEGRID")
-      
-      local containers = { actionbar:GetChildren() }
-      for i,container in ipairs(containers) do
-         local buttons = { container:GetChildren() }
-         for j,button in ipairs(buttons) do
-            button:Hide()
-            button:UnregisterAllEvents()
-            button:SetAttribute("statehidden", true)
-         end
-      end
-   end
-end
-
-function CrossHotbarMixin:HideActionBars(hide)
-   if hide == "HIDEALL" or
-      hide == "HIDEMAIN" then
-      local mainbarnames = {
-         "MainMenuBar",
-         "MainActionBar"
-      }
-      
-      for _,barname in ipairs(mainbarnames) do
-         self:HideActionBar(_G[barname])
-      end
-      
-      local gamepadnames = {
-         "GamepadMainActionBarFrame",
-     --    "GamepadPersistentInputLegend",
-         "GamepadActionBarEditFrame"
-      }
-      
-      for _,barname in ipairs(gamepadnames) do
-         self:HideGamepadBar(_G[barname])
-      end
-      
-   end
-
-   if hide == "HIDEALL" then
-      local multibarnames = {
-         "MultiBarLeft",
-         "MultiBar5",
-         "MultiBarBottomLeft",
-         "MultiBarRight",
-         "MultiBar6",
-         "MultiBarBottomRight",
-         "MultiBar7"
-      }
-      
-      for _,barname in ipairs(multibarnames) do
-         self:HideActionBar(_G[barname])
-      end
-   end
-end
-
-local hiddenGamepadBars = {}
-
-local function ApplyHideGamepadBar(gamepadbar)
-   if GamepadMode and gamepadbar then
-      if not InCombatLockdown() or not gamepadbar:IsProtected() then
-         if gamepadbar.HideBase then
-            gamepadbar:HideBase()
-         else
-            gamepadbar:Hide()
-         end
-         gamepadbar:ClearAllPoints()
-         gamepadbar:SetParent(addon.UIHider)
-      end
-      GamepadMode.UnregisterTargetModifierChanged(gamepadbar)
-      GamepadMode.UnregisterInputModifierStateChangeCallback(gamepadbar)
-      GamepadMode.UnregisterTargetModifierVisualStateChanged(gamepadbar)
-      gamepadbar:UnregisterEvent("PLAYER_ENTERING_WORLD")
-      gamepadbar:UnregisterEvent("PLAYER_ENTER_COMBAT")
-      gamepadbar:UnregisterEvent("PLAYER_LEAVE_COMBAT")
-      gamepadbar:UnregisterEvent("UPDATE_BINDINGS")
-      gamepadbar:UnregisterEvent("UNIT_PET")
-   end
-end
-
-function CrossHotbarMixin:HideGamepadBar(gamepadbar)
-   if GamepadMode and gamepadbar then
-      ApplyHideGamepadBar(gamepadbar)
-      if not hiddenGamepadBars[gamepadbar] then
-         local owner = {}
-         hiddenGamepadBars[gamepadbar] = owner
-         if EventUtil and EventUtil.ContinueOnVariablesLoaded then
-            EventUtil.ContinueOnVariablesLoaded(function()
-               ApplyHideGamepadBar(gamepadbar)
-            end)
-         end
-         if InputUtil and InputUtil.RegisterForInterfaceTransitions and InputUtil.RegisterGamepadInit then
-            InputUtil.RegisterForInterfaceTransitions(owner)
-            InputUtil.RegisterGamepadInit(owner, function()
-               RunNextFrame(function()
-                  ApplyHideGamepadBar(gamepadbar)
-               end)
-            end)
-         end
-      end
-   end
-end
-
-function CrossHotbarMixin:HideVehicleElements(hide)
-   if "HIDEALL" == hide then
-      OverrideActionBar:Hide()
-      OverrideActionBar:SetParent(addon.UIHider)
-
-      local function ShouldVehicleButtonBeShown()
-         if not CanExitVehicle then
-            return UnitOnTaxi("player")
-         else
-            return CanExitVehicle()
-         end
-      end
-
-      function MainMenuBarVehicleLeaveButton_Update()
-         if ShouldVehicleButtonBeShown() then
-            MainMenuBarVehicleLeaveButton:Show()
-            MainMenuBarVehicleLeaveButton:Enable()
-         else
-            MainMenuBarVehicleLeaveButton:SetHighlightTexture([[Interface\Buttons\ButtonHilight-Square]], "ADD")
-            MainMenuBarVehicleLeaveButton:UnlockHighlight()
-            MainMenuBarVehicleLeaveButton:Hide()
-         end
-      end
-      
-      hooksecurefunc(MainMenuBarVehicleLeaveButton, "Update", MainMenuBarVehicleLeaveButton_Update)
-      
-      -- remove EditMode hooks
-      MainMenuBarVehicleLeaveButton.ClearAllPoints = nil
-      MainMenuBarVehicleLeaveButton.SetPoint = nil
-      MainMenuBarVehicleLeaveButton.SetScale = nil
-      
-      MainMenuBarVehicleLeaveButton:SetParent(self)
-      MainMenuBarVehicleLeaveButton:SetScript("OnShow", nil)
-      MainMenuBarVehicleLeaveButton:SetScript("OnHide", nil)
    end
 end
 

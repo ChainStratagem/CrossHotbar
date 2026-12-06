@@ -1,5 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
   <Script file="Hotbar.lua"/>
+  <Script file="BlizzardBars.lua"/>
+  <Script file="QuickPanel.lua"/>
   <Script file="CrossHotbar.lua"/>
 
   <Frame name="WXHBHotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="HotbarMixin">
@@ -39,7 +41,7 @@
     </Scripts>
   </Frame>
   
-  <Frame name="WXHBCrosshotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="CrossHotbarMixin">
+  <Frame name="WXHBCrosshotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="CrossHotbarMixin, CrossHotbarBlizzardBarsMixin, CrossHotbarPageStatusMixin">
     <Size x="610" y="105"/>
     <KeyValues>
       <KeyValue key="editMode" value="false" type="boolean"/>
@@ -50,61 +52,16 @@
     </Scripts>
   </Frame>
   
-  <Button name="WXHBCrossHotbarMover" parent="UIParent" frameStrata="MEDIUM" hidden="false" enableMouse="true" movable="true" clampedToScreen="true">
+  <Button name="WXHBCrossHotbarMover" mixin="CrossHotbarMoverMixin" parent="UIParent" frameStrata="MEDIUM" hidden="false" enableMouse="true" movable="true" clampedToScreen="true">
     <Size x="16" y="79"/>
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
     <Scripts>
-      <OnLoad>
-        self:RegisterForDrag("LeftButton")
-        self:RegisterForClicks("LeftButtonUp")
-      </OnLoad>
-      <OnDragStart>
-        if not InCombatLockdown() and not self.barLocked then
-           GameTooltip:Hide()
-           self.isDragging = true
-           self.DragTexture:Show()
-           Crosshotbar:ShowGrid(true, true)
-           self:StartMoving()
-        end
-      </OnDragStart>
-      <OnDragStop>
-        if self.isDragging then
-           self.isDragging = nil
-           if not InCombatLockdown() then
-              self:StopMovingOrSizing()
-           end
-           if not CrossHotbarQuickPanel:IsShown() then
-              self.DragTexture:Hide()
-           end
-           if not Crosshotbar:IsGridPinned() then
-              Crosshotbar:ShowGrid(false, false)
-           end
-        end
-      </OnDragStop>
-      <OnClick>
-        if InCombatLockdown() then return end
-        if CrossHotbarQuickPanel:IsShown() then
-           CrossHotbarQuickPanel:Hide()
-        else
-           CrossHotbarQuickPanel:Show()
-        end
-      </OnClick>
-      <OnEnter>
-        self.MoverTexture:SetWidth(self.barLocked and 4 or 8)
-        if not self.isDragging and not InCombatLockdown() then
-           GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 6)
-           GameTooltip:SetText(self.tooltipTitle or "CrossHotbar", 1, 0.82, 0)
-           local hint = self.barLocked and self.tooltipHintLocked or self.tooltipHint
-           if hint then
-              GameTooltip:AddLine(hint, 0.9, 0.9, 0.9)
-           end
-           GameTooltip:Show()
-        end
-      </OnEnter>
-      <OnLeave>
-        self.MoverTexture:SetWidth(2)
-        GameTooltip:Hide()
-      </OnLeave>
+      <OnLoad method="OnLoad"/>
+      <OnDragStart method="OnDragStart"/>
+      <OnDragStop method="OnDragStop"/>
+      <OnClick method="OnClick"/>
+      <OnEnter method="OnEnter"/>
+      <OnLeave method="OnLeave"/>
     </Scripts>
     <Layers>
       <Layer level="ARTWORK">
@@ -124,8 +81,8 @@
     </Layers>
   </Button>
 
-  <Frame name="CrossHotbarQuickPanel" inherits="CrossHotbarTitledDialogTemplate" parent="UIParent" frameStrata="DIALOG">
-    <Size x="300" y="286"/>
+  <Frame name="CrossHotbarQuickPanel" inherits="CrossHotbarTitledDialogTemplate" mixin="CrossHotbarQuickPanelMixin" parent="UIParent" frameStrata="DIALOG">
+    <Size x="300" y="340"/>
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
     <Layers>
       <Layer level="ARTWORK">
@@ -138,7 +95,13 @@
         <FontString parentKey="PresetLabel" inherits="GameFontNormal" justifyH="CENTER">
           <Size x="220" y="16"/>
           <Anchors>
-            <Anchor point="TOP" x="0" y="-88"/>
+            <Anchor point="TOP" x="0" y="-86"/>
+          </Anchors>
+        </FontString>
+        <FontString parentKey="SetDisplayLabel" inherits="GameFontNormal" justifyH="CENTER">
+          <Size x="220" y="16"/>
+          <Anchors>
+            <Anchor point="TOP" x="0" y="-142"/>
           </Anchors>
         </FontString>
       </Layer>
@@ -151,7 +114,7 @@
         </Anchors>
         <Scripts>
           <OnClick>
-            Crosshotbar:StepSet(-1)
+            self:GetParent():OnPrevSetClick()
           </OnClick>
         </Scripts>
       </Button>
@@ -162,20 +125,26 @@
         </Anchors>
         <Scripts>
           <OnClick>
-            Crosshotbar:StepSet(1)
+            self:GetParent():OnNextSetClick()
           </OnClick>
         </Scripts>
       </Button>
       <DropdownButton parentKey="PresetDropdown" inherits="CrossHotbarDropdownTemplate">
         <Size x="220" y="26"/>
         <Anchors>
-          <Anchor point="TOP" x="0" y="-106"/>
+          <Anchor point="TOP" x="0" y="-104"/>
+        </Anchors>
+      </DropdownButton>
+      <DropdownButton parentKey="SetDisplayDropdown" inherits="CrossHotbarDropdownTemplate">
+        <Size x="220" y="26"/>
+        <Anchors>
+          <Anchor point="TOP" x="0" y="-160"/>
         </Anchors>
       </DropdownButton>
       <Slider parentKey="ScaleSlider" inherits="UISliderTemplateWithLabels" obeyStepOnDrag="true">
         <Size x="220" y="18"/>
         <Anchors>
-          <Anchor point="TOP" x="0" y="-168"/>
+          <Anchor point="TOP" x="0" y="-222"/>
         </Anchors>
         <Layers>
           <Layer level="ARTWORK">
@@ -189,32 +158,20 @@
         </Layers>
         <Scripts>
           <OnLoad>
-            self:SetValueStep(10)
-            self:SetMinMaxValues(50, 150)
-            if self.Low then self.Low:SetText("50%") end
-            if self.High then self.High:SetText("150%") end
+            self:GetParent():OnScaleSliderLoad(self)
           </OnLoad>
           <OnShow>
-            local pct = math.floor(Crosshotbar:GetScale() * 100 + 0.5)
-            self:SetValue(pct)
-            self.Title:SetText(string.format("%s: %d%%", self.titleLabel or "Scale", pct))
+            self:GetParent():OnScaleSliderShow(self)
           </OnShow>
           <OnValueChanged>
-            local pct = math.floor(value + 0.5)
-            self.Title:SetText(string.format("%s: %d%%", self.titleLabel or "Scale", pct))
-            if userInput and not InCombatLockdown() then
-               local newScale = pct / 100
-               if math.abs(Crosshotbar:GetScale() - newScale) > 0.001 then
-                  Crosshotbar:ScaleCrosshotbar(newScale)
-               end
-            end
+            self:GetParent():OnScaleSliderChanged(self, value, userInput)
           </OnValueChanged>
         </Scripts>
       </Slider>
       <CheckButton parentKey="LockBarCheck" inherits="UICheckButtonTemplate">
         <Size x="24" y="24"/>
         <Anchors>
-          <Anchor point="TOPLEFT" x="72" y="-210"/>
+          <Anchor point="TOPLEFT" x="72" y="-264"/>
         </Anchors>
         <Layers>
           <Layer level="ARTWORK">
@@ -227,7 +184,7 @@
         </Layers>
         <Scripts>
           <OnClick>
-            Crosshotbar:SetBarLocked(self:GetChecked())
+            self:GetParent():OnLockBarClick(self:GetChecked())
           </OnClick>
         </Scripts>
       </CheckButton>
@@ -238,40 +195,14 @@
         </Anchors>
         <Scripts>
           <OnClick>
-            SlashCmdList["CROSSHOTBAR"]()
-            CrossHotbarQuickPanel:Hide()
+            self:GetParent():OnOptionsClick()
           </OnClick>
         </Scripts>
       </Button>
     </Frames>
     <Scripts>
-      <OnShow>
-        WXHBCrossHotbarMover.DragTexture:Show()
-        Crosshotbar:ShowGrid(true, true)
-        if WXHBCrosshotbarBindingInfoFrame and WXHBCrosshotbarBindingInfoFrame:IsShown() then
-           WXHBCrosshotbarBindingInfoFrame:Hide()
-        end
-        if self.PageText then
-           self.PageText:SetText(Crosshotbar:GetSetStatusText())
-        end
-        if self.PresetDropdown then
-           self.PresetDropdown:Update()
-        end
-        if self.LockBarCheck then
-           self.LockBarCheck:SetChecked(WXHBCrossHotbarMover.barLocked and true or false)
-        end
-      </OnShow>
-      <OnHide>
-        if self.PresetDropdown then
-           self.PresetDropdown:OnHide()
-        end
-        if not WXHBCrossHotbarMover.isDragging then
-           WXHBCrossHotbarMover.DragTexture:Hide()
-        end
-        if not Crosshotbar:IsGridPinned() then
-           Crosshotbar:ShowGrid(false, false)
-        end
-      </OnHide>
+      <OnShow method="OnShow"/>
+      <OnHide method="OnHide"/>
     </Scripts>
   </Frame>
         
