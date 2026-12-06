@@ -353,11 +353,14 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
          focus = force
       end
       
+      local modalOpen = (WXHBCrosshotbarBindingDialogFrame and WXHBCrosshotbarBindingDialogFrame:IsShown())
+         or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
+
       if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
          if force == nil and GamepadSharedUtility then
             focus = GamepadSharedUtility.InputBindingManager:IsOnlyCoreBindingSetActive()
          end
-         if GamepadPersistentInputLegend and not WXHBCrosshotbarBindingDialogFrame:IsShown() then
+         if GamepadPersistentInputLegend and not modalOpen then
             if focus then
                GamepadPersistentInputLegend:HideAllGroups()
                GamepadPersistentInputLegend:Hide()
@@ -366,11 +369,11 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
                GamepadPersistentInputLegend:RefreshVisibility()
             end
          end            
-         if not focus and not WXHBCrosshotbarBindingDialogFrame:IsShown() then
+         if not focus and not modalOpen then
             self:EditMode(false)
          end
       end
-      if focus and not WXHBCrosshotbarBindingDialogFrame:IsShown() then
+      if focus and not modalOpen then
          self:SetAttribute("FocusState", true)
          self:Execute([[
             if self:GetAttribute('RefreshButtonState') then

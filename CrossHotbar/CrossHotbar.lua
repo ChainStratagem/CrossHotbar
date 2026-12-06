@@ -270,8 +270,13 @@ function CrossHotbarMixin:ApplyConfig()
       self:ShowGrid(true, true)
    end
 
-   if CrossHotbarQuickPanel and CrossHotbarQuickPanel.PresetDropdown then
-      CrossHotbarQuickPanel.PresetDropdown:Update()
+   if CrossHotbarQuickPanel then
+      if CrossHotbarQuickPanel.PresetDropdown then
+         CrossHotbarQuickPanel.PresetDropdown:Update()
+      end
+      if CrossHotbarQuickPanel.UpdateFooterLegend then
+         CrossHotbarQuickPanel:UpdateFooterLegend()
+      end
    end
 
    if self.appliedActionBarHide ~= nil and config.Interface.ActionBarHide ~= self.appliedActionBarHide then

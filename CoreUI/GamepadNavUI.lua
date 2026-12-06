@@ -129,6 +129,23 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
 
    local function StepDirection(dirSlot)
       if #grid == 0 then return end
+      local target = grid[navRow] and grid[navRow][navCol]
+      if target and target:IsObjectType("Slider")
+         and (dirSlot == "DPADL" or dirSlot == "DPADR")
+      then
+         if target:IsEnabled() then
+            local minVal, maxVal = target:GetMinMaxValues()
+            local step = target:GetValueStep()
+            if not step or step <= 0 then step = 1 end
+            local delta = (dirSlot == "DPADR") and step or -step
+            local nextVal = math.max(minVal, math.min(maxVal, target:GetValue() + delta))
+            target:SetValue(nextVal)
+            if target._chbOnStep then
+               target:_chbOnStep(nextVal)
+            end
+         end
+         return
+      end
       if dirSlot == "DPADD" then
          navRow = (navRow % #grid) + 1
          nav:UpdateHighlight()
@@ -150,7 +167,7 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
    end
 
    panelFrame:SetScript("OnUpdate", function(selfFrame, elapsed)
-      if not heldDir or not selfFrame:IsVisible() or CoreUI:IsModalOpen() then
+      if not heldDir or not selfFrame:IsVisible() or CoreUI:IsModalOpen(panelFrame) then
          heldDir = nil
          return
       end
@@ -173,7 +190,7 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
    end)
 
    panelFrame:SetScript("OnGamePadButtonDown", function(selfFrame, button)
-      if CoreUI:IsModalOpen() then
+      if CoreUI:IsModalOpen(panelFrame) then
          return
       end
 

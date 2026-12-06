@@ -145,8 +145,38 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
 
    self.ScaleSlider.titleLabel = locale.WXHB_QUICK_PANEL_SCALE
    self.ScaleSlider.Title:SetText(locale.WXHB_QUICK_PANEL_SCALE)
+   self.ScaleSlider._chbOnStep = function(slider, val)
+      self:OnScaleSliderChanged(slider, val, true)
+   end
    self.LockBarCheck.Label:SetText(locale.WXHB_QUICK_PANEL_LOCK_BAR)
    self.Options:SetText(locale.WXHB_QUICK_PANEL_OPTIONS)
+
+   if addon.CoreUI then
+      addon.CoreUI:RegisterModal(self, false)
+      self.nav = addon.CoreUI:AttachGamepadGrid(self, nil, nil, {
+         onBack = function()
+            self:Hide()
+            return true
+         end,
+      })
+      self.nav:AddRow(self.PrevSetButton, self.NextSetButton)
+      self.nav:AddRow(self.PresetDropdown)
+      self.nav:AddRow(self.SetDisplayDropdown)
+      self.nav:AddRow(self.ScaleSlider)
+      self.nav:AddRow(self.LockBarCheck)
+      self.nav:AddRow(self.Options)
+   end
+
+   self:UpdateFooterLegend()
+end
+
+function CrossHotbarQuickPanelMixin:UpdateFooterLegend()
+   if not self.Footer then return end
+   self.Footer:SetItems({
+      { addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD"), locale.CONFIG_FOOTER_NAVIGATE },
+      { addon:GetButtonIcon("FACED"), locale.CONFIG_FOOTER_SELECT },
+      { addon:GetButtonIcon("FACER"), locale.COMMON_CLOSE },
+   })
 end
 
 function CrossHotbarQuickPanelMixin:OnShow()
@@ -155,6 +185,9 @@ function CrossHotbarQuickPanelMixin:OnShow()
    chb:ShowGrid(true, true)
    if WXHBCrosshotbarBindingInfoFrame and WXHBCrosshotbarBindingInfoFrame:IsShown() then
       WXHBCrosshotbarBindingInfoFrame:Hide()
+   end
+   if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
+      addon.GamePad:UpdateActionBarFocusedState(false)
    end
    if self.PageText then
       self.PageText:SetText(chb:GetSetStatusText(nil, "FULL"))
@@ -167,6 +200,10 @@ function CrossHotbarQuickPanelMixin:OnShow()
    end
    if self.LockBarCheck then
       self.LockBarCheck:SetChecked(WXHBCrossHotbarMover.barLocked and true or false)
+   end
+   self:UpdateFooterLegend()
+   if self.nav then
+      self.nav:UpdateHighlight()
    end
 end
 
@@ -183,6 +220,9 @@ function CrossHotbarQuickPanelMixin:OnHide()
    end
    if not chb:IsGridPinned() then
       chb:ShowGrid(false, false)
+   end
+   if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
+      addon.GamePad:UpdateActionBarFocusedState()
    end
 end
 

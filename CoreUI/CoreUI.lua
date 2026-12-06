@@ -51,9 +51,9 @@ function CoreUI:RegisterModal(frame, closeWithMenus)
    })
 end
 
-function CoreUI:IsModalOpen()
+function CoreUI:IsModalOpen(excludeFrame)
    for _, entry in ipairs(CoreUI.modals) do
-      if entry.frame and entry.frame:IsShown() then
+      if entry.frame and entry.frame ~= excludeFrame and entry.frame:IsShown() then
          return true
       end
    end

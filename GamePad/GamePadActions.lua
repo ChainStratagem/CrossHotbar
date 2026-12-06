@@ -55,6 +55,15 @@ local ModifierActions = {
         end
       end
    ]]},
+   {"QUICKPANEL", [[ local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+        if GamePad then
+           GamePad:CallMethod("GPPlaySound", 1115)
+           GamePad:CallMethod("ToggleQuickPanel")
+        end
+      end
+   ]]},
    {"EXTRAACTIONBUTTON1", [[ local down = ...
       if down then
          self:SetAttribute("macrotext1", "/click ExtraActionButton1")
@@ -492,6 +501,16 @@ end
 
 function GamePadActionsMixin:OpenConfig()
    SlashCmdList["CROSSHOTBAR"]()
+end
+
+function GamePadActionsMixin:ToggleQuickPanel()
+   if not InCombatLockdown() and CrossHotbarQuickPanel then
+      if CrossHotbarQuickPanel:IsShown() then
+         CrossHotbarQuickPanel:Hide()
+      else
+         CrossHotbarQuickPanel:Show()
+      end
+   end
 end
 
 GamePadActionsMixin.Actions = addon:ActionListToTable(Actions)
