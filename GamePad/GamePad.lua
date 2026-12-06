@@ -304,8 +304,12 @@ function GamePadMixin:ConfigActions()
 end
 
 function GamePadMixin:AddMovieButtonHandlers()
+   -- Step aside when Forever's native GamepadMode UI is active (it provides
+   -- GamepadCinematicSkipButton / GamepadMovieSkipButton natively).
    local cinematichandler = function(frame, button)
-      if not addon.GamePad.GamePadEnabled then return end
+      if not addon.GamePad.GamePadEnabled or addon.GamePad:IsBlizzardGamepadUIActive() then
+         return
+      end
       CinematicFrameCloseDialogResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
       CinematicFrameCloseDialogConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
       if frame.closeDialog then
@@ -324,7 +328,9 @@ function GamePadMixin:AddMovieButtonHandlers()
    end
 
    local moviehandler = function(frame, button)
-      if not addon.GamePad.GamePadEnabled then return end
+      if not addon.GamePad.GamePadEnabled or addon.GamePad:IsBlizzardGamepadUIActive() then
+         return
+      end
       MovieFrame.CloseDialog.ResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
       MovieFrame.CloseDialog.ConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
       if frame.CloseDialog then

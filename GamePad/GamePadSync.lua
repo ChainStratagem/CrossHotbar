@@ -147,11 +147,17 @@ function GamePadSyncMixin:ConfigNativeBarResync()
 end
 -- END WORKAROUND: Forever (Camelot) Native Center Bar Trigger-Release Resync
 
+function GamePadSyncMixin:IsBlizzardGamepadUIActive()
+   return WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+      and InputUtil and InputUtil.IsGamepadUIEnabled
+      and InputUtil.IsGamepadUIEnabled()
+      and true or false
+end
+
 function GamePadSyncMixin:SetEditSyncActive(enable)
    if self.SyncBindingsFrame and not InCombatLockdown() then
       local isBlizzardEditActive = enable
-         and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
-         and InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled()
+         and self:IsBlizzardGamepadUIActive()
          and GamepadActionBarEditFrame
          and GamepadActionBarEditFrame.activeMode ~= "INACTIVE"
       self.SyncBindingsFrame:SetAttribute("active", isBlizzardEditActive and true or false)
