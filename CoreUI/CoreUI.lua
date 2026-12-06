@@ -15,44 +15,9 @@ local CoreUI = {
    EditBoxSpacing = 30,
    ActivePopup = nil,
    modals = {},
-   navs = {},
-   navSyncCallbacks = {},
 }
 
 addon.CoreUI = CoreUI
-
--------------------------------------------------------------------------------
--- Gamepad Navigation State
--------------------------------------------------------------------------------
-
-function CoreUI:IsGamepadNavEnabled()
-   return not (addon.Config and addon.Config.GamePad and addon.Config.GamePad.MouseLook)
-end
-
-function CoreUI:RegisterNav(nav)
-   if not nav then return end
-   for _, existing in ipairs(CoreUI.navs) do
-      if existing == nav then return end
-   end
-   table.insert(CoreUI.navs, nav)
-end
-
-function CoreUI:RegisterNavSyncCallback(func)
-   if type(func) ~= "function" then return end
-   table.insert(CoreUI.navSyncCallbacks, func)
-end
-
-function CoreUI:SyncGamepadNav()
-   local enabled = self:IsGamepadNavEnabled()
-   for _, nav in ipairs(CoreUI.navs) do
-      if nav.SetEnabled then
-         nav:SetEnabled(enabled)
-      end
-   end
-   for _, cb in ipairs(CoreUI.navSyncCallbacks) do
-      cb(enabled)
-   end
-end
 
 -------------------------------------------------------------------------------
 -- Dynamic PadActions Binding Lookup
@@ -72,28 +37,24 @@ end
 -- Modal Registry
 -------------------------------------------------------------------------------
 
-function CoreUI:RegisterModal(frame, closeWithMenus, isActiveFunc)
+function CoreUI:RegisterModal(frame, closeWithMenus)
    if not frame then return end
    for _, entry in ipairs(CoreUI.modals) do
       if entry.frame == frame then
          entry.closeWithMenus = closeWithMenus and true or false
-         entry.isActive = isActiveFunc
          return
       end
    end
    table.insert(CoreUI.modals, {
       frame = frame,
       closeWithMenus = closeWithMenus and true or false,
-      isActive = isActiveFunc,
    })
 end
 
 function CoreUI:IsModalOpen(excludeFrame)
    for _, entry in ipairs(CoreUI.modals) do
       if entry.frame and entry.frame ~= excludeFrame and entry.frame:IsShown() then
-         if not entry.isActive or entry.isActive() then
-            return true
-         end
+         return true
       end
    end
    return false

@@ -156,9 +156,7 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
    end
 
    if addon.CoreUI then
-      addon.CoreUI:RegisterModal(self, false, function()
-         return self:IsGamepadNavEnabled()
-      end)
+      addon.CoreUI:RegisterModal(self, false)
       self.nav = addon.CoreUI:AttachGamepadGrid(self, nil, nil, {
          onBack = function()
             self:Hide()
@@ -173,56 +171,16 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
       self.nav:AddRow(self.Options)
    end
 
-   self:SyncGamepadNav()
    self:UpdateFooterLegend()
-end
-
-function CrossHotbarQuickPanelMixin:IsGamepadNavEnabled()
-   if addon.CoreUI and addon.CoreUI.IsGamepadNavEnabled then
-      return addon.CoreUI:IsGamepadNavEnabled()
-   end
-   return not (config and config.GamePad and config.GamePad.MouseLook)
-end
-
-function CrossHotbarQuickPanelMixin:SyncGamepadNav()
-   local useNav = self:IsGamepadNavEnabled()
-   if self.nav then
-      self.nav:SetEnabled(useNav)
-   end
-   if self:IsShown() and addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
-      if useNav and not self.focusPaused then
-         self.focusPaused = true
-         addon.GamePad:UpdateActionBarFocusedState(false)
-      elseif not useNav and self.focusPaused then
-         self.focusPaused = nil
-         addon.GamePad:UpdateActionBarFocusedState()
-      end
-   end
 end
 
 function CrossHotbarQuickPanelMixin:UpdateFooterLegend()
    if not self.Footer then return end
-   local useNav = self:IsGamepadNavEnabled()
-   if useNav then
-      self:SetHeight(374)
-      if self.Options then
-         self.Options:ClearAllPoints()
-         self.Options:SetPoint("BOTTOM", 0, 46)
-      end
-      self.Footer:Show()
-      self.Footer:SetItems({
-         { addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD"), locale.CONFIG_FOOTER_NAVIGATE },
-         { addon:GetButtonIcon("FACED"), locale.CONFIG_FOOTER_SELECT },
-         { addon:GetButtonIcon("FACER"), locale.COMMON_CLOSE },
-      })
-   else
-      self.Footer:Hide()
-      self:SetHeight(344)
-      if self.Options then
-         self.Options:ClearAllPoints()
-         self.Options:SetPoint("BOTTOM", 0, 16)
-      end
-   end
+   self.Footer:SetItems({
+      { addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD"), locale.CONFIG_FOOTER_NAVIGATE },
+      { addon:GetButtonIcon("FACED"), locale.CONFIG_FOOTER_SELECT },
+      { addon:GetButtonIcon("FACER"), locale.COMMON_CLOSE },
+   })
 end
 
 function CrossHotbarQuickPanelMixin:OnShow()
@@ -235,7 +193,9 @@ function CrossHotbarQuickPanelMixin:OnShow()
    if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
       addon.GamePad:UpdateMouseLookForMenus()
    end
-   self:SyncGamepadNav()
+   if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
+      addon.GamePad:UpdateActionBarFocusedState(false)
+   end
    if self.PageText then
       self.PageText:SetText(chb:GetSetStatusText(nil, "FULL"))
    end
@@ -268,11 +228,8 @@ function CrossHotbarQuickPanelMixin:OnHide()
    if not chb:IsGridPinned() then
       chb:ShowGrid(false, false)
    end
-   if self.focusPaused then
-      self.focusPaused = nil
-      if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
-         addon.GamePad:UpdateActionBarFocusedState()
-      end
+   if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
+      addon.GamePad:UpdateActionBarFocusedState()
    end
    if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
       addon.GamePad:UpdateMouseLookForMenus()
