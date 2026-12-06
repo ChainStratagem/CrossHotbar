@@ -253,11 +253,43 @@ function CrossHotbarMixin:SetupCrosshotbar()
    self:BuildSetMap()
    self:SetupPageStatus()
 
-   if WXHBDialog then
-      WXHBDialog.TitleContainer.TitleText:SetText(locale.WXHB_DIALOG_TITLE)
-      WXHBDialog.LayoutFrame.ScaleSlider.Title:SetText(locale.WXHB_DIALOG_SCALE)
-      WXHBDialog.LayoutFrame.Options:SetText(locale.WXHB_DIALOG_OPTIONS)
+   if CrossHotbarQuickPanel then
+      CrossHotbarQuickPanel.TitleText:SetText(locale.WXHB_QUICK_PANEL_TITLE)
+      CrossHotbarQuickPanel.PresetLabel:SetText(locale.PRESET_DROPDOWN_LABEL)
+      CrossHotbarQuickPanel.PresetDropdown:SetDefaultText(locale.PRESET_DROPDOWN_LABEL)
+      CrossHotbarQuickPanel.PresetDropdown:SetupMenu(function(owner, rootDescription)
+         rootDescription:CreateTitle(locale.PRESET_DROPDOWN_TITLE)
+         for i, p in ipairs(CrossHotbar_DB.Presets) do
+            rootDescription:CreateRadio(
+               p.Name,
+               function(idx) return CrossHotbar_DB.ActivePreset == idx end,
+               function(idx)
+                  CrossHotbar_DB.ActivePreset = idx
+                  if addon.ConfigUI then
+                     addon.ConfigUI.preset = idx
+                  end
+                  addon:StorePreset(config, CrossHotbar_DB.Presets[idx])
+                  if addon.ConfigUI then
+                     addon.ConfigUI:Refresh(true)
+                  else
+                     addon:ApplyConfig(true)
+                  end
+               end,
+               i
+            )
+         end
+      end)
+      CrossHotbarQuickPanel.ScaleSlider.titleLabel = locale.WXHB_QUICK_PANEL_SCALE
+      CrossHotbarQuickPanel.ScaleSlider.Title:SetText(locale.WXHB_QUICK_PANEL_SCALE)
+      CrossHotbarQuickPanel.LockBarCheck.Label:SetText(locale.WXHB_QUICK_PANEL_LOCK_BAR)
+      CrossHotbarQuickPanel.Options:SetText(locale.WXHB_QUICK_PANEL_OPTIONS)
    end
+   if WXHBCrossHotbarMover then
+      WXHBCrossHotbarMover.tooltipTitle = locale.WXHB_QUICK_PANEL_TITLE
+      WXHBCrossHotbarMover.tooltipHint = locale.WXHB_MOVER_TOOLTIP
+      WXHBCrossHotbarMover.tooltipHintLocked = locale.WXHB_MOVER_TOOLTIP_LOCKED
+   end
+   self:SetBarLocked(addon:GetConfigDBValue("BarLocked"))
 end
 
 function CrossHotbarMixin:SetupPageStatus()
@@ -362,6 +394,14 @@ function CrossHotbarMixin:ApplyConfig()
    
    self:UpdateCrosshotbar()
 
+   if self:IsGridPinned() then
+      self:ShowGrid(true, true)
+   end
+
+   if CrossHotbarQuickPanel and CrossHotbarQuickPanel.PresetDropdown then
+      CrossHotbarQuickPanel.PresetDropdown:Update()
+   end
+
    if self.appliedActionBarHide ~= nil and config.Interface.ActionBarHide ~= self.appliedActionBarHide then
       self.appliedActionBarHide = config.Interface.ActionBarHide
       if addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
@@ -388,6 +428,7 @@ function CrossHotbarMixin:OnLoad()
 
    self:RegisterEvent("PLAYER_ENTERING_WORLD")
    self:RegisterEvent("PLAYER_REGEN_DISABLED")
+   self:RegisterEvent("PLAYER_REGEN_ENABLED")
    self:RegisterEvent("PLAYER_LOGOUT")
    self:RegisterEvent("ACTIONBAR_SHOWGRID")
    self:RegisterEvent("ACTIONBAR_HIDEGRID")
@@ -412,16 +453,40 @@ function CrossHotbarMixin:GetSetStatusText(setIdx)
    return string.format("%s  [%d:%d]", baseName, info.lPage, info.rPage)
 end
 
+function CrossHotbarMixin:StepSet(delta)
+   if InCombatLockdown() then return end
+   local numSets = self:GetAttribute("numSets") or NUM_SETS
+   local cur = self:GetAttribute("activeset") or 1
+   local newset = ((cur - 1 + delta) % numSets) + 1
+   self:SetAttribute("state-page", newset)
+end
+
+function CrossHotbarMixin:SetBarLocked(locked)
+   locked = locked and true or false
+   addon:SetConfigDBValue("BarLocked", locked)
+   if WXHBCrossHotbarMover then
+      WXHBCrossHotbarMover.barLocked = locked
+      WXHBCrossHotbarMover.MoverTexture:SetAlpha(locked and 0.35 or 1.0)
+   end
+   if CrossHotbarQuickPanel and CrossHotbarQuickPanel.LockBarCheck then
+      CrossHotbarQuickPanel.LockBarCheck:SetChecked(locked)
+   end
+end
+
 function CrossHotbarMixin:UpdatePageStatus()
    local activeset = self:GetAttribute("activeset")
-   if activeset and self.PageStatusFrame then
-      self.PageStatusFrame.frameText:SetText(self:GetSetStatusText(activeset))
+   local statusText = activeset and self:GetSetStatusText(activeset)
+   if statusText and self.PageStatusFrame then
+      self.PageStatusFrame.frameText:SetText(statusText)
       if not InCombatLockdown() then
          self.PageStatusFrame:SetSize(
             math.max(60, self.PageStatusFrame.frameText:GetStringWidth() + 8),
             self.PageStatusFrame.frameText:GetStringHeight() + 4
          )
       end
+   end
+   if statusText and CrossHotbarQuickPanel and CrossHotbarQuickPanel.PageText then
+      CrossHotbarQuickPanel.PageText:SetText(statusText)
    end
 end
 
@@ -447,16 +512,27 @@ function CrossHotbarMixin:OnEvent(event, ...)
       ]])
       self.PageStatusFrame:Show()
    elseif ( event == "PLAYER_REGEN_DISABLED" ) then
-         self:ShowGrid(false)
+      if WXHBCrossHotbarMover then
+         WXHBCrossHotbarMover.isDragging = nil
+         WXHBCrossHotbarMover.DragTexture:Hide()
+      end
+      if CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown() then
+         CrossHotbarQuickPanel:Hide()
+      end
+      self:ShowGrid(false, false)
+   elseif ( event == "PLAYER_REGEN_ENABLED" ) then
+      if self.gridShown and not self:IsGridPinned() then
+         self:ShowGrid(false, false)
+      end
    elseif ( event == "ACTIONBAR_SHOWGRID" ) then
       if not InCombatLockdown() and
-         not self.editMode then 
-         self:ShowGrid(true)
+         not self:IsGridPinned() then 
+         self:ShowGrid(true, false)
       end
    elseif ( event == "ACTIONBAR_HIDEGRID" ) then
       if not InCombatLockdown() and
-         not self.editMode then 
-         self:ShowGrid(false)
+         not self:IsGridPinned() then 
+         self:ShowGrid(false, false)
       end
    elseif ( event == "PLAYER_LOGOUT" ) then
       local activeset = self:GetAttribute("activeset")
@@ -590,26 +666,38 @@ function CrossHotbarMixin:AddPageHandler()
 end
 
 
-function CrossHotbarMixin:SetEditMode(enable)
-   self.editMode = enable
-   self:ShowGrid(enable)
+function CrossHotbarMixin:IsGridPinned()
+   return self.editMode
+      or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
+      or (WXHBCrossHotbarMover and WXHBCrossHotbarMover.isDragging)
+      or false
 end
 
-function CrossHotbarMixin:ShowGrid(enable)
+function CrossHotbarMixin:SetEditMode(enable)
+   self.editMode = enable
+   local pinned = self:IsGridPinned()
+   self:ShowGrid(enable or pinned, pinned)
+end
+
+function CrossHotbarMixin:ShowGrid(enable, pinButtons)
    if not InCombatLockdown() then 
+      if pinButtons == nil then
+         pinButtons = self:IsGridPinned()
+      end
+      self.gridShown = enable and true or false
       if enable then
          self:SetFrameStrata("HIGH")
       else
          self:SetFrameStrata("MEDIUM")
       end
       for k,hotbar in pairs(self.LHotbar) do            
-         hotbar:ShowGrid(enable)
+         hotbar:ShowGrid(enable, pinButtons)
       end
       for k,hotbar in pairs(self.RHotbar) do        
-         hotbar:ShowGrid(enable)
+         hotbar:ShowGrid(enable, pinButtons)
       end
       for k,hotbar in pairs(self.MHotbar) do        
-         hotbar:ShowGrid(enable)
+         hotbar:ShowGrid(enable, pinButtons)
       end
    end                           
 end
@@ -650,9 +738,11 @@ function CrossHotbarMixin:ScaleCrosshotbar(scale)
       end
       self:SetScale(scale)
       self.PageStatusFrame:SetScale(scale)
-      WXHBCrossHotbarMover_Texture:SetHeight(self:GetHeight()*0.6*scale)
-      WXHBCrossHotbarDrag_Texture:SetWidth(self:GetWidth()*scale)
-      WXHBCrossHotbarDrag_Texture:SetHeight(self:GetHeight()*scale)
+      local moverHeight = self:GetHeight() * 0.6 * scale
+      WXHBCrossHotbarMover:SetHeight(math.max(36, moverHeight + 16))
+      WXHBCrossHotbarMover.MoverTexture:SetHeight(moverHeight)
+      WXHBCrossHotbarMover.DragTexture:SetWidth(self:GetWidth() * scale)
+      WXHBCrossHotbarMover.DragTexture:SetHeight(self:GetHeight() * scale)
    end
 end
 

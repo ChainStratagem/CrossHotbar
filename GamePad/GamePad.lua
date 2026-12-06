@@ -173,7 +173,7 @@ function GamePadMixin:ConfigGamePad()
    self.GamePadAutoEnable = GetCVar('GamePadCursorAutoEnable')
 
    if self.MouseLookEnabled then      
-      self.MouseLookState = IsMouselooking();
+      self.MouseLookState = IsMouselooking()
       self.MouseOnUpdateFrame:Show()
    end
    
@@ -190,12 +190,12 @@ function GamePadMixin:ClearActions()
 
    ClearOverrideBindings(self)
    
-   ClearOverrideBindings(self.LeftTriggerButton);
-   ClearOverrideBindings(self.RightTriggerButton);
-   ClearOverrideBindings(self.LeftShoulderButton);
-   ClearOverrideBindings(self.RightShoulderButton);
-   ClearOverrideBindings(self.LeftPaddleButton);
-   ClearOverrideBindings(self.RightPaddleButton);
+   ClearOverrideBindings(self.LeftTriggerButton)
+   ClearOverrideBindings(self.RightTriggerButton)
+   ClearOverrideBindings(self.LeftShoulderButton)
+   ClearOverrideBindings(self.RightShoulderButton)
+   ClearOverrideBindings(self.LeftPaddleButton)
+   ClearOverrideBindings(self.RightPaddleButton)
 
    self:SetAttribute("lastModName", nil)
    for i,button in ipairs(GamePadButtonList) do

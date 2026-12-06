@@ -226,8 +226,8 @@ function HotbarMixin:AddActionBar()
          -- Custom range indicator
          self.Buttons[i].chRangeDot = parentOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
          self.Buttons[i].chRangeDot:SetText(RANGE_INDICATOR)
-         self.Buttons[i].chRangeDot:SetSize(self.Buttons[i]:GetWidth(), 16);
-         self.Buttons[i].chRangeDot:SetPoint("TOPLEFT", self.Buttons[i], "TOPLEFT");               
+         self.Buttons[i].chRangeDot:SetSize(self.Buttons[i]:GetWidth(), 16)
+         self.Buttons[i].chRangeDot:SetPoint("TOPLEFT", self.Buttons[i], "TOPLEFT")
          self.Buttons[i].chRangeDot:SetJustifyH("CENTER")
          self.Buttons[i].chRangeDot:Hide()
          -- Custom range overlay
@@ -242,8 +242,8 @@ function HotbarMixin:AddActionBar()
          -- Custom hotkey
          self.Buttons[i].chHotKey = parentOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
          self.Buttons[i].chHotKey:SetText(RANGE_INDICATOR)
-         self.Buttons[i].chHotKey:SetSize(self.Buttons[i]:GetWidth(), 16);
-         self.Buttons[i].chHotKey:SetPoint("TOPRIGHT", self.Buttons[i], "TOPRIGHT");               
+         self.Buttons[i].chHotKey:SetSize(self.Buttons[i]:GetWidth(), 16)
+         self.Buttons[i].chHotKey:SetPoint("TOPRIGHT", self.Buttons[i], "TOPRIGHT")
          self.Buttons[i].chHotKey:SetJustifyH("RIGHT")
          self.Buttons[i].chHotKey:SetDrawLayer("OVERLAY", 6)
          self.Buttons[i].chHotKey:Hide()
@@ -733,7 +733,9 @@ function HotbarMixin:UpdateHotkeys()
    end
 end
 
-function HotbarMixin:ShowGrid(enable)
+local CROSSHOTBAR_SHOW_GRID_REASON = 256
+
+function HotbarMixin:ShowGrid(enable, pinButtons)
    local currentstate = self:GetAttribute("currentstate")
 
    if enable then
@@ -756,6 +758,15 @@ function HotbarMixin:ShowGrid(enable)
       self:SetAttribute("wxhbtype", config.Hotbar.WXHBType)
       self:SetAttribute("state-hotbar-visibility", currentstate)
       self:UpdateHotkeys()
+   end
+
+   local showButtonGrid = (enable and pinButtons) and true or false
+   if self.Buttons then
+      for _, button in ipairs(self.Buttons) do
+         if button.SetShowGrid then
+            button:SetShowGrid(showButtonGrid, CROSSHOTBAR_SHOW_GRID_REASON)
+         end
+      end
    end
 end
 

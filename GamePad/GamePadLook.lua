@@ -79,8 +79,8 @@ function GamePadLookMixin:HoldCameraLook(isheld)
          if isheld then   
             self.GamePadLeftClickCache = GetCVar('GamePadCursorLeftClick')
             self.GamePadRightClickCache = GetCVar('GamePadCursorRightClick')
-            SetCVar('GamePadCursorLeftClick', 'NONE');
-            SetCVar('GamePadCursorRightClick', 'NONE');
+            SetCVar('GamePadCursorLeftClick', 'NONE')
+            SetCVar('GamePadCursorRightClick', 'NONE')
          else
             SetCVar('GamePadCursorLeftClick', self.GamePadLeftClickCache)
             SetCVar('GamePadCursorRightClick', self.GamePadRightClickCache) 
@@ -127,8 +127,8 @@ function GamePadLookMixin:SetGamePadMouse(enable)
             SetCVar('GamePadCursorAutoEnable', 0)
             SetCVar('GamePadCursorAutoDisableSticks', 0)
             SetCVar('GamePadCursorAutoDisableJump', 0)
-            SetCVar('GamePadCursorLeftClick', self.GamePadLeftClick);
-            SetCVar('GamePadCursorRightClick', self.GamePadRightClick);
+            SetCVar('GamePadCursorLeftClick', self.GamePadLeftClick)
+            SetCVar('GamePadCursorRightClick', self.GamePadRightClick)
             self.GamePadMouseMode = true
             SetGamePadCursorControl(true)
             self:GPPlaySound(100)
@@ -136,8 +136,8 @@ function GamePadLookMixin:SetGamePadMouse(enable)
             SetCVar('GamePadCursorAutoEnable', self.GamePadAutoEnable)
             SetCVar('GamePadCursorAutoDisableSticks', self.GamePadAutoDisableSticks)
             SetCVar('GamePadCursorAutoDisableJump', self.GamePadAutoDisableJump)
-            SetCVar('GamePadCursorLeftClick', 'NONE');
-            SetCVar('GamePadCursorRightClick', 'NONE');      
+            SetCVar('GamePadCursorLeftClick', 'NONE')
+            SetCVar('GamePadCursorRightClick', 'NONE')
             self.GamePadMouseMode = false
             SetGamePadCursorControl(false)
             self:GPPlaySound(100)
@@ -228,7 +228,7 @@ function GamePadLookMixin:CreateLookStatusFrame()
 end
 
 function GamePadLookMixin:CreateLookUpdateHooks()
-   self.MouseLookState = IsMouselooking();
+   self.MouseLookState = IsMouselooking()
    self.MouseOnUpdateFrame = CreateFrame("Frame", ADDON .. "OnUpdateFrame")
    
    function self.MouseOnUpdateFrame:onUpdate(...)

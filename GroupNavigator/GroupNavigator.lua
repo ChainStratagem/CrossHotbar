@@ -165,9 +165,9 @@ function GroupNavigatorMixin:ApplyConfig()
    end
    self:Execute([[ self:ClearBindings(); self:RunAttribute("SetActionBindings", "") ]])
 
-   self.SoftTargetFrame.activeHighlight:SetVertexColor(unpack(config.Interface.UnitTargetActiveColor));
+   self.SoftTargetFrame.activeHighlight:SetVertexColor(unpack(config.Interface.UnitTargetActiveColor))
    self.SoftTargetFrame.activeHighlight.isEnabled = config.Interface.UnitTargetActiveEnable
-   self.SoftTargetFrame.inactiveHighlight:SetVertexColor(unpack(config.Interface.UnitTargetInActiveColor));
+   self.SoftTargetFrame.inactiveHighlight:SetVertexColor(unpack(config.Interface.UnitTargetInActiveColor))
    self.SoftTargetFrame.inactiveHighlight.isEnabled = config.Interface.UnitTargetInActiveEnable
 
    local padding = config.Interface.UnitTargetPadding
@@ -893,20 +893,20 @@ local InitGroupNavigator = function()
    SoftTargetFrame:SetPoint("TOP", UIParent, "LEFT", 0, 0)
    
    SoftTargetFrame.activeHighlight = SoftTargetFrame:CreateTexture(nil, "OVERLAY")
-   SoftTargetFrame.activeHighlight:SetTexture("Interface\\RaidFrame\\Raid-FrameHighlights");
-   SoftTargetFrame.activeHighlight:SetTexCoord(0.00781250, 0.55468750, 0.28906250, 0.55468750 );
+   SoftTargetFrame.activeHighlight:SetTexture("Interface\\RaidFrame\\Raid-FrameHighlights")
+   SoftTargetFrame.activeHighlight:SetTexCoord(0.00781250, 0.55468750, 0.28906250, 0.55468750 )
    SoftTargetFrame.activeHighlight:SetPoint("TOPLEFT", SoftTargetFrame, "TOPLEFT", -5, 5)
    SoftTargetFrame.activeHighlight:SetPoint("BOTTOMRIGHT", SoftTargetFrame, "BOTTOMRIGHT", 5, -5)
-   SoftTargetFrame.activeHighlight:SetVertexColor(1.0, 1.0, 1.0);
+   SoftTargetFrame.activeHighlight:SetVertexColor(1.0, 1.0, 1.0)
    SoftTargetFrame.activeHighlight.isEnabled = true
    SoftTargetFrame.activeHighlight:Hide()
    
    SoftTargetFrame.inactiveHighlight = SoftTargetFrame:CreateTexture(nil, "OVERLAY")
-   SoftTargetFrame.inactiveHighlight:SetTexture("Interface\\RaidFrame\\Raid-FrameHighlights");
-   SoftTargetFrame.inactiveHighlight:SetTexCoord(0.00781250, 0.55468750, 0.28906250, 0.55468750 );
+   SoftTargetFrame.inactiveHighlight:SetTexture("Interface\\RaidFrame\\Raid-FrameHighlights")
+   SoftTargetFrame.inactiveHighlight:SetTexCoord(0.00781250, 0.55468750, 0.28906250, 0.55468750 )
    SoftTargetFrame.inactiveHighlight:SetPoint("TOPLEFT", SoftTargetFrame, "TOPLEFT", -5, 5)
    SoftTargetFrame.inactiveHighlight:SetPoint("BOTTOMRIGHT", SoftTargetFrame, "BOTTOMRIGHT", 5, -5)
-   SoftTargetFrame.inactiveHighlight:SetVertexColor(0.2, 1.0, 0.6);
+   SoftTargetFrame.inactiveHighlight:SetVertexColor(0.2, 1.0, 0.6)
    SoftTargetFrame.inactiveHighlight.isEnabled = true
    SoftTargetFrame.inactiveHighlight:Hide()
    

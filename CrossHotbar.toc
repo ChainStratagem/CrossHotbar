@@ -10,6 +10,7 @@ Libs\LibStub\LibStub.lua
 #@end-no-lib-strip@
 
 Config/Config.xml
+CoreUI/CoreUI.xml
 CrossHotbar/CrossHotbar.xml
 GroupNavigator/GroupNavigator.xml
 GamePad/GamePad.xml

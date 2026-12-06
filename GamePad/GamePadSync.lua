@@ -320,7 +320,7 @@ function GamePadSyncMixin:AddSyncHandlers()
          GamepadMainActionBarFrame and
          GamepadMainActionBarFrame.UpdateActionBarFocusedState then
          -- Taints
-         -- GamepadSharedUtility.InputBindingManager:BindToCoreBindingActive(function(_, ...) self:UpdateActionBarFocusedState(...) end);
+         -- GamepadSharedUtility.InputBindingManager:BindToCoreBindingActive(function(_, ...) self:UpdateActionBarFocusedState(...) end)
 
          hooksecurefunc(GamepadMainActionBarFrame, "UpdateActionBarFocusedState", function(_, ...) self:UpdateActionBarFocusedState(...) end)
          hooksecurefunc(GamepadActionBarEditFrame, "EnterEditMode", function(_, ...) self:EditMode(...) end)
@@ -384,5 +384,5 @@ end
 
 function GamePadSyncMixin:IsGamePadActive()
    local focus = self:GetAttribute("FocusState")
-   return focus;
+   return focus
 end

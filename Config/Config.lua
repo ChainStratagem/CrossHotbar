@@ -416,7 +416,7 @@ function addon:GetConfigDBValue(name)
 end
 
 function addon:SetConfigDBValue(name, value)
-   if CrossHotbar_DB and name and value then
+   if CrossHotbar_DB and name and value ~= nil then
       CrossHotbar_DB[name] = value 
    end
 end
@@ -583,7 +583,7 @@ function addon:InitConfig(addonName)
          }
       end
       
-      local preset = CrossHotbar_DB.ActivePreset;
+      local preset = CrossHotbar_DB.ActivePreset
       
       local hassaves = false
       for k,p in pairs(CrossHotbar_DB.Presets) do

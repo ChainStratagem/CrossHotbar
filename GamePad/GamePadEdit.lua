@@ -28,9 +28,6 @@ function WXHBCrosshotbarEditBindingInfoMixin:OnLoad()
    
    self.ActionName:SetText(locale.COMMON_EMPTY)   
    self.BindInstructionText:SetText(locale.WXHB_EDIT_SELECT_INFO_FRAME_TITLE)
-
-   tinsert(UISpecialFrames, self:GetName())
-   self:RegisterEvent("PLAYER_REGEN_DISABLED")
 end
 
 function WXHBCrosshotbarEditBindingInfoMixin:OnHide()
@@ -39,12 +36,6 @@ function WXHBCrosshotbarEditBindingInfoMixin:OnHide()
       ClearOverrideBindings(self)
    end
    addon.GamePad:EditMode(false)
-end
-
-function WXHBCrosshotbarEditBindingInfoMixin:OnEvent(event)
-   if event == "PLAYER_REGEN_DISABLED" and self:IsShown() then
-      self:Hide()
-   end
 end
 
 local MODIFIER_ACTION_NAMES = {
@@ -112,7 +103,7 @@ local function FormatModifierPrefix(modifier, useTrig, trigLabel)
 end
 
 function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend(isPickup)
-   if not self.FooterLegend then return end
+   if not self.Footer then return end
 
    local items = {}
 
@@ -194,7 +185,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend(isPickup)
       end
    end
 
-   self.FooterLegend:SetText(table.concat(items, "    "))
+   self.Footer:SetItems(items)
 end
 
 function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, subname, iconTexture, tooltipSetterFunc, ...)
@@ -233,11 +224,6 @@ end
 
 WXHBCrosshotbarBindingDialogMixin = {}
 
-function WXHBCrosshotbarBindingDialogMixin:OnLoad()
-   tinsert(UISpecialFrames, self:GetName())
-   self:RegisterEvent("PLAYER_REGEN_DISABLED")
-end
-
 function WXHBCrosshotbarBindingDialogMixin:OnShow()
    if not InCombatLockdown() then
       addon.GamePad:UpdateActionBarFocusedState(false)
@@ -250,12 +236,6 @@ function WXHBCrosshotbarBindingDialogMixin:OnHide()
    if not InCombatLockdown() then
       addon.GamePad:UpdateActionBarFocusedState()
       ClearOverrideBindings(self)
-   end
-end
-
-function WXHBCrosshotbarBindingDialogMixin:OnEvent(event)
-   if event == "PLAYER_REGEN_DISABLED" and self:IsShown() then
-      self:Hide()
    end
 end
 
@@ -387,12 +367,15 @@ function GamePadEditMixin:EditMode(enable)
       if enable then
          self:SetAttribute("EditMode", true)
          self.editBinding = nil
+         addon.Crosshotbar:SetEditMode(true)
+         if CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown() then
+            CrossHotbarQuickPanel:Hide()
+         end
          self:SetEditSyncActive(true)
          self:UpdateEditCancelActive()
          WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay()
          WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend()
          WXHBCrosshotbarBindingInfoFrame:Show()
-         addon.Crosshotbar:SetEditMode(true)
          
       else
          self:SetAttribute("EditMode", false)
@@ -420,20 +403,20 @@ function GamePadEditMixin:SetEditIcon(bindingInfo)
                                                              GameTooltip.SetItemByID,
                                                              bindingInfo.itemID)
       elseif bindingInfo.bindType == BINDTYPE.MACRO then
-	local macroName, macroActionTexture = GetMacroInfo(bindingInfo.macroIndex)
-        WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay(locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
-                                                            macroName,
-                                                            nil,
-                                                            macroActionTexture)  
+         local macroName, macroActionTexture = GetMacroInfo(bindingInfo.macroIndex)
+         WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay(locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
+                                                             macroName,
+                                                             nil,
+                                                             macroActionTexture)
       elseif bindingInfo.bindType == BINDTYPE.SPELL then
-	local spellInfo = C_Spell.GetSpellInfo(bindingInfo.spellID)
-        local subname = C_Spell.GetSpellSubtext(bindingInfo.spellID)
-        WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay(locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
-                                                            spellInfo.name,
-                                                            subname,
-                                                            spellInfo.iconID,
-                                                            GameTooltip.SetSpellByID,
-                                                            bindingInfo.spellID)
+         local spellInfo = C_Spell.GetSpellInfo(bindingInfo.spellID)
+         local subname = C_Spell.GetSpellSubtext(bindingInfo.spellID)
+         WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay(locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
+                                                             spellInfo.name,
+                                                             subname,
+                                                             spellInfo.iconID,
+                                                             GameTooltip.SetSpellByID,
+                                                             bindingInfo.spellID)
       elseif bindingInfo.bindType == BINDTYPE.SPELLBOOK then
          local spellBookItemInfo = C_SpellBook.GetSpellBookItemInfo(bindingInfo.slotIndex, bindingInfo.spellBank)
          WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay(locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
@@ -444,13 +427,13 @@ function GamePadEditMixin:SetEditIcon(bindingInfo)
                                                              bindingInfo.slotIndex,
                                                              bindingInfo.spellBank)
       elseif bindingInfo.bindType == BINDTYPE.EQUIP then
-	local name, iconID = C_EquipmentSet.GetEquipmentSetInfo(bindingInfo.setID)
-        WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay(locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
-                                                            name,
-                                                            nil,
-                                                            iconID,
-                                                            GameTooltip.SetEquipmentSet,
-                                                            bindingInfo.setID)
+         local name, iconID = C_EquipmentSet.GetEquipmentSetInfo(bindingInfo.setID)
+         WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay(locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
+                                                             name,
+                                                             nil,
+                                                             iconID,
+                                                             GameTooltip.SetEquipmentSet,
+                                                             bindingInfo.setID)
       elseif bindingInfo.bindType == BINDTYPE.OUTFIT then
          if bindingInfo.outfitID == 0 then
             local spellInfo = C_Spell.GetSpellInfo(Constants.TransmogOutfitDataConsts.CLEAR_TRANSMOG_OUTFIT_MANUAL_SPELL_ID)

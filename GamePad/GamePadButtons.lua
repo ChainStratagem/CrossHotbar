@@ -48,7 +48,7 @@ local SetButtonPairState = [[
    if GamePad ~= nil and type ~= 0 then
 
       local state = GamePad:GetAttribute(pairname.."state")
-      local found, newstate = self:RunAttribute('CalculatePairState', down, state, button);
+      local found, newstate = self:RunAttribute('CalculatePairState', down, state, button)
 
       if found then
          GamePad:SetAttribute("state-"..pairname, newstate)
@@ -90,7 +90,7 @@ local SetButtonExpanded = [[
                Crosshotbar:RunAttribute("update-expanded")
             end
          else
-            local found, newstate = self:RunAttribute('CalculatePairState', false, state, button);
+            local found, newstate = self:RunAttribute('CalculatePairState', false, state, button)
             if found then
                GamePad:SetAttribute("state-trigger", newstate)
             else
@@ -210,7 +210,7 @@ function GamePadButtonsMixin:CreatePairButton(ButtonName)
    Button:SetPoint("TOP", self, "LEFT", 0, 0)
    Button:RegisterForClicks("AnyDown", "AnyUp")
    Button:SetAttribute("useOnKeyDown", true)
-   Button:SetAttribute("CalculatePairState", CalculatePairState);
+   Button:SetAttribute("CalculatePairState", CalculatePairState)
    Button:Hide()
    
    SecureHandlerSetFrameRef(Button, 'GamePad', addon.GamePad)
