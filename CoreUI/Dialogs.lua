@@ -265,6 +265,16 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
       end)
 
       cp:SetScript("OnGamePadButtonDown", function(selfCp, button)
+         if not CoreUI:IsPadBind(button, "FACER", "PAD2") and CoreUI:IsGameMenuBind(button) then
+            selfCp.heldDir = nil
+            if not InCombatLockdown() then
+               selfCp:SetPropagateKeyboardInput(true)
+            end
+            return
+         end
+         if not InCombatLockdown() then
+            selfCp:SetPropagateKeyboardInput(false)
+         end
          if CoreUI:IsPadBind(button, "DPADD", "PADDDOWN") then
             selfCp:StepNav("DPADD")
             selfCp.heldDir = "DPADD"
@@ -382,6 +392,15 @@ function CoreUI:ConfirmDialog(message, onConfirm)
       end
 
       dlg:SetScript("OnGamePadButtonDown", function(selfDlg, button)
+         if not CoreUI:IsPadBind(button, "FACER", "PAD2") and CoreUI:IsGameMenuBind(button) then
+            if not InCombatLockdown() then
+               selfDlg:SetPropagateKeyboardInput(true)
+            end
+            return
+         end
+         if not InCombatLockdown() then
+            selfDlg:SetPropagateKeyboardInput(false)
+         end
          if CoreUI:IsPadBind(button, "DPADL", "PADDLEFT")
             or CoreUI:IsPadBind(button, "DPADR", "PADDRIGHT")
          then

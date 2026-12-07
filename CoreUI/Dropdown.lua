@@ -130,6 +130,16 @@ local function GetSharedPopup()
       end
    end)
    popup:SetScript("OnGamePadButtonDown", function(p, button)
+      if not CoreUI:IsPadBind(button, "FACER", "PAD2") and CoreUI:IsGameMenuBind(button) then
+         p.heldDir = nil
+         if not InCombatLockdown() then
+            p:SetPropagateKeyboardInput(true)
+         end
+         return
+      end
+      if not InCombatLockdown() then
+         p:SetPropagateKeyboardInput(false)
+      end
       if #p.selectableRows == 0 then
          p:Hide()
          return

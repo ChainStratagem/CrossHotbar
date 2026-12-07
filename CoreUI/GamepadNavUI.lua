@@ -190,7 +190,18 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
    end)
 
    panelFrame:SetScript("OnGamePadButtonDown", function(selfFrame, button)
+      if not CoreUI:IsPadBind(button, "FACER", "PAD2") and CoreUI:IsGameMenuBind(button) then
+         heldDir = nil
+         if not InCombatLockdown() then
+            selfFrame:SetPropagateKeyboardInput(true)
+         end
+         return
+      end
+
       if CoreUI:IsModalOpen(panelFrame) then
+         if not InCombatLockdown() then
+            selfFrame:SetPropagateKeyboardInput(false)
+         end
          return
       end
 

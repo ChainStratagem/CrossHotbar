@@ -33,6 +33,10 @@ function CoreUI:IsPadBind(pressedButton, slotKey, fallbackPad)
    return pressedButton == fallbackPad
 end
 
+function CoreUI:IsGameMenuBind(button)
+   return button ~= nil and GetBindingAction(button, true) == "TOGGLEGAMEMENU"
+end
+
 -------------------------------------------------------------------------------
 -- Modal Registry
 -------------------------------------------------------------------------------
