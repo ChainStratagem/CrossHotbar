@@ -55,6 +55,15 @@ local ModifierActions = {
         end
       end
    ]]},
+   {"QUICKPANEL", [[ local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+        if GamePad then
+           GamePad:CallMethod("GPPlaySound", 1115)
+           GamePad:CallMethod("ToggleQuickPanel")
+        end
+      end
+   ]]},
    {"EXTRAACTIONBUTTON1", [[ local down = ...
       if down then
          self:SetAttribute("macrotext1", "/click ExtraActionButton1")
@@ -344,8 +353,9 @@ local PageModifierActions = {
             GamePad:CallMethod("GPPlaySound", 1115)
          end
          local Crosshotbar = self:GetFrameRef('Crosshotbar')
-         local newset = abs(Crosshotbar:GetAttribute("activeset") + 1)%6
-         if newset == 0 then newset = 6 end
+         local numSets = Crosshotbar:GetAttribute("numSets") or 7
+         local cur = Crosshotbar:GetAttribute("activeset") or 1
+         local newset = (cur % numSets) + 1
          Crosshotbar:SetAttribute("state-page", newset)
       end
    ]]},
@@ -356,8 +366,9 @@ local PageModifierActions = {
             GamePad:CallMethod("GPPlaySound", 1115)
          end
          local Crosshotbar = self:GetFrameRef('Crosshotbar')
-         local newset = abs(Crosshotbar:GetAttribute("activeset") + 5)%6
-         if newset == 0 then newset = 6 end
+         local numSets = Crosshotbar:GetAttribute("numSets") or 7
+         local cur = Crosshotbar:GetAttribute("activeset") or 1
+         local newset = ((cur - 2) % numSets) + 1
          Crosshotbar:SetAttribute("state-page", newset)
       end
    ]]},
@@ -426,6 +437,17 @@ local PageModifierActions = {
          local newset = 6
          Crosshotbar:SetAttribute("state-page", newset)
       end
+   ]]},
+   {"PAGESEVEN", [[local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+         if GamePad then
+            GamePad:CallMethod("GPPlaySound", 1115)
+         end
+         local Crosshotbar = self:GetFrameRef('Crosshotbar')
+         local newset = 7
+         Crosshotbar:SetAttribute("state-page", newset)
+      end
    ]]}
 }
 
@@ -443,9 +465,11 @@ addon.GamePadActionsMixin = {
 local GamePadActionsMixin = addon.GamePadActionsMixin
 
 function GamePadActionsMixin:GamePadActionsInit()
-   -- Add binding support for ExtraQuestButton.
-   if _G["ExtraQuestButton"] then      
+   -- Add binding support for ExtraQuestButton (runs from ApplyConfig so it
+   -- automatically retries on PLAYER_REGEN_ENABLED if deferred by combat).
+   if not self.extraQuestButtonBound and _G["ExtraQuestButton"] and not InCombatLockdown() then
       SecureHandlerSetFrameRef(self, 'ExtraQuestButton', _G["ExtraQuestButton"])
+      self.extraQuestButtonBound = true
    end
 end
 
@@ -477,6 +501,16 @@ end
 
 function GamePadActionsMixin:OpenConfig()
    SlashCmdList["CROSSHOTBAR"]()
+end
+
+function GamePadActionsMixin:ToggleQuickPanel()
+   if not InCombatLockdown() and CrossHotbarQuickPanel then
+      if CrossHotbarQuickPanel:IsShown() then
+         CrossHotbarQuickPanel:Hide()
+      else
+         CrossHotbarQuickPanel:Show()
+      end
+   end
 end
 
 GamePadActionsMixin.Actions = addon:ActionListToTable(Actions)

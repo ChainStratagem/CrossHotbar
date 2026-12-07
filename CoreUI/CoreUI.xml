@@ -1,0 +1,213 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+  <Script file="CoreUI.lua"/>
+
+  <Frame name="CrossHotbarPanelBorderTemplate" inherits="BackdropTemplate" virtual="true" useParentLevel="true">
+    <KeyValues>
+      <KeyValue key="centerAlpha" value="0.90" type="number"/>
+      <KeyValue key="borderAlpha" value="0.60" type="number"/>
+    </KeyValues>
+    <Layers>
+      <Layer level="BACKGROUND" textureSubLevel="-1">
+        <Texture parentKey="BgFill">
+          <Color r="0.07" g="0.08" b="0.10" a="1"/>
+          <Anchors>
+            <Anchor point="TOPLEFT" x="3" y="-3"/>
+            <Anchor point="BOTTOMRIGHT" x="-3" y="3"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+    </Layers>
+    <Scripts>
+      <OnLoad>
+        self.BgFill:SetAlpha(self.centerAlpha or 0.90)
+        self:SetBackdrop({
+          edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+          edgeSize = 12,
+        })
+        self:SetBackdropBorderColor(0.95, 0.80, 0.30, self.borderAlpha or 0.60)
+      </OnLoad>
+    </Scripts>
+  </Frame>
+
+  <Frame name="CrossHotbarDividerTemplate" virtual="true" useParentLevel="true">
+    <Size y="1"/>
+    <Layers>
+      <Layer level="ARTWORK">
+        <Texture file="Interface\Buttons\WHITE8X8">
+          <Anchors>
+            <Anchor point="TOPLEFT"/>
+            <Anchor point="BOTTOMRIGHT" relativePoint="BOTTOM"/>
+          </Anchors>
+          <Gradient orientation="HORIZONTAL">
+            <MinColor r="0.95" g="0.80" b="0.30" a="0"/>
+            <MaxColor r="0.95" g="0.80" b="0.30" a="0.45"/>
+          </Gradient>
+        </Texture>
+        <Texture file="Interface\Buttons\WHITE8X8">
+          <Anchors>
+            <Anchor point="TOPLEFT" relativePoint="TOP"/>
+            <Anchor point="BOTTOMRIGHT"/>
+          </Anchors>
+          <Gradient orientation="HORIZONTAL">
+            <MinColor r="0.95" g="0.80" b="0.30" a="0.45"/>
+            <MaxColor r="0.95" g="0.80" b="0.30" a="0"/>
+          </Gradient>
+        </Texture>
+      </Layer>
+    </Layers>
+  </Frame>
+
+  <Frame name="CrossHotbarFooterTemplate" virtual="true" useParentLevel="true" mixin="CrossHotbarFooterMixin">
+    <Size y="34"/>
+    <Frames>
+      <Frame parentKey="Divider" inherits="CrossHotbarDividerTemplate">
+        <Anchors>
+          <Anchor point="TOPLEFT"/>
+          <Anchor point="TOPRIGHT"/>
+        </Anchors>
+      </Frame>
+    </Frames>
+    <Layers>
+      <Layer level="ARTWORK">
+        <FontString parentKey="Legend" inherits="GameFontHighlightSmall" justifyH="CENTER">
+          <Anchors>
+            <Anchor point="TOPLEFT" relativeKey="$parent.Divider" relativePoint="BOTTOMLEFT" x="4" y="-6"/>
+            <Anchor point="TOPRIGHT" relativeKey="$parent.Divider" relativePoint="BOTTOMRIGHT" x="-4" y="-6"/>
+          </Anchors>
+        </FontString>
+      </Layer>
+    </Layers>
+  </Frame>
+
+  <Frame name="CrossHotbarDialogTemplate" virtual="true" enableMouse="true" toplevel="true" clampedToScreen="true" hidden="true">
+    <Frames>
+      <Frame parentKey="Border" inherits="CrossHotbarPanelBorderTemplate" setAllPoints="true">
+        <KeyValues>
+          <KeyValue key="centerAlpha" value="0.95" type="number"/>
+          <KeyValue key="borderAlpha" value="0.70" type="number"/>
+        </KeyValues>
+      </Frame>
+    </Frames>
+    <Scripts>
+      <OnLoad>
+        local name = self:GetName()
+        if name then
+           tinsert(UISpecialFrames, name)
+        end
+        self:RegisterEvent("PLAYER_REGEN_DISABLED")
+      </OnLoad>
+      <OnEvent>
+        if event == "PLAYER_REGEN_DISABLED" and self:IsShown() then
+           self:Hide()
+        end
+      </OnEvent>
+    </Scripts>
+  </Frame>
+
+  <Frame name="CrossHotbarTitledDialogTemplate" inherits="CrossHotbarDialogTemplate" virtual="true" movable="true">
+    <Frames>
+      <Frame parentKey="TitleDivider" inherits="CrossHotbarDividerTemplate">
+        <Anchors>
+          <Anchor point="TOPLEFT" x="20" y="-38"/>
+          <Anchor point="TOPRIGHT" x="-20" y="-38"/>
+        </Anchors>
+      </Frame>
+      <Frame parentKey="DragArea" inherits="TitleDragAreaTemplate">
+        <Size y="36"/>
+        <Anchors>
+          <Anchor point="TOPLEFT" x="0" y="0"/>
+          <Anchor point="TOPRIGHT" x="-28" y="0"/>
+        </Anchors>
+      </Frame>
+      <Button parentKey="CloseButton" inherits="UIPanelCloseButton">
+        <Anchors>
+          <Anchor point="TOPRIGHT" x="-1" y="-1"/>
+        </Anchors>
+      </Button>
+    </Frames>
+    <Layers>
+      <Layer level="ARTWORK">
+        <FontString parentKey="TitleText" inherits="GameFontNormalLarge2" justifyH="CENTER">
+          <Anchors>
+            <Anchor point="TOP" x="0" y="-12"/>
+          </Anchors>
+        </FontString>
+      </Layer>
+    </Layers>
+  </Frame>
+
+  <Script file="Dropdown.lua"/>
+
+  <Button name="CrossHotbarDropdownTemplate"
+          inherits="BackdropTemplate"
+          mixin="CrossHotbarDropdownMixin"
+          virtual="true">
+    <Size x="140" y="26"/>
+    <Layers>
+      <Layer level="BACKGROUND">
+        <Texture parentKey="GradBg" file="Interface\Buttons\WHITE8X8">
+          <Anchors>
+            <Anchor point="TOPLEFT" x="1" y="-1"/>
+            <Anchor point="BOTTOMRIGHT" x="-1" y="1"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+      <Layer level="BORDER">
+        <Texture parentKey="BevelTop" file="Interface\Buttons\WHITE8X8">
+          <Size y="1"/>
+          <Anchors>
+            <Anchor point="TOPLEFT" x="1" y="-1"/>
+            <Anchor point="TOPRIGHT" x="-1" y="-1"/>
+          </Anchors>
+        </Texture>
+        <Texture parentKey="BevelLeft" file="Interface\Buttons\WHITE8X8">
+          <Size x="1"/>
+          <Anchors>
+            <Anchor point="TOPLEFT" x="1" y="-1"/>
+            <Anchor point="BOTTOMLEFT" x="1" y="1"/>
+          </Anchors>
+        </Texture>
+        <Texture parentKey="BevelBottom" file="Interface\Buttons\WHITE8X8">
+          <Size y="1"/>
+          <Anchors>
+            <Anchor point="BOTTOMLEFT" x="1" y="1"/>
+            <Anchor point="BOTTOMRIGHT" x="-1" y="1"/>
+          </Anchors>
+        </Texture>
+        <Texture parentKey="BevelRight" file="Interface\Buttons\WHITE8X8">
+          <Size x="1"/>
+          <Anchors>
+            <Anchor point="TOPRIGHT" x="-1" y="-1"/>
+            <Anchor point="BOTTOMRIGHT" x="-1" y="1"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+      <Layer level="HIGHLIGHT">
+        <Texture parentKey="Highlight"
+                 file="Interface\Buttons\WHITE8X8"
+                 alphaMode="ADD"
+                 alpha="0.12">
+          <Anchors>
+            <Anchor point="TOPLEFT" x="1" y="-1"/>
+            <Anchor point="BOTTOMRIGHT" x="-1" y="1"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+    </Layers>
+    <ButtonText parentKey="Text" inherits="GameFontNormalSmall" justifyH="LEFT" wordwrap="false">
+      <Anchors>
+        <Anchor point="LEFT" x="10" y="0"/>
+        <Anchor point="RIGHT" x="-10" y="0"/>
+      </Anchors>
+    </ButtonText>
+    <Scripts>
+      <OnLoad method="OnLoad"/>
+      <OnMouseDown method="OpenMenu"/>
+      <OnHide method="OnHide"/>
+    </Scripts>
+  </Button>
+
+  <Script file="Dialogs.lua"/>
+  <Script file="Widgets.lua"/>
+  <Script file="GamepadNavUI.lua"/>
+</Ui>

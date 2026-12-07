@@ -79,8 +79,8 @@ function GamePadLookMixin:HoldCameraLook(isheld)
          if isheld then   
             self.GamePadLeftClickCache = GetCVar('GamePadCursorLeftClick')
             self.GamePadRightClickCache = GetCVar('GamePadCursorRightClick')
-            SetCVar('GamePadCursorLeftClick', 'NONE');
-            SetCVar('GamePadCursorRightClick', 'NONE');
+            SetCVar('GamePadCursorLeftClick', 'NONE')
+            SetCVar('GamePadCursorRightClick', 'NONE')
          else
             SetCVar('GamePadCursorLeftClick', self.GamePadLeftClickCache)
             SetCVar('GamePadCursorRightClick', self.GamePadRightClickCache) 
@@ -127,8 +127,8 @@ function GamePadLookMixin:SetGamePadMouse(enable)
             SetCVar('GamePadCursorAutoEnable', 0)
             SetCVar('GamePadCursorAutoDisableSticks', 0)
             SetCVar('GamePadCursorAutoDisableJump', 0)
-            SetCVar('GamePadCursorLeftClick', self.GamePadLeftClick);
-            SetCVar('GamePadCursorRightClick', self.GamePadRightClick);
+            SetCVar('GamePadCursorLeftClick', self.GamePadLeftClick)
+            SetCVar('GamePadCursorRightClick', self.GamePadRightClick)
             self.GamePadMouseMode = true
             SetGamePadCursorControl(true)
             self:GPPlaySound(100)
@@ -136,8 +136,8 @@ function GamePadLookMixin:SetGamePadMouse(enable)
             SetCVar('GamePadCursorAutoEnable', self.GamePadAutoEnable)
             SetCVar('GamePadCursorAutoDisableSticks', self.GamePadAutoDisableSticks)
             SetCVar('GamePadCursorAutoDisableJump', self.GamePadAutoDisableJump)
-            SetCVar('GamePadCursorLeftClick', 'NONE');
-            SetCVar('GamePadCursorRightClick', 'NONE');      
+            SetCVar('GamePadCursorLeftClick', 'NONE')
+            SetCVar('GamePadCursorRightClick', 'NONE')
             self.GamePadMouseMode = false
             SetGamePadCursorControl(false)
             self:GPPlaySound(100)
@@ -174,6 +174,8 @@ function GamePadLookMixin:OnSpellTarget()
    elseif self.SpellTargetingStarted then
       if self.GamePadLookEnabled and not self.GamePadMouseMode then                    
          local function togglecvar()
+            -- Abort if a new ground-targeted spell started before release.
+            if SpellIsTargeting() then return end
             -- We need to wait for the click to finish.
             -- 11.0.2 was interacting with the world
             -- while left mouse was down and errored
@@ -227,8 +229,43 @@ function GamePadLookMixin:CreateLookStatusFrame()
    SecureHandlerSetFrameRef(self, "MouseStatusFrame", self.MouseStatusFrame)
 end
 
+local function IsMouseUnlockPanelOpen()
+   return (GameMenuFrame and GameMenuFrame:IsShown())
+      or (SettingsPanel and SettingsPanel:IsShown())
+      or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
+      or (CrossHotbarReloadNoticeFrame and CrossHotbarReloadNoticeFrame:IsShown())
+      or false
+end
+
+function GamePadLookMixin:UpdateMouseLookForMenus()
+   if not self.MouseLookEnabled then
+      self.mouseLookSuspended = false
+      self.savedMouseLookState = false
+      return
+   end
+
+   if IsMouseUnlockPanelOpen() then
+      if not self.mouseLookSuspended then
+         self.savedMouseLookState = self.MouseLookState and true or false
+         self.mouseLookSuspended = true
+         if self.MouseLookState then
+            self:SetMouseLook(false)
+         end
+      end
+   elseif self.mouseLookSuspended then
+      local restore = self.savedMouseLookState
+      self.mouseLookSuspended = false
+      self.savedMouseLookState = false
+      if restore then
+         self:SetMouseLook(true)
+      end
+   end
+end
+
 function GamePadLookMixin:CreateLookUpdateHooks()
-   self.MouseLookState = IsMouselooking();
+   self.MouseLookState = IsMouselooking()
+   self.mouseLookSuspended = false
+   self.savedMouseLookState = false
    self.MouseOnUpdateFrame = CreateFrame("Frame", ADDON .. "OnUpdateFrame")
    
    function self.MouseOnUpdateFrame:onUpdate(...)
@@ -248,19 +285,15 @@ function GamePadLookMixin:CreateLookUpdateHooks()
       hooksecurefunc('SetGamePadCursorControl',  GenerateClosure(self.SetGamePadCursorControl, self))
    end
 
-   local laststate = addon.GamePad.MouseLookState
-   local function UnlockMouse(self, GameMenuFrame)
-      if self.MouseLookEnabled then
-         if GameMenuFrame:IsShown() and addon.GamePad.MouseLookState then
-            laststate = addon.GamePad.MouseLookState
-            self:SetMouseLook(false)
-         else
-            self:SetMouseLook(laststate)
-         end
-      end
+   local syncMenus = GenerateClosure(self.UpdateMouseLookForMenus, self)
+   if GameMenuFrame then
+      GameMenuFrame:HookScript("OnShow", syncMenus)
+      GameMenuFrame:HookScript("OnHide", syncMenus)
    end
-   
-   hooksecurefunc("ToggleGameMenu", GenerateClosure(UnlockMouse, self, GameMenuFrame))
+   if SettingsPanel then
+      SettingsPanel:HookScript("OnShow", syncMenus)
+      SettingsPanel:HookScript("OnHide", syncMenus)
+   end
 end
 
 function GamePadLookMixin:AddMovieLookHandlers()
@@ -269,6 +302,7 @@ function GamePadLookMixin:AddMovieLookHandlers()
 
    local createmousehandler = function(start)
       return function(frame)
+         if addon.GamePad:IsBlizzardGamepadUIActive() then return end
          if addon.GamePad.MouseLookEnabled then
             if IsMouselooking() then
                addon.GamePad:SetMouseLook(not start)
@@ -285,15 +319,10 @@ function GamePadLookMixin:AddMovieLookHandlers()
    local mousehandlerstart = createmousehandler(true)
    local mousehandlerstop = createmousehandler(false)
 
-   if addon.GamePad.MouseLookEnabled or
-      addon.GamePad.GamePadLookEnabled then
-      CinematicFrameCloseDialog:HookScript("OnShow", mousehandlerstart)
-      CinematicFrameCloseDialog:HookScript("OnHide", mousehandlerstop)
-   end
-
-   if addon.GamePad.MouseLookEnabled or
-      addon.GamePad.GamePadLookEnabled then
-      MovieFrame.CloseDialog:HookScript("OnShow", mousehandlerstart)
-      MovieFrame.CloseDialog:HookScript("OnHide", mousehandlerstop)
-   end
+   -- Hook unconditionally; createmousehandler checks MouseLookEnabled and
+   -- GamePadLookEnabled live so toggling either option works without reload.
+   CinematicFrameCloseDialog:HookScript("OnShow", mousehandlerstart)
+   CinematicFrameCloseDialog:HookScript("OnHide", mousehandlerstop)
+   MovieFrame.CloseDialog:HookScript("OnShow", mousehandlerstart)
+   MovieFrame.CloseDialog:HookScript("OnHide", mousehandlerstop)
 end

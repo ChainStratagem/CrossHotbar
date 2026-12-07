@@ -1,59 +1,60 @@
 local ADDON, addon = ...
 local config = addon.Config
 
+-- Pair states:
+--   4 = IDLE
+--   6 = L       (pressed from IDLE)
+--   7 = R       (pressed from IDLE)
+--   3 = LR      (L held, then R)
+--   5 = RL      (R held, then L)
+--   2 = L_POST  (was RL, then R released; distinct from 6 for dblclick == 2)
+--   1 = R_POST  (was LR, then L released; distinct from 7 for dblclick == 2)
 local CalculatePairState = [[
    local down, state, button = ...
+   local isLeft  = (button == "LeftButton")
+   local isRight = (button == "RightButton")
+   if not isLeft and not isRight then
+      return false, state
+   end
 
-   local type = 0
-   if button == "LeftButton" then type = 2 end
-   if button == "RightButton" then type = 3 end
+   local nextState
+   if down then
+      if state == 4 then
+         nextState = isLeft and 6 or 7
+      elseif (state == 6 or state == 2) and isRight then
+         nextState = 3
+      elseif (state == 7 or state == 1) and isLeft then
+         nextState = 5
+      end
+   else
+      if (state == 6 or state == 2) and isLeft then
+         nextState = 4
+      elseif (state == 7 or state == 1) and isRight then
+         nextState = 4
+      elseif state == 3 then
+         nextState = isLeft and 1 or 6
+      elseif state == 5 then
+         nextState = isRight and 2 or 7
+      end
+   end
 
-   local a = 0
-   if state == 6 or state == 3 then a = 2 end
-   if state == 7 or state == 5 then a = 3 end
-
-   local b = a - state + 4
-
-    if a == 0 then
-       a = b
-       b = 0
-    end
-
-    local found = true
-
-    if down and a == 0 then
-       a = type
-    elseif down and b == 0 then
-       b = type
-    elseif not down and a == type then
-       a = 0
-    elseif not down and b == type then
-       b = 0
-    else
-       found = false
-    end
-
-    if found then
-       state = a - b + 4
-    end
-
-    return found, state
+   if nextState then
+      return true, nextState
+   end
+   return false, state
 ]]
 
 local SetButtonPairState = [[
-   local button, down, pairname  = ...
+   local button, down, pairname = ...
 
    local GamePad = self:GetFrameRef('GamePad')
 
-   if GamePad ~= nil and type ~= 0 then
-
+   if GamePad ~= nil then
       local state = GamePad:GetAttribute(pairname.."state")
-      local found, newstate = self:RunAttribute('CalculatePairState', down, state, button);
+      local found, newstate = self:RunAttribute('CalculatePairState', down, state, button)
 
       if found then
          GamePad:SetAttribute("state-"..pairname, newstate)
-      else
-        -- print("Error " .. state .. " " .. a .. " " .. b .. " " .. type)
       end
    end
 ]]
@@ -90,7 +91,7 @@ local SetButtonExpanded = [[
                Crosshotbar:RunAttribute("update-expanded")
             end
          else
-            local found, newstate = self:RunAttribute('CalculatePairState', false, state, button);
+            local found, newstate = self:RunAttribute('CalculatePairState', false, state, button)
             if found then
                GamePad:SetAttribute("state-trigger", newstate)
             else
@@ -178,8 +179,12 @@ function GamePadButtonsMixin:RegisterClickNotifiers()
             local GamePadButtons = self:GetFrameRef('GamePadButtons')
             local editmode = GamePadButtons:GetAttribute("EditMode")
             if editmode then
-               local page = self:GetAttribute("actionpage")
-               local slotID = self:GetID() + ((page - 1) * 12)
+               local slotID = self:GetAttribute("action")
+               if not slotID then
+                  local page = self:GetAttribute("actionpage")
+                  local idx = self:GetAttribute("slotIndex") or 1
+                  slotID = idx + ((page - 1) * 12)
+               end
                GamePadButtons:CallMethod("EditBinding", slotID)
                self:SetAttribute("type", nil)
                return
@@ -206,7 +211,7 @@ function GamePadButtonsMixin:CreatePairButton(ButtonName)
    Button:SetPoint("TOP", self, "LEFT", 0, 0)
    Button:RegisterForClicks("AnyDown", "AnyUp")
    Button:SetAttribute("useOnKeyDown", true)
-   Button:SetAttribute("CalculatePairState", CalculatePairState);
+   Button:SetAttribute("CalculatePairState", CalculatePairState)
    Button:Hide()
    
    SecureHandlerSetFrameRef(Button, 'GamePad', addon.GamePad)

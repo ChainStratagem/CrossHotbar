@@ -82,15 +82,18 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
    local function PageGenerator(cfgKey)
       return function(owner, rootDescription)
          rootDescription:CreateTitle(locale.HOTBAR_PAGE_DROPDOWN_TITLE)
-         for i = 1, 10 do
+         for _, p in ipairs(addon.ValidActionPages) do
+            local label = addon.GetActionPageUsageLabel
+               and addon:GetActionPageUsageLabel(p)
+               or string.format(locale.HOTBAR_PAGE_OPTION_FORMAT, p)
             rootDescription:CreateRadio(
-               string.format(locale.HOTBAR_PAGE_OPTION_FORMAT, i),
-               function(p) return config.Hotbar[cfgKey] == p end,
-               function(p)
-                  config.Hotbar[cfgKey] = p
+               label,
+               function(val) return config.Hotbar[cfgKey] == val end,
+               function(val)
+                  config.Hotbar[cfgKey] = val
                   cfgUI:Refresh(true)
                end,
-               i
+               p
             )
          end
       end
@@ -162,10 +165,29 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
       "TOPLEFT", wxhbSub, "TOPRIGHT", 0, 0
    )
 
+   local condLayoutSub, CondLayoutDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.HOTBAR_COND_LAYOUT_LABEL, DropDownWidth,
+      locale.HOTBAR_COND_LAYOUT_DEFAULT, locale.HOTBAR_COND_LAYOUT_TOOLTIP,
+      ListGenerator(
+         addon.HotbarCondLayoutTypes, locale.HOTBAR_COND_LAYOUT_LABELS, "CondLayoutType", "CondLayoutType"
+      ),
+      "TOPLEFT", WXHBDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
+   )
+
+   local _, WXHBSizeDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.HOTBAR_WXHB_SIZE_LABEL, DropDownWidth,
+      locale.HOTBAR_WXHB_SIZE_DEFAULT, locale.HOTBAR_WXHB_SIZE_TOOLTIP,
+      ListGenerator(
+         addon.HotbarWXHBSizeTypes, locale.HOTBAR_WXHB_SIZE_LABELS, "WXHBSize", "WXHBSize"
+      ),
+      "TOPLEFT", condLayoutSub, "TOPRIGHT", 0, 0
+   )
+
    -- ActionPage section
    local pageHeader = cfgUI:CreateSectionHeader(
       configFrame, locale.HOTBAR_SECTION_ACTIONPAGE, DropDownWidth,
-      "TOPLEFT", WXHBDropDown, "BOTTOMLEFT",
+      "TOPLEFT", CondLayoutDropDown, "BOTTOMLEFT",
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
@@ -242,6 +264,7 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
 
    nav:AddRow(DDAADropDown, HKeyDropDown)
    nav:AddRow(WXHBDropDown, DCLKDropDown)
+   nav:AddRow(CondLayoutDropDown, WXHBSizeDropDown)
    nav:AddRow(LPageDropDown, RPageDropDown)
    nav:AddRow(LRPageDropDown, RLPageDropDown)
    nav:AddRow(lhotbareditbox)
@@ -252,6 +275,9 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
    cfgUI:AddRefreshCallback(self.HotbarFrame, function()
       HKeyDropDown:GenerateMenu()
       WXHBDropDown:GenerateMenu()
+      DCLKDropDown:GenerateMenu()
+      CondLayoutDropDown:GenerateMenu()
+      WXHBSizeDropDown:GenerateMenu()
       DDAADropDown:GenerateMenu()
       LPageDropDown:GenerateMenu()
       RPageDropDown:GenerateMenu()

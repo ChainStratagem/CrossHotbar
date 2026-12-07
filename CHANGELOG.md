@@ -1,5 +1,31 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.31-release
+* Added Quick Settings panel replacing the old scale popup.
+   * Click the center bar or bind the new QUICKPANEL action to open it.
+   * Switch SETs, load presets, change SET display, scale, or lock bar.
+   * Includes full gamepad navigation and a controller button legend.
+* Expanded hotbar paging to 7 SETs and added Action Pages 13-15.
+   * Dynamically orders free page pairs first and labels page assignments.
+      * Keeps free bars on lower SETs for easy customization.
+      * Moves conditional, backbar, and main pages to higher SETs.
+   * Updated SET indicator with display options in Quick Settings.
+   * Added PAGESEVEN action binding.
+* Added Expanded Size option under Hotbar settings.
+   * Choose 4-Button (Front + Back) or 8-Button (Front Only).
+   * 8-Button moves backbar slots 9-12 to the front expanded D-Pad.
+   * Supports shoulder/paddle layer swaps and stays visible on the backbar.
+   * Refined cluster button spacing and active/inactive scaling.
+* Added Conditional Layout option under Hotbar settings.
+   * Places slots 9-12 of a shifted bar on Expanded, Opposite Face, or D-Pad.
+* Hotbar Edit Mode updates.
+   * Restyled the Edit Hotbar window and made FACER the default cancel/exit.
+* Reduced hotbar memory usage.
+* Unified UI reload prompt for settings that require /reload.
+* Known Issue (Forever / GamepadMode):
+   * Changing or removing a GamepadMode binding requires /reload to clear.
+   * Added a workaround so unrelated settings changes do not trigger it.
+
 ## Crosshotbar-1.0.30-release
 * Added built-in mouseover casting while holding CAMERALOOKHOLD.
    * Hotbar spells and items cast on the cursor target while held.

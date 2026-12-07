@@ -6,17 +6,14 @@
   <Script file="GamePadSync.lua"/>
   <Script file="GamePad.lua"/>
 
-  <Frame name="WXHBCrosshotbarEditInfoTemplate" virtual="true" frameStrata="DIALOG">
-    <Frames>
-      <Frame parentKey="Border" inherits="DialogBorderDarkTemplate" setAllPoints="true"/>
-    </Frames>
+  <Frame name="WXHBCrosshotbarEditInfoTemplate" virtual="true">
     <Layers>
       <Layer level="ARTWORK">
-	<FontString name="$parentTitleText" parentKey="TitleText" inherits="GameFontNormalLarge2" text="DEFAULT_TITLE">
-	  <Anchors>
-	    <Anchor point="CENTER" relativeKey="$parent.Border"/>
-	  </Anchors>
-	</FontString>
+        <FontString name="$parentTitleText" parentKey="TitleText" inherits="GameFontNormalLarge2" text="DEFAULT_TITLE">
+          <Anchors>
+            <Anchor point="CENTER"/>
+          </Anchors>
+        </FontString>
       </Layer>
     </Layers>
     <KeyValues>
@@ -24,79 +21,71 @@
     </KeyValues>
   </Frame>
 
-  <Frame name="WXHBCrosshotbarEditBindingsInfoTemplate" virtual="true" mixin="WXHBCrosshotbarEditBindingInfoMixin">
+  <Frame name="WXHBCrosshotbarEditBindingsInfoTemplate" inherits="CrossHotbarDialogTemplate" virtual="true" mixin="WXHBCrosshotbarEditBindingInfoMixin">
     <Frames>
-      <Frame parentKey="Border" inherits="DialogBorderTemplate" setAllPoints="true"/>
       <Frame parentKey="TitleBox" inherits="WXHBCrosshotbarEditInfoTemplate">
-	<Anchors>
-	  <Anchor point="CENTER" relativePoint="TOP" x="0" y="-7"/>
-	</Anchors>
-	<KeyValues>
-          <KeyValue key="backdropInfo" value="BACKDROP_DIALOG_32_32" type="global"/>
-	  <KeyValue key="Title" value="DEFAULT_TITLE" type="global"/>
-	</KeyValues>
+        <Anchors>
+          <Anchor point="TOP" x="0" y="-4"/>
+        </Anchors>
+        <KeyValues>
+          <KeyValue key="Title" value="DEFAULT_TITLE" type="global"/>
+        </KeyValues>
+      </Frame>
+      <Frame parentKey="TitleDivider" inherits="CrossHotbarDividerTemplate">
+        <Anchors>
+          <Anchor point="TOPLEFT" x="20" y="-40"/>
+          <Anchor point="TOPRIGHT" x="-20" y="-40"/>
+        </Anchors>
+      </Frame>
+      <Frame parentKey="Footer" inherits="CrossHotbarFooterTemplate">
+        <Size y="38"/>
+        <Anchors>
+          <Anchor point="BOTTOMLEFT" x="20" y="0"/>
+          <Anchor point="BOTTOMRIGHT" x="-20" y="0"/>
+        </Anchors>
       </Frame>
     </Frames>
     <Layers>
       <Layer level="ARTWORK">
-	<FontString parentKey="BindInstructionText" inherits="GameFontNormalLarge" text="">
-	  <Color color="WHITE_FONT_COLOR"/>
-	  <Anchors>
-	    <Anchor point="TOP" y="-44"/>
-	  </Anchors>
-	</FontString>
-	<FontString parentKey="ActionName" inherits="GameFontNormalLarge2">
-	  <Anchors>
-	    <Anchor point="CENTER" x="0" y="16"/>
-	  </Anchors>
-	</FontString>
-	<Texture parentKey="ActionIcon">
-	  <Size x="40" y="40"/>
-	  <Anchors>
-	    <Anchor point="TOP" relativeKey="$parent.ActionName" relativePoint="BOTTOM" x="0" y="-8"/>
-	  </Anchors>
-	</Texture>
-	<Texture parentKey="FooterDivider">
-	  <Size y="1"/>
-	  <Color r="0.5" g="0.5" b="0.5" a="0.4"/>
-	  <Anchors>
-	    <Anchor point="BOTTOMLEFT" x="22" y="44"/>
-	    <Anchor point="BOTTOMRIGHT" x="-22" y="44"/>
-	  </Anchors>
-	</Texture>
-	<FontString parentKey="FooterLegend" inherits="GameFontHighlightSmall" justifyH="CENTER">
-	  <Anchors>
-	    <Anchor point="TOPLEFT" relativeKey="$parent.FooterDivider" relativePoint="BOTTOMLEFT" x="4" y="-6"/>
-	    <Anchor point="TOPRIGHT" relativeKey="$parent.FooterDivider" relativePoint="BOTTOMRIGHT" x="-4" y="-6"/>
-	  </Anchors>
-	</FontString>
+        <FontString parentKey="BindInstructionText" inherits="GameFontNormalLarge" text="">
+          <Color color="WHITE_FONT_COLOR"/>
+          <Anchors>
+            <Anchor point="TOP" y="-50"/>
+          </Anchors>
+        </FontString>
+        <FontString parentKey="ActionName" inherits="GameFontNormalLarge2">
+          <Anchors>
+            <Anchor point="CENTER" x="0" y="8"/>
+          </Anchors>
+        </FontString>
+        <Texture parentKey="ActionIcon">
+          <Size x="40" y="40"/>
+          <Anchors>
+            <Anchor point="TOP" relativeKey="$parent.ActionName" relativePoint="BOTTOM" x="0" y="-8"/>
+          </Anchors>
+        </Texture>
       </Layer>
     </Layers>
     <Scripts>
       <OnLoad method="OnLoad" inherit="append"/>
       <OnHide method="OnHide" inherit="append"/>
-      <OnEvent method="OnEvent" inherit="append"/>
     </Scripts>
     <Frames>
       <GameTooltip name="$parentActionTooltip" parentKey="ActionTooltip" inherits="GameTooltipTemplate"/>
     </Frames>
   </Frame>
 
-  <Frame name="WXHBCrosshotbarBindingInfoFrame" inherits="WXHBCrosshotbarEditBindingsInfoTemplate" frameStrata="HIGH" hidden="true">
+  <Frame name="WXHBCrosshotbarBindingInfoFrame" inherits="WXHBCrosshotbarEditBindingsInfoTemplate" frameStrata="HIGH">
     <Size x="485" y="220"/>
     <Anchors>
       <Anchor point="CENTER" x="0" y="75"/>
     </Anchors>
     <Frames>
-      <Frame name="WXHBCrosshotbarBindingDialogFrame" parentKey="dialogFrame" inherits="BackdropTemplate" mixin="WXHBCrosshotbarBindingDialogMixin" frameStrata="DIALOG" enableMouse="true" hidden="true">
+      <Frame name="WXHBCrosshotbarBindingDialogFrame" parentKey="dialogFrame" inherits="CrossHotbarDialogTemplate" mixin="WXHBCrosshotbarBindingDialogMixin" frameStrata="DIALOG">
         <Size x="340" y="120"/>
         <Anchors>
           <Anchor point="CENTER" x="0" y="0"/>
         </Anchors>
-
-        <KeyValues>
-          <KeyValue key="backdropInfo" value="BACKDROP_DIALOG_32_32" type="global"/>
-        </KeyValues>
 
         <Layers>
           <Layer level="ARTWORK">
@@ -130,10 +119,8 @@
           </Button>
         </Frames>
         <Scripts>
-          <OnLoad method="OnLoad" inherit="append"/>
           <OnShow method="OnShow" inherit="append"/>          
           <OnHide method="OnHide" inherit="append"/>
-          <OnEvent method="OnEvent" inherit="append"/>
         </Scripts>
       </Frame>
     </Frames>

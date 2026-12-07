@@ -1,5 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
   <Script file="Hotbar.lua"/>
+  <Script file="BlizzardBars.lua"/>
+  <Script file="QuickPanel.lua"/>
   <Script file="CrossHotbar.lua"/>
 
   <Frame name="WXHBHotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="HotbarMixin">
@@ -7,8 +9,6 @@
     <KeyValues>
       <KeyValue key="BtnPrefix" value="" type="string"/>
       <KeyValue key="Type" value="LHotbar" type="string"/>
-      <KeyValue key="Scaling" value="1.00" type="number"/>
-      <KeyValue key="hasHighlights" value="false" type="boolean"/>
       <KeyValue key="ExpandedAlpha1" value="0.50" type="number"/>
       <KeyValue key="ExpandedAlpha2" value="0.50" type="number"/>
       <KeyValue key="DesatExpanded" value="1.00" type="number"/>
@@ -16,7 +16,13 @@
     <Attributes>
       <Attribute name="actionpage" type="number" value="1"/>
       <Attribute name="activestate" type="number" value="0"/>
-      <Attribute name="shownstate" type="number" value="0"/>
+      <Attribute name="dimstate" type="number" value="-1"/>
+      <Attribute name="idlestate" type="number" value="-1"/>
+      <Attribute name="expActive" type="number" value="0"/>
+      <Attribute name="expDim" type="number" value="-1"/>
+      <Attribute name="expIdle" type="number" value="-1"/>
+      <Attribute name="expType" type="number" value="0"/>
+      <Attribute name="expAlwaysVisible" type="boolean" value="false"/>
       <Attribute name="currentstate" type="number" value="99"/>
       <Attribute name="triggerstate" type="number" value="4"/>
       <Attribute name="shoulderstate" type="number" value="4"/>
@@ -25,9 +31,15 @@
       <Attribute name="numbindings" type="number" value="0"/>
       <Attribute name="expanded" type="number" value="0"/>
       <Attribute name="visibility" type="boolean" value="false"/>
+      <Attribute name="expVisibility" type="boolean" value="false"/>
       <Attribute name="pageindex" type="number" value="1"/>
       <Attribute name="pageprefix" type="string" value=""/>
       <Attribute name="wxhbtype" type="string" value="SHOW"/>
+      <Attribute name="isConditionalShift" type="boolean" value="false"/>
+      <Attribute name="shiftedPage" type="number" value="0"/>
+      <Attribute name="condCluster" type="number" value="0"/>
+      <Attribute name="condPage" type="number" value="0"/>
+      <Attribute name="condOut" type="boolean" value="false"/>
     </Attributes>
     <Scripts>
       <OnLoad method="OnLoad" inherit="append"/>
@@ -35,7 +47,7 @@
     </Scripts>
   </Frame>
   
-  <Frame name="WXHBCrosshotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="CrossHotbarMixin">
+  <Frame name="WXHBCrosshotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="CrossHotbarMixin, CrossHotbarBlizzardBarsMixin, CrossHotbarPageStatusMixin">
     <Size x="610" y="105"/>
     <KeyValues>
       <KeyValue key="editMode" value="false" type="boolean"/>
@@ -46,144 +58,163 @@
     </Scripts>
   </Frame>
   
-  <Button name="WXHBCrossHotbarMover" inherits="SecureActionButtonTemplate" parent="UIParent" frameStrata="MEDIUM" hidden="false" enableMouse="true" movable="true">
-    <Size x="16" y="100"/>
+  <Button name="WXHBCrossHotbarMover" mixin="CrossHotbarMoverMixin" parent="UIParent" frameStrata="MEDIUM" hidden="false" enableMouse="true" movable="true" clampedToScreen="true">
+    <Size x="16" y="79"/>
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="enabled" value="false" type="boolean"/>
-    </KeyValues>
     <Scripts>
-      <OnLoad>
-        self:RegisterForDrag("LeftButton")
-      </OnLoad>
-      <OnDragStart>        
-        if not InCombatLockdown() then 
-           self:StartMoving()
-        end
-      </OnDragStart>
-      <OnDragStop>
-        if not InCombatLockdown() then 
-           self:StopMovingOrSizing()
-        end
-        if self.enabled == false then
-           WXHBCrossHotbarDrag_Texture:Hide()
-           Crosshotbar:SetEditMode(false)
-           WXHBDialog:Hide()
-           self.enabled = false
-        end
-      </OnDragStop>
-      <OnClick>
-        if self.enabled == true then
-           WXHBCrossHotbarDrag_Texture:Hide()
-           Crosshotbar:SetEditMode(false)
-           WXHBDialog:Hide()
-           self.enabled = false
-        else
-           self.enabled = true
-        end
-      </OnClick>
-      <OnMouseDown>
-        if self.enabled == false then
-           WXHBCrossHotbarDrag_Texture:Show()
-           Crosshotbar:SetEditMode(true)
-           WXHBDialog:Show()
-        end
-      </OnMouseDown>
-      <OnEnter>
-        WXHBCrossHotbarMover_Texture:SetWidth(8)
-      </OnEnter>
-      <OnLeave>
-        WXHBCrossHotbarMover_Texture:SetWidth(2)
-      </OnLeave>
+      <OnLoad method="OnLoad"/>
+      <OnDragStart method="OnDragStart"/>
+      <OnDragStop method="OnDragStop"/>
+      <OnClick method="OnClick"/>
+      <OnEnter method="OnEnter"/>
+      <OnLeave method="OnLeave"/>
     </Scripts>
     <Layers>
       <Layer level="ARTWORK">
-        <Texture name="WXHBCrossHotbarMover_Texture" hidden="false">
+        <Texture parentKey="MoverTexture" hidden="false">
           <Size x="2" y="60"/>
           <Color r="1.0" g="1.0" b="0.8" a="1.0"/>
-          <Anchors> <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"/></Anchors>
+          <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"/></Anchors>
         </Texture>
       </Layer>
       <Layer level="OVERLAY">
-        <Texture name="WXHBCrossHotbarDrag_Texture" hidden="true">
+        <Texture parentKey="DragTexture" hidden="true">
           <Size x="2" y="60"/>
-          <Color r="0.5" g="0.8" b="0.8" a="0.5"/>
-          <Anchors> <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"/></Anchors>
+          <Color r="0.95" g="0.80" b="0.30" a="0.18"/>
+          <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"/></Anchors>
         </Texture>
       </Layer>
     </Layers>
   </Button>
 
-  <Frame name="WXHBDialog" inherits="DefaultPanelTemplate" enableMouse="true" parent="UIParent" hidden="true" frameStrata="DIALOG" movable="true">
-    <Size x="320" y="150"/>
+  <Frame name="CrossHotbarQuickPanel" inherits="CrossHotbarTitledDialogTemplate" mixin="CrossHotbarQuickPanelMixin" parent="UIParent" frameStrata="DIALOG">
+    <Size x="300" y="374"/>
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
+    <Layers>
+      <Layer level="ARTWORK">
+        <FontString parentKey="PageText" inherits="GameFontNormal" justifyH="CENTER">
+          <Size x="188" y="24"/>
+          <Anchors>
+            <Anchor point="TOP" x="0" y="-50"/>
+          </Anchors>
+        </FontString>
+        <FontString parentKey="PresetLabel" inherits="GameFontNormal" justifyH="CENTER">
+          <Size x="220" y="16"/>
+          <Anchors>
+            <Anchor point="TOP" x="0" y="-86"/>
+          </Anchors>
+        </FontString>
+        <FontString parentKey="SetDisplayLabel" inherits="GameFontNormal" justifyH="CENTER">
+          <Size x="220" y="16"/>
+          <Anchors>
+            <Anchor point="TOP" x="0" y="-142"/>
+          </Anchors>
+        </FontString>
+      </Layer>
+    </Layers>
     <Frames>
-      <Button parentKey="CloseButton" inherits="UIPanelCloseButtonDefaultAnchors"/>  
-      <Frame parentKey="DragArea" inherits="TitleDragAreaTemplate">
+      <Button parentKey="PrevSetButton" inherits="UIPanelButtonTemplate" text="&lt;">
+        <Size x="28" y="24"/>
         <Anchors>
-          <Anchor point="TOPLEFT" relativeTo="WXHBDialog"/>
-          <Anchor point="BOTTOMRIGHT" relativeTo="WXHBDialog"/>
+          <Anchor point="TOPLEFT" x="24" y="-50"/>
         </Anchors>
-      </Frame>      
-      <Frame parentKey="LayoutFrame" inherits="ResizeLayoutFrame">
+        <Scripts>
+          <OnClick>
+            self:GetParent():OnPrevSetClick()
+          </OnClick>
+        </Scripts>
+      </Button>
+      <Button parentKey="NextSetButton" inherits="UIPanelButtonTemplate" text="&gt;">
+        <Size x="28" y="24"/>
         <Anchors>
-          <Anchor point="CENTER" x="0" y="0"/>
-        </Anchors>        
-        <Frames>
-          <Slider parentKey="ScaleSlider" inherits="UISliderTemplateWithLabels" obeyStepOnDrag="true">
-            <Size x="200" y="20"/>
-            <Anchors>
-              <Anchor point="CENTER" x="0" y="0"/>
-            </Anchors>            
-            <Layers>
-              <Layer level="ARTWORK">
-                <FontString parentKey="Title" font="GameFontNormal" justifyH="CENTER">
-                  <Size x="150" y="0"/>
-                  <Anchors>
-                    <Anchor point="BOTTOM" relativePoint="TOP"  x="0" y="5"/>
-                  </Anchors>
-                </FontString>
-              </Layer>
-            </Layers>
-            <Scripts>
-              <OnLoad>
-                self:SetValueStep(10)
-                self:SetMinMaxValues(50, 150)
-              </OnLoad>
-              <OnShow>
-                self:SetValue(math.floor(Crosshotbar:GetScale() * 100 + 0.5))
-              </OnShow>
-              <OnValueChanged>
-                if userInput then
-                   local newScale = math.floor(value + 0.5) / 100
-                   if math.abs(Crosshotbar:GetScale() - newScale) > 0.001 then
-                      Crosshotbar:ScaleCrosshotbar(newScale)
-                   end
-                end
-              </OnValueChanged>
-            </Scripts>
-          </Slider>          
-          <Button parentKey="Options" inherits="UIPanelButtonTemplate">
-            <Size x="200" y="20"/>
-            <Anchors>
-              <Anchor point="TOP" relativeKey="$parent.ScaleSlider" relativePoint="BOTTOM"  x="0" y="-25"/>
-            </Anchors>
-            <Scripts>
-              <OnClick>
-                SlashCmdList["CROSSHOTBAR"]()
-                WXHBDialog:Hide()
-              </OnClick>
-            </Scripts>
-          </Button>
-        </Frames>
+          <Anchor point="TOPRIGHT" x="-24" y="-50"/>
+        </Anchors>
+        <Scripts>
+          <OnClick>
+            self:GetParent():OnNextSetClick()
+          </OnClick>
+        </Scripts>
+      </Button>
+      <DropdownButton parentKey="PresetDropdown" inherits="CrossHotbarDropdownTemplate">
+        <Size x="220" y="26"/>
+        <Anchors>
+          <Anchor point="TOP" x="0" y="-104"/>
+        </Anchors>
+      </DropdownButton>
+      <DropdownButton parentKey="SetDisplayDropdown" inherits="CrossHotbarDropdownTemplate">
+        <Size x="220" y="26"/>
+        <Anchors>
+          <Anchor point="TOP" x="0" y="-160"/>
+        </Anchors>
+      </DropdownButton>
+      <Slider parentKey="ScaleSlider" inherits="UISliderTemplateWithLabels" obeyStepOnDrag="true">
+        <Size x="220" y="18"/>
+        <Anchors>
+          <Anchor point="TOP" x="0" y="-222"/>
+        </Anchors>
+        <Layers>
+          <Layer level="ARTWORK">
+            <FontString parentKey="Title" inherits="GameFontNormal" justifyH="CENTER">
+              <Size x="220" y="0"/>
+              <Anchors>
+                <Anchor point="BOTTOM" relativePoint="TOP" x="0" y="6"/>
+              </Anchors>
+            </FontString>
+          </Layer>
+        </Layers>
+        <Scripts>
+          <OnLoad>
+            self:GetParent():OnScaleSliderLoad(self)
+          </OnLoad>
+          <OnShow>
+            self:GetParent():OnScaleSliderShow(self)
+          </OnShow>
+          <OnValueChanged>
+            self:GetParent():OnScaleSliderChanged(self, value, userInput)
+          </OnValueChanged>
+        </Scripts>
+      </Slider>
+      <CheckButton parentKey="LockBarCheck" inherits="UICheckButtonTemplate">
+        <Size x="24" y="24"/>
+        <Anchors>
+          <Anchor point="TOPLEFT" x="72" y="-264"/>
+        </Anchors>
+        <Layers>
+          <Layer level="ARTWORK">
+            <FontString parentKey="Label" inherits="GameFontNormal" justifyH="LEFT">
+              <Anchors>
+                <Anchor point="LEFT" relativePoint="RIGHT" x="4" y="0"/>
+              </Anchors>
+            </FontString>
+          </Layer>
+        </Layers>
+        <Scripts>
+          <OnClick>
+            self:GetParent():OnLockBarClick(self:GetChecked())
+          </OnClick>
+        </Scripts>
+      </CheckButton>
+      <Button parentKey="Options" inherits="UIPanelButtonTemplate">
+        <Size x="180" y="24"/>
+        <Anchors>
+          <Anchor point="BOTTOM" x="0" y="46"/>
+        </Anchors>
+        <Scripts>
+          <OnClick>
+            self:GetParent():OnOptionsClick()
+          </OnClick>
+        </Scripts>
+      </Button>
+      <Frame parentKey="Footer" inherits="CrossHotbarFooterTemplate">
+        <Anchors>
+          <Anchor point="BOTTOMLEFT" x="20" y="0"/>
+          <Anchor point="BOTTOMRIGHT" x="-20" y="0"/>
+        </Anchors>
       </Frame>
     </Frames>
     <Scripts>
-      <OnHide>
-        WXHBCrossHotbarDrag_Texture:Hide()
-        Crosshotbar:SetEditMode(false)
-        WXHBCrossHotbarMover.enabled = false
-      </OnHide>
+      <OnShow method="OnShow"/>
+      <OnHide method="OnHide"/>
     </Scripts>
   </Frame>
         
@@ -202,112 +233,53 @@
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
     <KeyValues>
       <KeyValue key="Type" value="LHotbar" type="string"/>
-      <KeyValue key="Scaling" value="1.15" type="number"/>
-      <KeyValue key="hasHighlights" value="true" type="boolean"/>
     </KeyValues>
     <Attributes>
       <Attribute name="activestate" type="number" value="1"/>
-      <Attribute name="shownstate" type="number" value="1"/>
+      <Attribute name="dimstate" type="number" value="2"/>
+      <Attribute name="idlestate" type="number" value="0"/>
       <Attribute name="pageindex" type="number" value="2"/>
       <Attribute name="pageprefix" type="string" value="[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;"/>
     </Attributes>
   </Frame>
-  
-  <Frame name="WXHBLHotbar2" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="Type" value="LHotbar" type="string"/>
-      <KeyValue key="Scaling" value="1.00" type="number"/>
-      <KeyValue key="hasHighlights" value="false" type="boolean"/>
-    </KeyValues>
-    <Attributes>
-      <Attribute name="pageindex" type="number" value="2"/>
-      <Attribute name="pageprefix" type="string" value="[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;"/>
-    </Attributes>
-  </Frame>
-  
-  <Frame name="WXHBLHotbar3" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="commandNamePrefix" value="LHOTBAR3" type="string"/>
-      <KeyValue key="Type" value="LHotbar" type="string"/>
-      <KeyValue key="Scaling" value="0.85" type="number"/>
-      <KeyValue key="hasHighlights" value="false" type="boolean"/>
-    </KeyValues>
-    <Attributes>
-      <Attribute name="shownstate" type="number" value="2"/>
-      <Attribute name="pageindex" type="number" value="2"/>
-      <Attribute name="pageprefix" type="string" value="[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;"/>
-    </Attributes>
-  </Frame>
-  
+
   <Frame name="WXHBRHotbar1" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
     <KeyValues>
       <KeyValue key="Type" value="RHotbar" type="string"/>
-      <KeyValue key="Scaling" value="1.15" type="number"/>
-      <KeyValue key="hasHighlights" value="true" type="boolean"/>
     </KeyValues>
     <Attributes>
       <Attribute name="activestate" type="number" value="2"/>
-      <Attribute name="shownstate" type="number" value="2"/>
+      <Attribute name="dimstate" type="number" value="1"/>
+      <Attribute name="idlestate" type="number" value="0"/>
       <Attribute name="pageindex" type="number" value="1"/>
       <Attribute name="pageprefix" type="string" value=""/>
     </Attributes>
   </Frame>
-  
-  <Frame name="WXHBRHotbar2" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="Type" value="RHotbar" type="string"/>
-      <KeyValue key="Scaling" value="1.00" type="number"/>
-      <KeyValue key="hasHighlights" value="false" type="boolean"/>
-    </KeyValues>
-    <Attributes>
-      <Attribute name="pageindex" type="number" value="1"/>
-      <Attribute name="pageprefix" type="string" value=""/>
-    </Attributes>
-  </Frame>
-  
-  <Frame name="WXHBRHotbar3" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="Type" value="RHotbar" type="string"/>
-      <KeyValue key="Scaling" value="0.85" type="number"/>
-      <KeyValue key="hasHighlights" value="false" type="boolean"/>
-    </KeyValues>
-    <Attributes>
-      <Attribute name="shownstate" type="number" value="1"/>
-      <Attribute name="pageindex" type="number" value="1"/>
-      <Attribute name="pageprefix" type="string" value=""/>
-    </Attributes>
-  </Frame>
-  
+
   <Frame name="WXHBLRHotbar1" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
     <KeyValues>
       <KeyValue key="Type" value="LRHotbar" type="string"/>
-      <KeyValue key="Scaling" value="1.15" type="number"/>
-      <KeyValue key="hasHighlights" value="true" type="boolean"/>
     </KeyValues>
     <Attributes>
       <Attribute name="activestate" type="number" value="3"/>
-      <Attribute name="shownstate" type="number" value="3"/>
+      <Attribute name="dimstate" type="number" value="-1"/>
+      <Attribute name="idlestate" type="number" value="-1"/>
       <Attribute name="pageindex" type="number" value="6"/>
       <Attribute name="pageprefix" type="string" value=""/>
     </Attributes>
   </Frame>
-  
+
   <Frame name="WXHBRLHotbar1" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
     <KeyValues>
       <KeyValue key="Type" value="RLHotbar" type="string"/>
-      <KeyValue key="Scaling" value="1.15" type="number"/>
-      <KeyValue key="hasHighlights" value="true" type="boolean"/>
     </KeyValues>
     <Attributes>
       <Attribute name="activestate" type="number" value="4"/>
-      <Attribute name="shownstate" type="number" value="4"/>
+      <Attribute name="dimstate" type="number" value="-1"/>
+      <Attribute name="idlestate" type="number" value="-1"/>
       <Attribute name="pageindex" type="number" value="5"/>
       <Attribute name="pageprefix" type="string" value=""/>
     </Attributes>

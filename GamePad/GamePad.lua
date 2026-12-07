@@ -55,10 +55,8 @@ function GamePadMixin:OnLoad()
    self:SetAttribute("modtype", "")
    self:SetAttribute("wxhbdclk", 0)
 
-   self:RegisterEvent("PLAYER_ENTERING_WORLD")
    self:RegisterEvent("PLAYER_REGEN_ENABLED")
    self:RegisterEvent("PLAYER_REGEN_DISABLED")
-   self:RegisterEvent("CURSOR_CHANGED")
    self:RegisterEvent("CURRENT_SPELL_CAST_CHANGED")
 
    self:SetupGamePad()
@@ -67,12 +65,18 @@ function GamePadMixin:OnLoad()
 end
 
 function GamePadMixin:SetupGamePad()
+   -- Sync mode flags from loaded config before installing hooks (ConfigGamePad
+   -- runs later during ApplyConfig at PLAYER_ENTERING_WORLD).
+   self.MouseLookEnabled = config.GamePad.MouseLook
+   self.GamePadLookEnabled = config.GamePad.GamePadLook
+   self.GamePadEnabled = config.GamePad.CVSetup
+
    SecureHandlerSetFrameRef(self, 'GamePad', addon.GamePad)
    SecureHandlerSetFrameRef(self, 'Crosshotbar', addon.Crosshotbar)
 
    self:AddSyncHandlers()
-   self:SyncBindingModules()
    self:AddEditHandlers()
+   self:SyncBindingModules()
    self:AddStateHandlers()
    self:CreateLeftTriggerButton()
    self:CreateRightTriggerButton()
@@ -99,23 +103,18 @@ function GamePadMixin:SetupGamePad()
 end
 
 function GamePadMixin:OnEvent(event, ...)
-   if event == 'PLAYER_ENTERING_WORLD' then
-      local isInitialLogin, isReloadingUi = ...         
-      if isInitialLogin or isReloadingUi then
-         self:GamePadActionsInit()
-      end
-   elseif event == 'PLAYER_REGEN_ENABLED' then
+   if event == 'PLAYER_REGEN_ENABLED' then
       self:UpdateActionBarFocusedState()
    elseif event == 'PLAYER_REGEN_DISABLED' then
       self:UpdateActionBarFocusedState(true)
       self:EditMode(false)
-   elseif event == 'CURSOR_CHANGED' then
    elseif event == 'CURRENT_SPELL_CAST_CHANGED' then
       self:OnSpellTarget()
    end
 end
 
 function GamePadMixin:ApplyConfig()
+   self:GamePadActionsInit()
    self:ConfigGamePad()
    self:ClearActions()
    self:ConfigActions()
@@ -128,6 +127,17 @@ function GamePadMixin:ConfigGamePad()
    self.MouseLookEnabled = config.GamePad.MouseLook
    self.GamePadLookEnabled = config.GamePad.GamePadLook
    self.GamePadEnabled = config.GamePad.CVSetup
+
+   if self.appliedCVSetup == nil then
+      self.appliedCVSetup = config.GamePad.CVSetup
+   elseif config.GamePad.CVSetup ~= self.appliedCVSetup then
+      local wasEnabled = self.appliedCVSetup
+      self.appliedCVSetup = config.GamePad.CVSetup
+      if wasEnabled and not config.GamePad.CVSetup
+         and addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
+         addon.ConfigUI:MarkReloadRequired()
+      end
+   end
 
    if self.GamePadEnabled then
       if self.MouseLookEnabled then
@@ -161,9 +171,19 @@ function GamePadMixin:ConfigGamePad()
    self.GamePadAutoDisableJump = GetCVar('GamePadCursorAutoDisableJump')
    self.GamePadAutoEnable = GetCVar('GamePadCursorAutoEnable')
 
-   if self.MouseLookEnabled then      
-      self.MouseLookState = IsMouselooking();
+   if self.MouseLookEnabled then
+      self.MouseLookState = IsMouselooking()
       self.MouseOnUpdateFrame:Show()
+   else
+      if self.MouseLookState or IsMouselooking() then
+         self:SetMouseLook(false)
+      end
+      if self.MouseOnUpdateFrame then
+         self.MouseOnUpdateFrame:Hide()
+      end
+   end
+   if self.UpdateMouseLookForMenus then
+      self:UpdateMouseLookForMenus()
    end
    
    if self.GamePadLookEnabled then
@@ -179,12 +199,12 @@ function GamePadMixin:ClearActions()
 
    ClearOverrideBindings(self)
    
-   ClearOverrideBindings(self.LeftTriggerButton);
-   ClearOverrideBindings(self.RightTriggerButton);
-   ClearOverrideBindings(self.LeftShoulderButton);
-   ClearOverrideBindings(self.RightShoulderButton);
-   ClearOverrideBindings(self.LeftPaddleButton);
-   ClearOverrideBindings(self.RightPaddleButton);
+   ClearOverrideBindings(self.LeftTriggerButton)
+   ClearOverrideBindings(self.RightTriggerButton)
+   ClearOverrideBindings(self.LeftShoulderButton)
+   ClearOverrideBindings(self.RightShoulderButton)
+   ClearOverrideBindings(self.LeftPaddleButton)
+   ClearOverrideBindings(self.RightPaddleButton)
 
    self:SetAttribute("lastModName", nil)
    for i,button in ipairs(GamePadButtonList) do
@@ -207,6 +227,7 @@ function GamePadMixin:ClearActions()
 end
 
 function GamePadMixin:ConfigActions()
+   local newGamepadModeBindings = {}
    for button, attributes in pairs(config.PadActions) do
       if button == "FACED" then
          self.SpellTargetConfirmButton = attributes.BIND
@@ -214,7 +235,11 @@ function GamePadMixin:ConfigActions()
       if button == "FACER" then
          self.SpellTargetCancelButton = attributes.BIND
       end
-      if self.Actions[attributes.ACTION] then
+      if self.GamepadModeActions and self.GamepadModeActions[attributes.ACTION] then
+         if attributes.BIND and attributes.BIND ~= "" and attributes.BIND ~= "NONE" then
+            newGamepadModeBindings[attributes.BIND] = attributes.ACTION
+         end
+      elseif self.Actions[attributes.ACTION] then
          SetOverrideBinding(self, true, attributes.BIND, attributes.ACTION)
       elseif self.Modifiers[attributes.ACTION] then
          if attributes.ACTION == "LEFTHOTBAR" then
@@ -273,6 +298,8 @@ function GamePadMixin:ConfigActions()
       self:SetAttribute(button, attributes.BIND)
    end
 
+   self:ApplyGamepadModeBindings(newGamepadModeBindings)
+
    if DCLKList[config.Hotbar.DCLKType] ~= nil  then
       self:SetAttribute("wxhbdclk", DCLKList[config.Hotbar.DCLKType])
    end
@@ -285,7 +312,12 @@ function GamePadMixin:ConfigActions()
 end
 
 function GamePadMixin:AddMovieButtonHandlers()
+   -- Step aside when Forever's native GamepadMode UI is active (it provides
+   -- GamepadCinematicSkipButton / GamepadMovieSkipButton natively).
    local cinematichandler = function(frame, button)
+      if not addon.GamePad.GamePadEnabled or addon.GamePad:IsBlizzardGamepadUIActive() then
+         return
+      end
       CinematicFrameCloseDialogResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
       CinematicFrameCloseDialogConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
       if frame.closeDialog then
@@ -297,13 +329,16 @@ function GamePadMixin:AddMovieButtonHandlers()
          end
       end
    end
-   
-   if addon.GamePad.GamePadEnabled then
+
+   if self.GamePadEnabled then
       CinematicFrame:HookScript('OnGamePadButtonDown', cinematichandler)
       CinematicFrame:HookScript('OnKeyDown', cinematichandler)
    end
-   
+
    local moviehandler = function(frame, button)
+      if not addon.GamePad.GamePadEnabled or addon.GamePad:IsBlizzardGamepadUIActive() then
+         return
+      end
       MovieFrame.CloseDialog.ResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
       MovieFrame.CloseDialog.ConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
       if frame.CloseDialog then
@@ -315,8 +350,8 @@ function GamePadMixin:AddMovieButtonHandlers()
          end
       end
    end
-   
-   if addon.GamePad.GamePadEnabled then
+
+   if self.GamePadEnabled then
       MovieFrame:HookScript('OnGamePadButtonDown', moviehandler)
       MovieFrame:HookScript('OnKeyDown', moviehandler)
    end

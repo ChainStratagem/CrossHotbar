@@ -58,7 +58,6 @@ local GroupNavigatorMixin = {
 
 function GroupNavigatorMixin:OnLoad()
    self:RegisterForClicks("AnyUp", "AnyDown")
-   self:RegisterEvent("ADDON_LOADED")
    self:RegisterEvent("GROUP_JOINED")
    self:RegisterEvent("GROUP_LEFT")
    self:RegisterEvent("GROUP_ROSTER_UPDATE")
@@ -75,9 +74,7 @@ function GroupNavigatorMixin:OnLoad()
 end
 
 function GroupNavigatorMixin:OnEvent(event, ...)
-   if event == "ADDON_LOADED" then
-      self:updateRoster()
-   elseif event == "GROUP_JOINED" then
+   if event == "GROUP_JOINED" then
       self:updateRoster(true)
    elseif event == "GROUP_LEFT" then
       self:updateRoster()
@@ -101,13 +98,18 @@ function GroupNavigatorMixin:OnEvent(event, ...)
    elseif event == "PLAYER_ROLES_ASSIGNED" then
       self:updateRoster()
    elseif event == "PLAYER_ENTERING_WORLD" then
+      local isInitialLogin, isReloadingUi = ...
+      self.SoftTargetFrame.trackedGUID = nil
+      self.SoftTargetFrame:Hide()
+      if (isInitialLogin or isReloadingUi) and ChatFrame1EditBox then
+         ChatFrame1EditBox:SetAltArrowKeyMode(false)
+      end
+      self:updateRoster(true)
+      -- Follow-up pass for third-party/compact unit frames that finish layout
+      -- asynchronously after PLAYER_ENTERING_WORLD (do not hide SoftTargetFrame
+      -- here so early navigation isn't cleared).
       C_Timer.After(1.5, function()
          self:updateRoster(true)
-         if ChatFrame1EditBox then
-            ChatFrame1EditBox:SetAltArrowKeyMode(false)
-         end
-         self.SoftTargetFrame.trackedGUID = nil
-         self.SoftTargetFrame:Hide()
       end)
    elseif event == "PLAYER_REGEN_ENABLED" then
       self:updateRoster()
@@ -165,9 +167,9 @@ function GroupNavigatorMixin:ApplyConfig()
    end
    self:Execute([[ self:ClearBindings(); self:RunAttribute("SetActionBindings", "") ]])
 
-   self.SoftTargetFrame.activeHighlight:SetVertexColor(unpack(config.Interface.UnitTargetActiveColor));
+   self.SoftTargetFrame.activeHighlight:SetVertexColor(unpack(config.Interface.UnitTargetActiveColor))
    self.SoftTargetFrame.activeHighlight.isEnabled = config.Interface.UnitTargetActiveEnable
-   self.SoftTargetFrame.inactiveHighlight:SetVertexColor(unpack(config.Interface.UnitTargetInActiveColor));
+   self.SoftTargetFrame.inactiveHighlight:SetVertexColor(unpack(config.Interface.UnitTargetInActiveColor))
    self.SoftTargetFrame.inactiveHighlight.isEnabled = config.Interface.UnitTargetInActiveEnable
 
    local padding = config.Interface.UnitTargetPadding
@@ -893,20 +895,20 @@ local InitGroupNavigator = function()
    SoftTargetFrame:SetPoint("TOP", UIParent, "LEFT", 0, 0)
    
    SoftTargetFrame.activeHighlight = SoftTargetFrame:CreateTexture(nil, "OVERLAY")
-   SoftTargetFrame.activeHighlight:SetTexture("Interface\\RaidFrame\\Raid-FrameHighlights");
-   SoftTargetFrame.activeHighlight:SetTexCoord(0.00781250, 0.55468750, 0.28906250, 0.55468750 );
+   SoftTargetFrame.activeHighlight:SetTexture("Interface\\RaidFrame\\Raid-FrameHighlights")
+   SoftTargetFrame.activeHighlight:SetTexCoord(0.00781250, 0.55468750, 0.28906250, 0.55468750 )
    SoftTargetFrame.activeHighlight:SetPoint("TOPLEFT", SoftTargetFrame, "TOPLEFT", -5, 5)
    SoftTargetFrame.activeHighlight:SetPoint("BOTTOMRIGHT", SoftTargetFrame, "BOTTOMRIGHT", 5, -5)
-   SoftTargetFrame.activeHighlight:SetVertexColor(1.0, 1.0, 1.0);
+   SoftTargetFrame.activeHighlight:SetVertexColor(1.0, 1.0, 1.0)
    SoftTargetFrame.activeHighlight.isEnabled = true
    SoftTargetFrame.activeHighlight:Hide()
    
    SoftTargetFrame.inactiveHighlight = SoftTargetFrame:CreateTexture(nil, "OVERLAY")
-   SoftTargetFrame.inactiveHighlight:SetTexture("Interface\\RaidFrame\\Raid-FrameHighlights");
-   SoftTargetFrame.inactiveHighlight:SetTexCoord(0.00781250, 0.55468750, 0.28906250, 0.55468750 );
+   SoftTargetFrame.inactiveHighlight:SetTexture("Interface\\RaidFrame\\Raid-FrameHighlights")
+   SoftTargetFrame.inactiveHighlight:SetTexCoord(0.00781250, 0.55468750, 0.28906250, 0.55468750 )
    SoftTargetFrame.inactiveHighlight:SetPoint("TOPLEFT", SoftTargetFrame, "TOPLEFT", -5, 5)
    SoftTargetFrame.inactiveHighlight:SetPoint("BOTTOMRIGHT", SoftTargetFrame, "BOTTOMRIGHT", 5, -5)
-   SoftTargetFrame.inactiveHighlight:SetVertexColor(0.2, 1.0, 0.6);
+   SoftTargetFrame.inactiveHighlight:SetVertexColor(0.2, 1.0, 0.6)
    SoftTargetFrame.inactiveHighlight.isEnabled = true
    SoftTargetFrame.inactiveHighlight:Hide()
    
