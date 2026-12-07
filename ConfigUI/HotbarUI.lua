@@ -165,7 +165,7 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
       "TOPLEFT", wxhbSub, "TOPRIGHT", 0, 0
    )
 
-   local _, CondLayoutDropDown = cfgUI:CreateLabeledDropdown(
+   local condLayoutSub, CondLayoutDropDown = cfgUI:CreateLabeledDropdown(
       configFrame, locale.HOTBAR_COND_LAYOUT_LABEL, DropDownWidth,
       locale.HOTBAR_COND_LAYOUT_DEFAULT, locale.HOTBAR_COND_LAYOUT_TOOLTIP,
       ListGenerator(
@@ -173,6 +173,15 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
       ),
       "TOPLEFT", WXHBDropDown, "BOTTOMLEFT",
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
+   )
+
+   local _, WXHBSizeDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.HOTBAR_WXHB_SIZE_LABEL, DropDownWidth,
+      locale.HOTBAR_WXHB_SIZE_DEFAULT, locale.HOTBAR_WXHB_SIZE_TOOLTIP,
+      ListGenerator(
+         addon.HotbarWXHBSizeTypes, locale.HOTBAR_WXHB_SIZE_LABELS, "WXHBSize", "WXHBSize"
+      ),
+      "TOPLEFT", condLayoutSub, "TOPRIGHT", 0, 0
    )
 
    -- ActionPage section
@@ -255,7 +264,7 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
 
    nav:AddRow(DDAADropDown, HKeyDropDown)
    nav:AddRow(WXHBDropDown, DCLKDropDown)
-   nav:AddRow(CondLayoutDropDown)
+   nav:AddRow(CondLayoutDropDown, WXHBSizeDropDown)
    nav:AddRow(LPageDropDown, RPageDropDown)
    nav:AddRow(LRPageDropDown, RLPageDropDown)
    nav:AddRow(lhotbareditbox)
@@ -268,6 +277,7 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
       WXHBDropDown:GenerateMenu()
       DCLKDropDown:GenerateMenu()
       CondLayoutDropDown:GenerateMenu()
+      WXHBSizeDropDown:GenerateMenu()
       DDAADropDown:GenerateMenu()
       LPageDropDown:GenerateMenu()
       RPageDropDown:GenerateMenu()

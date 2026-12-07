@@ -11,6 +11,11 @@
       * Moves conditional, backbar, and main pages to higher SETs.
    * Updated SET indicator with display options in Quick Settings.
    * Added PAGESEVEN action binding.
+* Added Expanded Size option under Hotbar settings.
+   * Choose 4-Button (Front + Back) or 8-Button (Front Only).
+   * 8-Button moves backbar slots 9-12 to the front expanded D-Pad.
+   * Supports shoulder/paddle layer swaps and stays visible on the backbar.
+   * Refined cluster button spacing and active/inactive scaling.
 * Added Conditional Layout option under Hotbar settings.
    * Places slots 9-12 of a shifted bar on Expanded, Opposite Face, or D-Pad.
 * Hotbar Edit Mode updates.

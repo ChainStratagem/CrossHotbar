@@ -18,6 +18,11 @@
       <Attribute name="activestate" type="number" value="0"/>
       <Attribute name="dimstate" type="number" value="-1"/>
       <Attribute name="idlestate" type="number" value="-1"/>
+      <Attribute name="expActive" type="number" value="0"/>
+      <Attribute name="expDim" type="number" value="-1"/>
+      <Attribute name="expIdle" type="number" value="-1"/>
+      <Attribute name="expType" type="number" value="0"/>
+      <Attribute name="expAlwaysVisible" type="boolean" value="false"/>
       <Attribute name="currentstate" type="number" value="99"/>
       <Attribute name="triggerstate" type="number" value="4"/>
       <Attribute name="shoulderstate" type="number" value="4"/>
@@ -26,6 +31,7 @@
       <Attribute name="numbindings" type="number" value="0"/>
       <Attribute name="expanded" type="number" value="0"/>
       <Attribute name="visibility" type="boolean" value="false"/>
+      <Attribute name="expVisibility" type="boolean" value="false"/>
       <Attribute name="pageindex" type="number" value="1"/>
       <Attribute name="pageprefix" type="string" value=""/>
       <Attribute name="wxhbtype" type="string" value="SHOW"/>

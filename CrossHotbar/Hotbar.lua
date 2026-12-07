@@ -16,6 +16,13 @@ local WXHBList = {
 addon:ActionListAdd("HotbarWXHBTypes", "CATEGORY_HOTBAR_WXHB", WXHBList)
 WXHBList = addon:ActionListToTable(WXHBList)
 
+local WXHBSizeList = {
+   {"4BTN", true},
+   {"8BTN", true},
+}
+addon:ActionListAdd("HotbarWXHBSizeTypes", "CATEGORY_HOTBAR_WXHB_SIZE", WXHBSizeList)
+WXHBSizeList = addon:ActionListToTable(WXHBSizeList)
+
 local DDAAList = {
    {"DADA", true},
    {"DDAA", true},
@@ -33,17 +40,17 @@ CondLayoutList = addon:ActionListToTable(CondLayoutList)
 addon.HotbarCondLayoutClusterMap = CondLayoutList
 
 local DIAMOND_OFFSETS = {
-   {  1.0,  0.0 }, -- 1: Right
-   {  0.0,  0.5 }, -- 2: Top
-   {  0.0, -0.5 }, -- 3: Bottom
-   { -1.0,  0.0 }, -- 4: Left
+   {  1.0,  0.0  }, -- 1: Right
+   {  0.0,  0.60 }, -- 2: Top
+   {  0.0, -0.60 }, -- 3: Bottom
+   { -1.0,  0.0  }, -- 4: Left
 }
 
 local HOTKEY_OFFSETS = {
-   {  0.0,      0.0     }, -- 1: Right
-   { -1.0 / 3,  0.5 / 3 }, -- 2: Top
-   { -1.0 / 3, -0.5 / 3 }, -- 3: Bottom
-   { -2.0 / 3,  0.0     }, -- 4: Left
+   {  0.0,       0.0      }, -- 1: Right
+   { -1.0 / 3,   0.60 / 3 }, -- 2: Top
+   { -1.0 / 3,  -0.60 / 3 }, -- 3: Bottom
+   { -2.0 / 3,   0.0      }, -- 4: Left
 }
 
 local RANGEDOT_OFFSETS = {
@@ -54,28 +61,44 @@ local RANGEDOT_OFFSETS = {
 }
 
 local CLUSTER_SLOTS = {
-   OUTER_L = { -5.35, 0.0 },
-   INNER_L = { -1.80, 0.0 },
-   INNER_R = {  1.80, 0.0 },
-   OUTER_R = {  5.35, 0.0 },
-   EXP_L   = { -6.65, 2.5 },
-   EXP_R   = {  6.65, 2.5 },
+   OUTER_L     = { -5.35, 0.0 },
+   INNER_L     = { -1.85, 0.0 },
+   INNER_R     = {  1.85, 0.0 },
+   OUTER_R     = {  5.35, 0.0 },
+   EXP_OUTER_L = { -7.10, 2.50 },
+   EXP_INNER_L = { -3.60, 2.50 },
+   EXP_INNER_R = {  3.60, 2.50 },
+   EXP_OUTER_R = {  7.10, 2.50 },
 }
 
 local ClusterLayout = {
    ["DADA"] = {
       Padding  = 0.0,
-      LHotbar  = { "INNER_L", "OUTER_L", "EXP_L" },
-      RHotbar  = { "OUTER_R", "INNER_R", "EXP_R" },
-      LRHotbar = { "INNER_R", "INNER_L", "EXP_L" },
-      RLHotbar = { "INNER_R", "INNER_L", "EXP_R" },
+      LHotbar  = { "INNER_L", "OUTER_L", "EXP_OUTER_L" },
+      RHotbar  = { "OUTER_R", "INNER_R", "EXP_OUTER_R" },
+      LRHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_L" },
+      RLHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_R" },
    },
    ["DDAA"] = {
       Padding  = 0.0,
-      LHotbar  = { "INNER_R", "OUTER_L", "EXP_L" },
-      RHotbar  = { "OUTER_R", "INNER_L", "EXP_R" },
-      LRHotbar = { "INNER_R", "INNER_L", "EXP_L" },
-      RLHotbar = { "INNER_R", "INNER_L", "EXP_R" },
+      LHotbar  = { "INNER_R", "OUTER_L", "EXP_OUTER_L" },
+      RHotbar  = { "OUTER_R", "INNER_L", "EXP_OUTER_R" },
+      LRHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_L" },
+      RLHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_R" },
+   },
+   ["DADA_8BTN"] = {
+      Padding  = 0.0,
+      LHotbar  = { "INNER_L", "OUTER_L", "EXP_INNER_L" },
+      RHotbar  = { "OUTER_R", "INNER_R", "EXP_OUTER_R" },
+      LRHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_L" },
+      RLHotbar = { "INNER_R", "INNER_L", "EXP_INNER_R" },
+   },
+   ["DDAA_8BTN"] = {
+      Padding  = 0.0,
+      LHotbar  = { "INNER_R", "OUTER_L", "EXP_INNER_L" },
+      RHotbar  = { "OUTER_R", "INNER_L", "EXP_OUTER_R" },
+      LRHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_L" },
+      RLHotbar = { "INNER_R", "INNER_L", "EXP_INNER_R" },
    },
 }
 
@@ -149,8 +172,9 @@ HotbarMixin = {
    PulseEnabled = false
 }
 
-function HotbarMixin:SetHotbarLayout(layouttype)
-   local layout = ClusterLayout[layouttype] or ClusterLayout["DADA"]
+function HotbarMixin:SetHotbarLayout(layouttype, wxhbsize)
+   local key = (wxhbsize == "8BTN") and ((layouttype or "DADA") .. "_8BTN") or layouttype
+   local layout = ClusterLayout[key] or ClusterLayout[layouttype] or ClusterLayout["DADA"]
    self.Padding = layout.Padding
    self.LHotbar = layout.LHotbar
    self.RHotbar = layout.RHotbar
@@ -168,6 +192,14 @@ function HotbarMixin:SetupHotbar()
    self.Anchors = {}
    self.Clusters = {}
    self.Highlights = {}
+   self:SetAttribute("expActive", self:GetAttribute("activestate"))
+   self:SetAttribute("expDim", self:GetAttribute("dimstate"))
+   self:SetAttribute("expIdle", self:GetAttribute("idlestate"))
+   local expType = 0
+   if self.Type == "LHotbar" then expType = 1
+   elseif self.Type == "RHotbar" then expType = 2 end
+   self:SetAttribute("expType", expType)
+   self:SetAttribute("expAlwaysVisible", false)
    self:AddActionBar()
    self:AddBindingFunc()
    self:AddPageHandler()
@@ -320,14 +352,21 @@ function HotbarMixin:RegisterHotbarButtons(RegisterFunc)
    end
 end
 
-function HotbarMixin:AddOverrideKeyBindings(ConfigBindings)
+function HotbarMixin:AddOverrideKeyBindings(ConfigBindings, ExpBindings)
    for i,button in ipairs(self.Buttons) do
       local index = button.slotIndex or i
-      for j, key in ipairs(ConfigBindings["HOTBARBTN"..index]) do
+      local list = ConfigBindings["HOTBARBTN"..index]
+      for j, key in ipairs(list) do
          button:SetAttribute('over_key'..j, key[1])
          button:SetAttribute('over_hotkey'..j, key[2])
       end
-      button:SetAttribute("numbindings", #ConfigBindings["HOTBARBTN"..index])
+      if ExpBindings and ExpBindings["HOTBARBTN"..index] then
+         for j, key in ipairs(ExpBindings["HOTBARBTN"..index]) do
+            button:SetAttribute('exp_key'..j, key[1])
+            button:SetAttribute('exp_hotkey'..j, key[2])
+         end
+      end
+      button:SetAttribute("numbindings", #list)
       button.chHotKey:SetText(RANGE_INDICATOR)
       button.chHotKey:Hide()
    end
@@ -336,24 +375,44 @@ end
 function HotbarMixin:AddBindingFunc()
    self:SetAttribute('SetHotbarBindings', [[
       local currentstate = self:GetAttribute("currentstate")
-      local activestate = self:GetAttribute("activestate")
-      local expanded = self:GetAttribute("expanded")
-      local modifier = self:GetAttribute("modifier")
-      if currentstate ~= 0 and currentstate == activestate then
-         for i = 1, 12 do
+      local activestate  = self:GetAttribute("activestate")
+      local expActive    = self:GetAttribute("expActive")
+      local expanded     = self:GetAttribute("expanded") or 0
+      local modifier     = self:GetAttribute("modifier")
+
+      local mainActive  = (currentstate ~= 0 and currentstate == activestate)
+      local expIsActive = (currentstate ~= 0 and currentstate == expActive)
+
+      if mainActive then
+         local mainExpanded = (expanded ~= 0 and activestate == expActive)
+         for i = 1, 8 do
             local b = self:GetFrameRef('ActionButton'..i)
             if b then
                b:ClearBindings()
-               local nbindings = b:GetAttribute('numbindings')
-               local idx = modifier
-               if expanded ~= 0 then idx = nbindings end
-               local key = b:GetAttribute('over_key' .. idx)
+               if not mainExpanded then
+                  local key = b:GetAttribute('over_key' .. modifier)
+                  if key and key ~= "" then
+                     b:SetBindingClick(true, key, b:GetName(), "LeftButton")
+                  end
+               end
+            end
+         end
+      end
+
+      if expIsActive then
+         local prefix = (expanded ~= 0) and 'exp_key' or 'over_key'
+         for i = 9, 12 do
+            local b = self:GetFrameRef('ActionButton'..i)
+            if b then
+               b:ClearBindings()
+               local key = b:GetAttribute(prefix .. modifier)
                if key and key ~= "" then
                   b:SetBindingClick(true, key, b:GetName(), "LeftButton")
                end
             end
          end
       end
+
       self:CallMethod("UpdateHotkeys")
    ]])
 end
@@ -452,40 +511,51 @@ local function ClearButtonPushed(button)
    end
 end
 
-function HotbarMixin:UpdateVisibility(isshown, expanded)
-   if isshown then
-      for i, button in ipairs(self.Buttons) do
-         if expanded == 1 then
-            if i >= 9 then 
-               button:SetAlpha(1.0)
-               button.cooldown:SetDrawBling(self.PulseEnabled)
-            else
-               button:SetAlpha(self.ExpandedAlpha2)
-               button.icon:SetDesaturated(self.DesatExpanded)
-               button.cooldown:SetDrawBling(false)
-               ClearButtonPushed(button)
-            end
+function HotbarMixin:UpdateVisibility(mainVisible, expVisible, mainExpanded, expExpanded)
+   for i = 1, 8 do
+      local button = self.Buttons[i]
+      if mainVisible then
+         if mainExpanded == 1 then
+            button:SetAlpha(self.ExpandedAlpha2)
+            button.icon:SetDesaturated(self.DesatExpanded)
+            button.cooldown:SetDrawBling(false)
+            ClearButtonPushed(button)
          else
-            if i >= 9 then 
-               button:SetAlpha(self.ExpandedAlpha1)
-               button.cooldown:SetDrawBling(self.ExpandedAlpha1 ~= 0)
-               ClearButtonPushed(button)
-            else
-               button:SetAlpha(1.0)
-               button.icon:SetDesaturated(false)
-               button.cooldown:SetDrawBling(self.PulseEnabled)
-            end
+            button:SetAlpha(1.0)
+            button.icon:SetDesaturated(false)
+            button.cooldown:SetDrawBling(self.PulseEnabled)
          end
-      end
-   else
-      for i, button in ipairs(self.Buttons) do
+      else
          button:SetAlpha(0)
          button.cooldown:SetDrawBling(false)
          ClearButtonPushed(button)
       end
-      for _, highlight in ipairs(self.Highlights) do
-         highlight:SetAlpha(0.0)
+   end
+
+   for i = 9, 12 do
+      local button = self.Buttons[i]
+      if expVisible then
+         if expExpanded == 1 then
+            button:SetAlpha(1.0)
+            button.cooldown:SetDrawBling(self.PulseEnabled)
+         else
+            button:SetAlpha(self.ExpandedAlpha1)
+            button.cooldown:SetDrawBling(self.ExpandedAlpha1 ~= 0)
+            ClearButtonPushed(button)
+         end
+      else
+         button:SetAlpha(0)
+         button.cooldown:SetDrawBling(false)
+         ClearButtonPushed(button)
       end
+   end
+
+   if not mainVisible then
+      if self.Highlights[1] then self.Highlights[1]:SetAlpha(0.0) end
+      if self.Highlights[2] then self.Highlights[2]:SetAlpha(0.0) end
+   end
+   if not expVisible then
+      if self.Highlights[3] then self.Highlights[3]:SetAlpha(0.0) end
    end
 end
 
@@ -496,81 +566,107 @@ function HotbarMixin:AddVisibilityHandler()
       and MouseEnable to simulate a hide until a better solution is found.
    --]]
    self:SetAttribute('SetVisibility', [[
-      local newstate = ...
-      local wxhbtype = self:GetAttribute("wxhbtype")
-      local expanded = self:GetAttribute('expanded')
-      local exphide = wxhbtype ~= "HIDE" or expanded == 1
+      local mainVisible, expVisible = ...
+      local wxhbtype     = self:GetAttribute("wxhbtype")
+      local currentstate = self:GetAttribute("currentstate") or 0
+      local expanded     = self:GetAttribute("expanded") or 0
+      local activestate  = self:GetAttribute("activestate")
+      local expActive    = self:GetAttribute("expActive")
+      local mainActive   = (currentstate ~= 0 and currentstate == activestate)
+      local expIsActive  = (currentstate ~= 0 and currentstate == expActive)
+      local mainExpanded = (expanded == 1 and activestate == expActive) and 1 or 0
+      local expShow      = (wxhbtype ~= "HIDE") or (expanded == 1)
 
-      self:CallMethod("UpdateVisibility", newstate, expanded)
-
-      if newstate then
-         for i = 1, 12 do
-            local button = self:GetFrameRef('ActionButton'..i)
-            if i >= 9 then
-               if exphide then
-                 button:Enable()
-               else
-                 button:Disable()
-               end
-               button:EnableMouse(exphide)
-            else
-               if expanded == 1 then
-                 button:Disable()
-               else
-                 button:Enable()
-               end
-               button:EnableMouse(true)
-            end
-         end
-      else   
-         for i = 1, 12 do
-            local button = self:GetFrameRef('ActionButton'..i)
-            button:EnableMouse(false)
-            button:Disable()
-         end
-      end
-
-      self:SetAttribute('visibility', newstate)
-   ]])
-   self:SetAttribute('_onstate-hotbar-visibility', [[
-      local activestate = self:GetAttribute("activestate")
-      local dimstate    = self:GetAttribute("dimstate")
-      local idlestate   = self:GetAttribute("idlestate")
-      local laststate   = self:GetAttribute("currentstate")
-
-      self:SetAttribute("currentstate", newstate)
-
-      local isActive  = (newstate == activestate)
-      local isVisible = isActive or (newstate == idlestate) or (newstate == dimstate)
-
-      if not isActive and (laststate == activestate or laststate == 99) then
-         for i = 1, 12 do
-            local b = self:GetFrameRef('ActionButton'..i)
-            if b then b:ClearBindings() end
-         end
-      end
-
-      if isVisible then
+      if mainVisible then
          local scale = 1.00
-         if isActive then
-            scale = 1.15
-         elseif newstate == dimstate then
-            scale = 0.85
+         if currentstate ~= 0 then
+            scale = (mainActive and mainExpanded == 0) and 1.10 or 0.90
          end
-         for c = 1, 3 do
+         for c = 1, 2 do
             local cluster = self:GetFrameRef('Cluster'..c)
             if cluster then
                cluster:SetScale(scale)
             end
          end
-         self:RunAttribute("SetVisibility", true)
-         if isActive then
-            self:RunAttribute("SetHotbarBindings")
-         else
-            self:CallMethod("UpdateHotkeys")
+      end
+
+      if expVisible then
+         local scale = (expIsActive and expanded == 1) and 1.10 or 1.00
+         local cluster = self:GetFrameRef('Cluster3')
+         if cluster then
+            cluster:SetScale(scale)
          end
+      end
+
+      self:CallMethod("UpdateVisibility", mainVisible, expVisible, mainExpanded, expanded)
+
+      for i = 1, 8 do
+         local button = self:GetFrameRef('ActionButton'..i)
+         if mainVisible then
+            if mainExpanded == 1 then
+               button:Disable()
+            else
+               button:Enable()
+            end
+            button:EnableMouse(true)
+         else
+            button:EnableMouse(false)
+            button:Disable()
+         end
+      end
+
+      for i = 9, 12 do
+         local button = self:GetFrameRef('ActionButton'..i)
+         if expVisible then
+            if expShow then
+               button:Enable()
+            else
+               button:Disable()
+            end
+            button:EnableMouse(expShow)
+         else
+            button:EnableMouse(false)
+            button:Disable()
+         end
+      end
+
+      self:SetAttribute('visibility', mainVisible)
+      self:SetAttribute('expVisibility', expVisible)
+   ]])
+   self:SetAttribute('_onstate-hotbar-visibility', [[
+      local activestate = self:GetAttribute("activestate")
+      local dimstate    = self:GetAttribute("dimstate")
+      local idlestate   = self:GetAttribute("idlestate")
+      local expActive   = self:GetAttribute("expActive")
+      local expDim      = self:GetAttribute("expDim")
+      local expIdle     = self:GetAttribute("expIdle")
+      local expAlways   = self:GetAttribute("expAlwaysVisible")
+      local laststate   = self:GetAttribute("currentstate")
+
+      self:SetAttribute("currentstate", newstate)
+
+      local mainActive  = (newstate == activestate)
+      local mainVisible = mainActive or (newstate == idlestate) or (newstate == dimstate)
+      local expIsActive = (newstate == expActive)
+      local expVisible  = expAlways or expIsActive or (newstate == expIdle) or (newstate == expDim)
+
+      if not mainActive and (laststate == activestate or laststate == 99) then
+         for i = 1, 8 do
+            local b = self:GetFrameRef('ActionButton'..i)
+            if b then b:ClearBindings() end
+         end
+      end
+      if not expIsActive and (laststate == expActive or laststate == 99) then
+         for i = 9, 12 do
+            local b = self:GetFrameRef('ActionButton'..i)
+            if b then b:ClearBindings() end
+         end
+      end
+
+      self:RunAttribute("SetVisibility", mainVisible, expVisible)
+      if mainActive or expIsActive then
+         self:RunAttribute("SetHotbarBindings")
       else
-         self:RunAttribute("SetVisibility", false)
          self:CallMethod("UpdateHotkeys")
       end
    ]])
@@ -584,39 +680,27 @@ function HotbarMixin:AddModHandler()
 end
 
 function HotbarMixin:AddExpandHandler()
-   local expandType = 0
-   if self.Type == "LHotbar" then expandType = 1 end
-   if self.Type == "RHotbar" then expandType = 2 end
-
-   self:SetAttribute('_onstate-hotbar-expanded', string.format([[
-      local visibility = self:GetAttribute('visibility')
-      local expandType = %d
+   self:SetAttribute('_onstate-hotbar-expanded', [[
+      local mainVisible = self:GetAttribute('visibility')
+      local expVisible  = self:GetAttribute('expVisibility')
+      local expType     = self:GetAttribute('expType') or 0
 
       local enable = 0
       if newstate ~= 0 then
-         if expandType == 0 or newstate == expandType then
+         if expType == 0 or newstate == expType then
             enable = 1
          end
       end
       self:SetAttribute("expanded", enable)
 
-      if visibility then
-         if enable == 1 then
-            self:CallMethod("UpdateVisibility", true, 1)
-            for i = 1, 12 do
-               local button = self:GetFrameRef('ActionButton'..i)
-               if i >= 9 then
-                  button:Enable()
-               else
-                  button:Disable()
-               end
-               button:EnableMouse(true)
-            end
-         else
-            self:RunAttribute("SetVisibility", true)
-         end
+      if mainVisible or expVisible then
+         self:RunAttribute("SetVisibility", mainVisible, expVisible)
       end
-   ]], expandType))
+   ]])
+end
+
+local function RoundPixel(x)
+   return x >= 0 and math.floor(x + 0.5) or math.ceil(x - 0.5)
 end
 
 function HotbarMixin:UpdateHotbar()
@@ -645,15 +729,15 @@ function HotbarMixin:UpdateHotbar()
       local anchor  = self.Anchors[c]
       local cluster = self.Clusters[c]
       anchor:ClearAllPoints()
-      anchor:SetPoint("CENTER", self, "CENTER", slotPos[1] * mxw, slotPos[2] * mxh)
+      anchor:SetPoint("CENTER", self, "CENTER", RoundPixel(slotPos[1] * mxw), RoundPixel(slotPos[2] * mxh))
 
-      cluster:SetSize(3.0 * mxw, 2.0 * mxh)
+      cluster:SetSize(RoundPixel(3.0 * mxw), RoundPixel(2.2 * mxh))
       cluster:ClearAllPoints()
       cluster:SetPoint("CENTER", anchor, "CENTER", 0, 0)
 
       local highlight = self.Highlights[c]
       if highlight then
-         highlight:SetSize(5.0 * mxw, 3.5 * mxh)
+         highlight:SetSize(RoundPixel(5.0 * mxw), RoundPixel(3.5 * mxh))
          highlight:SetFrameStrata("LOW")
          highlight:ClearAllPoints()
          highlight:SetPoint("CENTER", cluster, "CENTER", 0, 0)
@@ -669,14 +753,14 @@ function HotbarMixin:UpdateHotbar()
 
          button:SetScale(1.0)
          button:ClearAllPoints()
-         button:SetPoint("CENTER", cluster, "CENTER", dOff[1] * mxw, dOff[2] * mxh)
+         button:SetPoint("CENTER", cluster, "CENTER", RoundPixel(dOff[1] * mxw), RoundPixel(dOff[2] * mxh))
 
          button.chHotKey:ClearAllPoints()
-         button.chHotKey:SetPoint("CENTER", cluster, "CENTER", hOff[1] * mxw, hOff[2] * mxh)
+         button.chHotKey:SetPoint("CENTER", cluster, "CENTER", RoundPixel(hOff[1] * mxw), RoundPixel(hOff[2] * mxh))
 
          button.chRangeDot:SetJustifyH("CENTER")
          button.chRangeDot:ClearAllPoints()
-         button.chRangeDot:SetPoint("CENTER", button, "CENTER", rOff[1] * mxw, rOff[2] * mxh)
+         button.chRangeDot:SetPoint("CENTER", button, "CENTER", RoundPixel(rOff[1] * mxw), RoundPixel(rOff[2] * mxh))
       end
    end
 end
@@ -686,30 +770,30 @@ function HotbarMixin:getGroupAnchors()
 end
 
 function HotbarMixin:UpdateHotkeys()
-   local visibility   = self:GetAttribute('visibility')
+   local mainVisible  = self:GetAttribute('visibility')
+   local expVisible   = self:GetAttribute('expVisibility')
    local currentstate = self:GetAttribute("currentstate")
    local activestate  = self:GetAttribute("activestate")
-   local expanded     = self:GetAttribute("expanded")
+   local expActive    = self:GetAttribute("expActive")
+   local expanded     = self:GetAttribute("expanded") or 0
    local modifier     = self:GetAttribute("modifier")
 
-   local isActive = visibility and currentstate ~= 0 and currentstate == activestate
-   local highlights = { false, false, false }
+   local mainIsActive = mainVisible and currentstate ~= 0 and currentstate == activestate
+   local expIsActive  = expVisible and currentstate ~= 0 and currentstate == expActive
+   local mainExpanded = (expanded ~= 0 and activestate == expActive)
+   local highlights   = { false, false, false }
 
-   for i, button in ipairs(self.Buttons) do
-      if isActive then
-         local nbindings = button:GetAttribute('numbindings')
-         local idx = modifier
-         if expanded ~= 0 then idx = nbindings end
-         local key = button:GetAttribute('over_hotkey' .. idx)
+   for i = 1, 8 do
+      local button = self.Buttons[i]
+      if mainIsActive and not mainExpanded then
+         local key = button:GetAttribute('over_hotkey' .. modifier)
          if key and key ~= "" then
             button.chHotKey:Show()
             button.chHotKey:SetText(key)
             if i < 5 then
                highlights[1] = true
-            elseif i < 9 then
+            else
                highlights[2] = true
-            elseif i < 13 then
-               highlights[3] = true
             end
          else
             button.chHotKey:Hide()
@@ -721,15 +805,40 @@ function HotbarMixin:UpdateHotkeys()
       end
    end
 
-   for i, highlight in ipairs(self.Highlights) do
-      if isActive and highlights[i] then
-         if i == 3 and expanded == 0 then
-            highlight:SetAlpha(self.ExpandedAlpha1 or 0.0)
+   local expPrefix = (expanded ~= 0) and 'exp_hotkey' or 'over_hotkey'
+   for i = 9, 12 do
+      local button = self.Buttons[i]
+      if expIsActive then
+         local key = button:GetAttribute(expPrefix .. modifier)
+         if key and key ~= "" then
+            button.chHotKey:Show()
+            button.chHotKey:SetText(key)
+            highlights[3] = true
          else
-            highlight:SetAlpha(1.0)
+            button.chHotKey:Hide()
+            ClearButtonPushed(button)
          end
       else
-         highlight:SetAlpha(0.0)
+         button.chHotKey:Hide()
+         ClearButtonPushed(button)
+      end
+   end
+
+   for i = 1, 2 do
+      local highlight = self.Highlights[i]
+      if highlight then
+         highlight:SetAlpha((mainIsActive and highlights[i]) and 1.0 or 0.0)
+      end
+   end
+   if self.Highlights[3] then
+      if expIsActive and highlights[3] then
+         if expanded == 0 then
+            self.Highlights[3]:SetAlpha(self.ExpandedAlpha1 or 0.0)
+         else
+            self.Highlights[3]:SetAlpha(1.0)
+         end
+      else
+         self.Highlights[3]:SetAlpha(0.0)
       end
    end
 end
@@ -864,7 +973,29 @@ function HotbarMixin:ApplyConfig()
       self.ExpandedAlpha1 = 1.0
    end
    
-   self:SetHotbarLayout(config.Hotbar.DDAAType)
+   local is8Btn = (config.Hotbar.WXHBSize == "8BTN")
+   self:SetAttribute("expAlwaysVisible", is8Btn)
+   if is8Btn and self.Type == "LRHotbar" then
+      self:SetAttribute("expActive", 1)
+      self:SetAttribute("expDim", 2)
+      self:SetAttribute("expIdle", 0)
+      self:SetAttribute("expType", 1)
+   elseif is8Btn and self.Type == "RLHotbar" then
+      self:SetAttribute("expActive", 2)
+      self:SetAttribute("expDim", 1)
+      self:SetAttribute("expIdle", 0)
+      self:SetAttribute("expType", 2)
+   else
+      self:SetAttribute("expActive", self:GetAttribute("activestate"))
+      self:SetAttribute("expDim", self:GetAttribute("dimstate"))
+      self:SetAttribute("expIdle", self:GetAttribute("idlestate"))
+      local expType = 0
+      if self.Type == "LHotbar" then expType = 1
+      elseif self.Type == "RHotbar" then expType = 2 end
+      self:SetAttribute("expType", expType)
+   end
+
+   self:SetHotbarLayout(config.Hotbar.DDAAType, config.Hotbar.WXHBSize)
    self:SetAttribute("wxhbtype", config.Hotbar.WXHBType)
    self:SetAttribute("state-hotbar-visibility", currentstate)
    self:UpdateHotkeys()

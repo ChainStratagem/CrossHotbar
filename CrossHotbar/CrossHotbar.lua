@@ -200,7 +200,7 @@ end
 
 function CrossHotbarMixin:ApplyConfig()
    local bindings = {}
-   local nbindings = #GamePadModifierList + 2
+   local nbindings = #GamePadModifierList + 1
    for action,value in pairs(ActionList) do
       bindings[action] = {}
       for i = 1,nbindings do
@@ -224,15 +224,55 @@ function CrossHotbarMixin:ApplyConfig()
       end
    end
 
-   bindings["HOTBARBTN9"][nbindings] = bindings["HOTBARBTN1"][1]
-   bindings["HOTBARBTN10"][nbindings] = bindings["HOTBARBTN2"][1]
-   bindings["HOTBARBTN11"][nbindings] = bindings["HOTBARBTN3"][1]
-   bindings["HOTBARBTN12"][nbindings] = bindings["HOTBARBTN4"][1]
-   
-   WXHBLHotbar1:AddOverrideKeyBindings(bindings)
-   WXHBRHotbar1:AddOverrideKeyBindings(bindings)
-   WXHBLRHotbar1:AddOverrideKeyBindings(bindings)
-   WXHBRLHotbar1:AddOverrideKeyBindings(bindings)
+   if config.Hotbar.WXHBSize == "8BTN" then
+      -- In 8-button WXHB mode, copy all ActionUI modifier layers (Default,
+      -- SPADL, SPADR, PPADL, PPADR) of HOTBARBTN1..8 onto the front expanded
+      -- clusters (1..4 on L/R, 5..8 on LR/RL). Leave LR/RL non-expanded
+      -- slots 9..12 empty so they never conflict with L/R modifier layers.
+      local frontExpBindings = {
+         HOTBARBTN9  = bindings["HOTBARBTN1"],
+         HOTBARBTN10 = bindings["HOTBARBTN2"],
+         HOTBARBTN11 = bindings["HOTBARBTN3"],
+         HOTBARBTN12 = bindings["HOTBARBTN4"],
+      }
+      WXHBLHotbar1:AddOverrideKeyBindings(bindings, frontExpBindings)
+      WXHBRHotbar1:AddOverrideKeyBindings(bindings, frontExpBindings)
+
+      local backBindings = {}
+      for action, list in pairs(bindings) do
+         backBindings[action] = list
+      end
+      local emptySlots = {}
+      for j = 1, nbindings do
+         emptySlots[j] = { "", "" }
+      end
+      for k = 9, 12 do
+         backBindings["HOTBARBTN" .. k] = emptySlots
+      end
+      local backExpBindings = {
+         HOTBARBTN9  = bindings["HOTBARBTN5"],
+         HOTBARBTN10 = bindings["HOTBARBTN6"],
+         HOTBARBTN11 = bindings["HOTBARBTN7"],
+         HOTBARBTN12 = bindings["HOTBARBTN8"],
+      }
+      WXHBLRHotbar1:AddOverrideKeyBindings(backBindings, backExpBindings)
+      WXHBRLHotbar1:AddOverrideKeyBindings(backBindings, backExpBindings)
+   else
+      -- In 4-button WXHB mode, keep the default layer [1] of HOTBARBTN1..4
+      -- across all modifier indices (matching legacy 4-button behavior).
+      local exp4Bindings = {}
+      for k = 1, 4 do
+         local list = {}
+         for j = 1, nbindings do
+            list[j] = bindings["HOTBARBTN" .. k][1]
+         end
+         exp4Bindings["HOTBARBTN" .. (8 + k)] = list
+      end
+      WXHBLHotbar1:AddOverrideKeyBindings(bindings, exp4Bindings)
+      WXHBRHotbar1:AddOverrideKeyBindings(bindings, exp4Bindings)
+      WXHBLRHotbar1:AddOverrideKeyBindings(bindings, exp4Bindings)
+      WXHBRLHotbar1:AddOverrideKeyBindings(bindings, exp4Bindings)
+   end
 
    self:BuildSetMap()
 
