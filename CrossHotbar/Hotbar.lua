@@ -46,13 +46,6 @@ local DIAMOND_OFFSETS = {
    { -1.0,  0.0  }, -- 4: Left
 }
 
-local HOTKEY_OFFSETS = {
-   {  0.0,       0.0      }, -- 1: Right
-   { -1.0 / 3,   0.60 / 3 }, -- 2: Top
-   { -1.0 / 3,  -0.60 / 3 }, -- 3: Bottom
-   { -2.0 / 3,   0.0      }, -- 4: Left
-}
-
 local RANGEDOT_OFFSETS = {
    {  0.25,  0.0  }, -- 1: Right
    {  0.0,   0.25 }, -- 2: Top
@@ -275,8 +268,9 @@ function HotbarMixin:AddActionBar()
          self.Buttons[i].chHotKey = parentOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
          self.Buttons[i].chHotKey:SetText(RANGE_INDICATOR)
          self.Buttons[i].chHotKey:SetSize(self.Buttons[i]:GetWidth(), 16)
-         self.Buttons[i].chHotKey:SetPoint("TOPRIGHT", self.Buttons[i], "TOPRIGHT")
-         self.Buttons[i].chHotKey:SetJustifyH("RIGHT")
+         self.Buttons[i].chHotKey:SetPoint("CENTER", cluster, "CENTER")
+         self.Buttons[i].chHotKey:SetJustifyH("CENTER")
+         self.Buttons[i].chHotKey:SetJustifyV("MIDDLE")
          self.Buttons[i].chHotKey:SetDrawLayer("OVERLAY", 6)
          self.Buttons[i].chHotKey:Hide()
 
@@ -748,15 +742,16 @@ function HotbarMixin:UpdateHotbar()
          local i = (c - 1) * 4 + k
          local button = self.Buttons[i]
          local dOff = DIAMOND_OFFSETS[k]
-         local hOff = HOTKEY_OFFSETS[k]
          local rOff = RANGEDOT_OFFSETS[k]
 
          button:SetScale(1.0)
          button:ClearAllPoints()
          button:SetPoint("CENTER", cluster, "CENTER", RoundPixel(dOff[1] * mxw), RoundPixel(dOff[2] * mxh))
 
+         button.chHotKey:SetJustifyH("CENTER")
+         button.chHotKey:SetJustifyV("MIDDLE")
          button.chHotKey:ClearAllPoints()
-         button.chHotKey:SetPoint("CENTER", cluster, "CENTER", RoundPixel(hOff[1] * mxw), RoundPixel(hOff[2] * mxh))
+         button.chHotKey:SetPoint("CENTER", cluster, "CENTER", RoundPixel(dOff[1] * mxw / 3), RoundPixel(dOff[2] * mxh / 3))
 
          button.chRangeDot:SetJustifyH("CENTER")
          button.chRangeDot:ClearAllPoints()

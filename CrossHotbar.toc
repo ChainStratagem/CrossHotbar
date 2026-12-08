@@ -1,9 +1,10 @@
 ## Interface:  120107, 120105, 120100, 120007, 120005, 120001, 120000, 16001
 ## Title: CrossHotbar
-## Version: 1.0.31
+## Version: 1.0.32
 ## Notes: Implements a WXHB Crosshotbar as an actionbar.
 ## Author: ChainStratagem (phodoe) - https://github.com/ChainStratagem/CrossHotbar
 ## SavedVariables: CrossHotbar_DB
+## OptionalDeps: LibStub, Masque
 
 #@no-lib-strip@
 Libs\LibStub\LibStub.lua

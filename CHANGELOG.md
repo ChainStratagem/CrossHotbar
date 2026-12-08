@@ -1,5 +1,10 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.32-release
+* Centered hotkey icons symmetrically within each hotbar cluster.
+* Fixed a login Lua error with Masque when used with other Masque addons.
+* Fixed party/raid navigation occasionally resetting to your own frame.
+
 ## Crosshotbar-1.0.31-release
 * Added Quick Settings panel replacing the old scale popup.
    * Click the center bar or bind the new QUICKPANEL action to open it.
