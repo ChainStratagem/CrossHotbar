@@ -31,8 +31,8 @@ function WXHBCrosshotbarEditBindingInfoMixin:OnLoad()
 end
 
 function WXHBCrosshotbarEditBindingInfoMixin:OnHide()
-   if addon.EditPicker then
-      addon.EditPicker:SetOpen(false, true)
+   if addon.EditPalette then
+      addon.EditPalette:SetOpen(false, true)
    end
    if not InCombatLockdown() then
       self.dialogFrame:Hide()
@@ -155,7 +155,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend(isPickup)
       end
    end
 
-   local pickerOpen = addon.EditPicker and addon.EditPicker:IsOpen()
+   local paletteOpen = addon.EditPalette and addon.EditPalette:IsOpen()
    local isBlizzardBind = addon.GamePad
       and addon.GamePad.SyncBindingsFrame
       and addon.GamePad.SyncBindingsFrame:GetAttribute("active")
@@ -168,14 +168,14 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend(isPickup)
       and config.PadActions.FACEU.BIND
       and config.PadActions.FACEU.BIND ~= ""
 
-   if pickerOpen then
+   if paletteOpen then
       table.insert(items, addon:GetButtonIcon("FACED") .. " " .. locale.WXHB_EDIT_FOOTER_PICK)
       table.insert(items, addon:GetButtonIcon("FACEL") .. " " .. locale.WXHB_EDIT_FOOTER_CATEGORY)
       if hasFaceU then
-         table.insert(items, addon:GetButtonIcon("FACEU") .. " " .. locale.WXHB_EDIT_FOOTER_HIDE_PICKER)
+         table.insert(items, addon:GetButtonIcon("FACEU") .. " " .. locale.WXHB_EDIT_FOOTER_HIDE_PALETTE)
       end
    elseif not isBlizzardBind and hasFaceU then
-      table.insert(items, addon:GetButtonIcon("FACEU") .. " " .. locale.WXHB_EDIT_FOOTER_PICKER)
+      table.insert(items, addon:GetButtonIcon("FACEU") .. " " .. locale.WXHB_EDIT_FOOTER_PALETTE)
    end
 
    if isPickup == nil then
@@ -213,7 +213,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, sub
       end
 
       local displayText = text or ""
-      if self.pickerOpen then
+      if self.paletteOpen then
          displayText = displayText:gsub("\n", " ")
       end
       self.BindInstructionText:SetText(displayText)
@@ -229,7 +229,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, sub
          tooltipSetterFunc(tooltip, ...)
          tooltip:Show()
          tooltip:ClearAllPoints()
-         if self.pickerOpen then
+         if self.paletteOpen then
             tooltip:SetPoint("TOPLEFT", self, "TOPRIGHT", 10, -40)
          else
             tooltip:SetPoint("TOP", self, "BOTTOM", 5, -15)
@@ -242,7 +242,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, sub
       self.ActionIcon:SetTexCoord(0.15, 0.85, 0.15, 0.85)
       self.ActionIcon:SetTexture("Interface\\Buttons\\UI-EmptySlot")
       local emptyPrompt = locale.WXHB_EDIT_SELECT_INFO_FRAME_TITLE
-      if self.pickerOpen then
+      if self.paletteOpen then
          emptyPrompt = emptyPrompt:gsub("\n", " ")
       end
       self.BindInstructionText:SetText(emptyPrompt)
@@ -337,50 +337,50 @@ function GamePadEditMixin:CreateEditCancelFrame()
    cancelBtn:Hide()
    self.EditCancelButton = cancelBtn
 
-   local toggleBtn = CreateFrame("Button", ADDON .. "EditPickerToggleButton", self)
+   local toggleBtn = CreateFrame("Button", ADDON .. "EditPaletteToggleButton", self)
    toggleBtn:RegisterForClicks("AnyDown")
    toggleBtn:SetScript("OnClick", function()
-      if addon.EditPicker then
-         addon.EditPicker:Toggle()
+      if addon.EditPalette then
+         addon.EditPalette:Toggle()
       end
    end)
    toggleBtn:Hide()
-   self.EditPickerToggleButton = toggleBtn
+   self.EditPaletteToggleButton = toggleBtn
 
-   local pickerActionBtn = CreateFrame("Button", ADDON .. "EditPickerActionButton", self)
-   pickerActionBtn:RegisterForClicks("AnyDown")
-   pickerActionBtn:SetScript("OnClick", function(_, mouseBtn)
-      if not addon.EditPicker then return end
+   local paletteActionBtn = CreateFrame("Button", ADDON .. "EditPaletteActionButton", self)
+   paletteActionBtn:RegisterForClicks("AnyDown")
+   paletteActionBtn:SetScript("OnClick", function(_, mouseBtn)
+      if not addon.EditPalette then return end
       if mouseBtn == "LeftButton" then
-         addon.EditPicker:PickFocused()
+         addon.EditPalette:PickFocused()
       elseif mouseBtn == "RightButton" then
-         addon.EditPicker:CycleTab(1)
+         addon.EditPalette:CycleTab(1)
       end
    end)
-   pickerActionBtn:Hide()
-   self.EditPickerActionButton = pickerActionBtn
+   paletteActionBtn:Hide()
+   self.EditPaletteActionButton = paletteActionBtn
 
-   local pickerDirBtn = CreateFrame("Button", ADDON .. "EditPickerDirButton", self)
-   pickerDirBtn:RegisterForClicks("AnyDown")
-   pickerDirBtn:SetScript("OnClick", function(_, mouseBtn)
-      if not addon.EditPicker then return end
+   local paletteDirBtn = CreateFrame("Button", ADDON .. "EditPaletteDirButton", self)
+   paletteDirBtn:RegisterForClicks("AnyDown")
+   paletteDirBtn:SetScript("OnClick", function(_, mouseBtn)
+      if not addon.EditPalette then return end
       if mouseBtn == "Button4" then
-         addon.EditPicker:Move(0, -1)
+         addon.EditPalette:Move(0, -1)
       elseif mouseBtn == "Button5" then
-         addon.EditPicker:Move(0, 1)
+         addon.EditPalette:Move(0, 1)
       elseif mouseBtn == "LeftButton" then
-         addon.EditPicker:Move(-1, 0)
+         addon.EditPalette:Move(-1, 0)
       elseif mouseBtn == "RightButton" then
-         addon.EditPicker:Move(1, 0)
+         addon.EditPalette:Move(1, 0)
       end
    end)
-   pickerDirBtn:Hide()
-   self.EditPickerDirButton = pickerDirBtn
+   paletteDirBtn:Hide()
+   self.EditPaletteDirButton = paletteDirBtn
 
    local frame = CreateFrame("Frame", ADDON .. "EditCancelBindingsFrame", self, "SecureHandlerStateTemplate")
    frame:SetAttribute("active", false)
-   frame:SetAttribute("pickerOpen", false)
-   frame:SetAttribute("pickerAllowed", false)
+   frame:SetAttribute("paletteOpen", false)
+   frame:SetAttribute("paletteAllowed", false)
    frame:SetAttribute("hasBindings", false)
    frame:SetAttribute("cancelKey", "")
    frame:SetAttribute("toggleKey", "")
@@ -392,8 +392,8 @@ function GamePadEditMixin:CreateEditCancelFrame()
    frame:SetAttribute("rightKey", "")
    frame:SetAttribute("cancelButton", cancelBtn:GetName())
    frame:SetAttribute("toggleButton", toggleBtn:GetName())
-   frame:SetAttribute("pickerActionButton", pickerActionBtn:GetName())
-   frame:SetAttribute("pickerDirButton", pickerDirBtn:GetName())
+   frame:SetAttribute("paletteActionButton", paletteActionBtn:GetName())
+   frame:SetAttribute("paletteDirButton", paletteDirBtn:GetName())
    frame:SetAttribute("SetActionBindings", [[
       local modname = ...
       local active = self:GetAttribute("active")
@@ -410,16 +410,16 @@ function GamePadEditMixin:CreateEditCancelFrame()
             self:SetBindingClick(true, key, buttonName, "LeftButton")
             bound = true
          end
-         if self:GetAttribute("pickerAllowed") then
+         if self:GetAttribute("paletteAllowed") then
             local toggleKey = self:GetAttribute("toggleKey")
             local toggleBtn = self:GetAttribute("toggleButton")
             if toggleKey and toggleKey ~= "" and toggleBtn and toggleBtn ~= "" then
                self:SetBindingClick(true, toggleKey, toggleBtn, "LeftButton")
                bound = true
             end
-            if self:GetAttribute("pickerOpen") then
-               local actionBtn = self:GetAttribute("pickerActionButton")
-               local dirBtn = self:GetAttribute("pickerDirButton")
+            if self:GetAttribute("paletteOpen") then
+               local actionBtn = self:GetAttribute("paletteActionButton")
+               local dirBtn = self:GetAttribute("paletteDirButton")
                local pickKey = self:GetAttribute("pickKey")
                local tabKey = self:GetAttribute("tabKey")
                local upKey = self:GetAttribute("upKey")
@@ -444,7 +444,7 @@ function GamePadEditMixin:CreateEditCancelFrame()
    frame:SetAttribute("_onstate-combat", [[
       if newstate == 1 then
          self:SetAttribute("active", false)
-         self:SetAttribute("pickerOpen", false)
+         self:SetAttribute("paletteOpen", false)
          if self:GetAttribute("hasBindings") then
             self:ClearBindings()
             self:SetAttribute("hasBindings", false)
@@ -458,20 +458,20 @@ function GamePadEditMixin:CreateEditCancelFrame()
    addon:RegisterBindingModule(frame, 95)
 end
 
-function GamePadEditMixin:SetEditCancelActive(enable, pickerAllowed, pickerOpen)
+function GamePadEditMixin:SetEditCancelActive(enable, paletteAllowed, paletteOpen)
    if self.EditCancelFrame and not InCombatLockdown() then
       local active = enable and true or false
-      local allowPicker = (active and pickerAllowed) and true or false
-      local openPicker = (allowPicker and pickerOpen) and true or false
+      local allowPalette = (active and paletteAllowed) and true or false
+      local openPalette = (allowPalette and paletteOpen) and true or false
       if self.EditCancelFrame:GetAttribute("active") == active
-         and self.EditCancelFrame:GetAttribute("pickerAllowed") == allowPicker
-         and self.EditCancelFrame:GetAttribute("pickerOpen") == openPicker
+         and self.EditCancelFrame:GetAttribute("paletteAllowed") == allowPalette
+         and self.EditCancelFrame:GetAttribute("paletteOpen") == openPalette
       then
          return
       end
       self.EditCancelFrame:SetAttribute("active", active)
-      self.EditCancelFrame:SetAttribute("pickerAllowed", allowPicker)
-      self.EditCancelFrame:SetAttribute("pickerOpen", openPicker)
+      self.EditCancelFrame:SetAttribute("paletteAllowed", allowPalette)
+      self.EditCancelFrame:SetAttribute("paletteOpen", openPalette)
       ClearOverrideBindings(self.EditCancelFrame)
       self.EditCancelFrame:SetAttribute("hasBindings", false)
       self:Execute([[
@@ -488,9 +488,9 @@ function GamePadEditMixin:UpdateEditCancelActive(isPickup)
       isPickup = self.editBinding ~= nil and self.editBinding.bindType == BINDTYPE.PICKUP
    end
    local isBlizzardBind = self.SyncBindingsFrame and self.SyncBindingsFrame:GetAttribute("active")
-   local pickerAllowed = inEditMode and not isBlizzardBind
-   local pickerOpen = pickerAllowed and addon.EditPicker and addon.EditPicker:IsOpen()
-   self:SetEditCancelActive(inEditMode and (isPickup or not isBlizzardBind), pickerAllowed, pickerOpen)
+   local paletteAllowed = inEditMode and not isBlizzardBind
+   local paletteOpen = paletteAllowed and addon.EditPalette and addon.EditPalette:IsOpen()
+   self:SetEditCancelActive(inEditMode and (isPickup or not isBlizzardBind), paletteAllowed, paletteOpen)
 end
 
 function GamePadEditMixin:CancelEditPickup()
@@ -502,8 +502,8 @@ function GamePadEditMixin:CancelEditPickup()
       self.editBinding = nil
       self:GPPlaySound(851)
       self:SetEditIcon(nil)
-      if addon.EditPicker and addon.EditPicker:IsOpen() then
-         addon.EditPicker:UpdateFocus()
+      if addon.EditPalette and addon.EditPalette:IsOpen() then
+         addon.EditPalette:UpdateFocus()
       end
    elseif self:GetAttribute("EditMode") then
       self:GPPlaySound(851)
@@ -535,8 +535,8 @@ function GamePadEditMixin:EditMode(enable)
          WXHBCrosshotbarBindingInfoFrame:Show()
          
       else
-         if addon.EditPicker then
-            addon.EditPicker:SetOpen(false, true)
+         if addon.EditPalette then
+            addon.EditPalette:SetOpen(false, true)
          end
          self:SetAttribute("EditMode", false)
          self.editBinding = nil
@@ -645,8 +645,8 @@ function GamePadEditMixin:SetEditIcon(bindingInfo)
       end
    else
       WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay()
-      if addon.EditPicker and addon.EditPicker:IsOpen() then
-         addon.EditPicker:UpdateFocus()
+      if addon.EditPalette and addon.EditPalette:IsOpen() then
+         addon.EditPalette:UpdateFocus()
       end
    end
    WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend(bindingInfo ~= nil)

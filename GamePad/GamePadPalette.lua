@@ -1,7 +1,7 @@
 local ADDON, addon = ...
 local locale = addon.Locale
 
-local EditPicker = {
+local EditPalette = {
    isOpen = false,
    tabIndex = 1,
    focusIndex = 1,
@@ -13,7 +13,7 @@ local EditPicker = {
    flashedButtons = {},
    initialized = false,
 }
-addon.EditPicker = EditPicker
+addon.EditPalette = EditPalette
 
 local COLS = 8
 local CELL_SIZE = 46
@@ -31,11 +31,11 @@ local RANDOM_FAVORITE_MOUNT_SPELL_ID = 150544
 local MAX_FALLBACK_MOUNTS = 64
 
 local TABS = {
-   { id = "SPELLS", labelKey = "WXHB_EDIT_PICKER_SPELLS" },
-   { id = "ITEMS",  labelKey = "WXHB_EDIT_PICKER_ITEMS" },
-   { id = "MACROS", labelKey = "WXHB_EDIT_PICKER_MACROS" },
-   { id = "SETS",   labelKey = "WXHB_EDIT_PICKER_SETS" },
-   { id = "MOUNTS", labelKey = "WXHB_EDIT_PICKER_MOUNTS" },
+   { id = "SPELLS", labelKey = "WXHB_EDIT_PALETTE_SPELLS" },
+   { id = "ITEMS",  labelKey = "WXHB_EDIT_PALETTE_ITEMS" },
+   { id = "MACROS", labelKey = "WXHB_EDIT_PALETTE_MACROS" },
+   { id = "SETS",   labelKey = "WXHB_EDIT_PALETTE_SETS" },
+   { id = "MOUNTS", labelKey = "WXHB_EDIT_PALETTE_MOUNTS" },
 }
 
 -------------------------------------------------------------------------------
@@ -488,7 +488,7 @@ local function GetHotbarButtonSlot(button)
    return nil
 end
 
-function EditPicker:EnsureHotbarButtons()
+function EditPalette:EnsureHotbarButtons()
    if self.hotbarButtons then return end
    self.hotbarButtons = {}
    if addon.Crosshotbar and addon.Crosshotbar.RegisterHotbarButtons then
@@ -499,8 +499,8 @@ function EditPicker:EnsureHotbarButtons()
 end
 
 local function GetButtonFlash(btn)
-   if btn.chPickerFlash then
-      return btn.chPickerFlash
+   if btn.chPaletteFlash then
+      return btn.chPaletteFlash
    end
 
    local anchor = btn.icon or btn
@@ -532,13 +532,13 @@ local function GetButtonFlash(btn)
    holder.animGroup = ag
 
    holder:Hide()
-   btn.chPickerFlash = holder
+   btn.chPaletteFlash = holder
    return holder
 end
 
-function EditPicker:HideBarFlashes()
+function EditPalette:HideBarFlashes()
    for _, btn in ipairs(self.flashedButtons) do
-      local tex = btn and btn.chPickerFlash
+      local tex = btn and btn.chPaletteFlash
       if tex then
          if tex.animGroup then
             tex.animGroup:Stop()
@@ -549,7 +549,7 @@ function EditPicker:HideBarFlashes()
    wipe(self.flashedButtons)
 end
 
-function EditPicker:UpdateBarFlash(entry)
+function EditPalette:UpdateBarFlash(entry)
    self:HideBarFlashes()
    if not self.isOpen or not entry or InCombatLockdown() then
       return
@@ -587,14 +587,14 @@ function EditPicker:UpdateBarFlash(entry)
    end
 end
 
-function EditPicker:RefreshBoundActions()
+function EditPalette:RefreshBoundActions()
    wipe(self.boundKeys)
    for slot = 1, MAX_ACTION_SLOTS do
       AddSlotActionKeys(slot, self.boundKeys)
    end
 end
 
-function EditPicker:IsEntryBound(entry)
+function EditPalette:IsEntryBound(entry)
    local keys = GetEntryMatchKeys(entry)
    for k in pairs(keys) do
       if self.boundKeys[k] then
@@ -604,7 +604,7 @@ function EditPicker:IsEntryBound(entry)
    return false
 end
 
-function EditPicker:UpdateBoundVisuals()
+function EditPalette:UpdateBoundVisuals()
    local count = #self.items
    for i = 1, count do
       local cell = self.cellPool[i]
@@ -615,7 +615,7 @@ function EditPicker:UpdateBoundVisuals()
    end
 end
 
-function EditPicker:ScheduleBoundRefresh()
+function EditPalette:ScheduleBoundRefresh()
    if not self.isOpen or self.boundRefreshQueued then return end
    self.boundRefreshQueued = true
    C_Timer.After(0, function()
@@ -631,13 +631,13 @@ end
 -- UI Construction (Attached to WXHBCrosshotbarBindingInfoFrame)
 -------------------------------------------------------------------------------
 
-function EditPicker:EnsureUI()
+function EditPalette:EnsureUI()
    if self.initialized then return true end
    local infoFrame = WXHBCrosshotbarBindingInfoFrame
    if not infoFrame then return false end
    self.infoFrame = infoFrame
 
-   local container = CreateFrame("Frame", ADDON .. "EditPickerContainer", infoFrame)
+   local container = CreateFrame("Frame", ADDON .. "EditPaletteContainer", infoFrame)
    container:SetPoint("TOPLEFT", infoFrame, "TOPLEFT", 16, -172)
    container:SetPoint("BOTTOMRIGHT", infoFrame, "BOTTOMRIGHT", -16, 42)
    container:Hide()
@@ -703,7 +703,7 @@ function EditPicker:EnsureUI()
    gridBg:SetBackdropBorderColor(0.28, 0.30, 0.36, 0.60)
    self.gridBg = gridBg
 
-   local scrollFrame = CreateFrame("ScrollFrame", ADDON .. "EditPickerScrollFrame", gridBg, "UIPanelScrollFrameTemplate")
+   local scrollFrame = CreateFrame("ScrollFrame", ADDON .. "EditPaletteScrollFrame", gridBg, "UIPanelScrollFrameTemplate")
    scrollFrame:SetPoint("TOPLEFT", gridBg, "TOPLEFT", 4, -4)
    scrollFrame:SetPoint("BOTTOMRIGHT", gridBg, "BOTTOMRIGHT", -26, 4)
    self.scrollFrame = scrollFrame
@@ -716,7 +716,7 @@ function EditPicker:EnsureUI()
 
    local emptyText = gridBg:CreateFontString(nil, "OVERLAY", "GameFontDisable")
    emptyText:SetPoint("CENTER")
-   emptyText:SetText(locale.WXHB_EDIT_PICKER_EMPTY)
+   emptyText:SetText(locale.WXHB_EDIT_PALETTE_EMPTY)
    emptyText:Hide()
    self.emptyText = emptyText
 
@@ -735,7 +735,7 @@ function EditPicker:EnsureUI()
    focusFrame:Hide()
    self.focusFrame = focusFrame
 
-   -- Selected item name bar at bottom of picker
+   -- Selected item name bar at bottom of palette
    local statusText = container:CreateFontString(nil, "OVERLAY", "GameFontNormal")
    statusText:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", 6, 4)
    statusText:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -6, 4)
@@ -743,8 +743,8 @@ function EditPicker:EnsureUI()
    statusText:SetWordWrap(false)
    self.statusText = statusText
 
-   -- Event frame active only while picker is open (keeps bound outlines & flashes live)
-   local eventFrame = CreateFrame("Frame", ADDON .. "EditPickerEventFrame", UIParent)
+   -- Event frame active only while palette is open (keeps bound outlines & flashes live)
+   local eventFrame = CreateFrame("Frame", ADDON .. "EditPaletteEventFrame", UIParent)
    eventFrame:SetScript("OnEvent", function(_, event)
       if event == "PLAYER_REGEN_DISABLED" then
          self:HideBarFlashes()
@@ -766,7 +766,7 @@ function EditPicker:EnsureUI()
    return true
 end
 
-function EditPicker:AcquireCell(index)
+function EditPalette:AcquireCell(index)
    local cell = self.cellPool[index]
    if cell then return cell end
 
@@ -818,14 +818,14 @@ function EditPicker:AcquireCell(index)
    cell.FlyoutMark = flyoutMark
 
    cell:SetScript("OnEnter", function(btn)
-      if btn.pickerIdx then
-         self.focusIndex = btn.pickerIdx
+      if btn.paletteIdx then
+         self.focusIndex = btn.paletteIdx
          self:UpdateFocus()
       end
    end)
    cell:SetScript("OnClick", function(btn)
-      if btn.pickerIdx then
-         self.focusIndex = btn.pickerIdx
+      if btn.paletteIdx then
+         self.focusIndex = btn.paletteIdx
          self:UpdateFocus()
          self:PickFocused()
       end
@@ -839,11 +839,11 @@ end
 -- Layout & Panel Expansion
 -------------------------------------------------------------------------------
 
-function EditPicker:ApplyPanelLayout(expanded)
+function EditPalette:ApplyPanelLayout(expanded)
    local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
    if not infoFrame then return end
 
-   infoFrame.pickerOpen = expanded and true or false
+   infoFrame.paletteOpen = expanded and true or false
    infoFrame:ClearAllPoints()
    if expanded then
       infoFrame:SetSize(EXPANDED_WIDTH, EXPANDED_HEIGHT)
@@ -902,7 +902,7 @@ end
 -- Tab / Grid Refresh & Navigation
 -------------------------------------------------------------------------------
 
-function EditPicker:UpdateTabVisuals()
+function EditPalette:UpdateTabVisuals()
    for idx, btn in ipairs(self.tabButtons) do
       local selected = (idx == self.tabIndex)
       if selected then
@@ -919,7 +919,7 @@ function EditPicker:UpdateTabVisuals()
    end
 end
 
-function EditPicker:ShowEntryTooltip(entry)
+function EditPalette:ShowEntryTooltip(entry)
    local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
    local tooltip = infoFrame and infoFrame.ActionTooltip
    if not tooltip then return end
@@ -954,7 +954,7 @@ function EditPicker:ShowEntryTooltip(entry)
    tooltip:SetPoint("TOPLEFT", infoFrame, "TOPRIGHT", 10, -40)
 end
 
-function EditPicker:UpdateFocus()
+function EditPalette:UpdateFocus()
    local count = #self.items
    if count == 0 then
       self.focusFrame:Hide()
@@ -996,7 +996,7 @@ function EditPicker:UpdateFocus()
    self:UpdateBarFlash(entry)
 end
 
-function EditPicker:RebuildGrid()
+function EditPalette:RebuildGrid()
    local tab = TABS[self.tabIndex] or TABS[1]
    local collector = COLLECTORS[tab.id]
    self.items = collector and collector() or {}
@@ -1010,7 +1010,7 @@ function EditPicker:RebuildGrid()
       local col = (i - 1) % COLS
       cell:ClearAllPoints()
       cell:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", GRID_PAD_X + col * CELL_STEP, -(GRID_PAD_Y + row * CELL_STEP))
-      cell.pickerIdx = i
+      cell.paletteIdx = i
       cell.Icon:SetTexture(entry.icon or 134400)
 
       if entry.kind == "ITEM" and entry.count and entry.count > 1 then
@@ -1033,7 +1033,7 @@ function EditPicker:RebuildGrid()
    end
 
    for i = count + 1, #self.cellPool do
-      self.cellPool[i].pickerIdx = nil
+      self.cellPool[i].paletteIdx = nil
       self.cellPool[i].BoundBorder:Hide()
       self.cellPool[i]:Hide()
    end
@@ -1048,7 +1048,7 @@ function EditPicker:RebuildGrid()
    self:UpdateFocus()
 end
 
-function EditPicker:SelectTab(idx)
+function EditPalette:SelectTab(idx)
    self.tabIndex = ((idx - 1) % #TABS) + 1
    if self.isOpen then
       if addon.GamePad and addon.GamePad.GPPlaySound then
@@ -1058,11 +1058,11 @@ function EditPicker:SelectTab(idx)
    end
 end
 
-function EditPicker:CycleTab(delta)
+function EditPalette:CycleTab(delta)
    self:SelectTab((self.tabIndex or 1) + (delta or 1))
 end
 
-function EditPicker:Move(dx, dy)
+function EditPalette:Move(dx, dy)
    if not self.isOpen then return end
    local count = #self.items
    if count == 0 then return end
@@ -1092,7 +1092,7 @@ function EditPicker:Move(dx, dy)
    self:UpdateFocus()
 end
 
-function EditPicker:PickFocused()
+function EditPalette:PickFocused()
    if not self.isOpen or InCombatLockdown() then return end
    local entry = self.items[self.focusIndex]
    if not entry or not addon.GamePad then return end
@@ -1121,7 +1121,7 @@ end
 -- Open / Close / Toggle
 -------------------------------------------------------------------------------
 
-function EditPicker:SetOpen(open, silent)
+function EditPalette:SetOpen(open, silent)
    open = open and true or false
    if open then
       if InCombatLockdown() then return end
@@ -1172,10 +1172,10 @@ function EditPicker:SetOpen(open, silent)
    end
 end
 
-function EditPicker:Toggle()
+function EditPalette:Toggle()
    self:SetOpen(not self.isOpen)
 end
 
-function EditPicker:IsOpen()
+function EditPalette:IsOpen()
    return self.isOpen and true or false
 end
