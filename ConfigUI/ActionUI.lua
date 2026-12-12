@@ -125,9 +125,10 @@ function ActionUI:CreateFrame()
       local nav
       local tabButtons
 
-      local function OnTabChanged(tabIdx, prefix)
+      local function OnTabChanged(tabIdx, prefix, silent)
          activeTab = tabIdx
          self.currentPrefix = prefix
+         if silent then return end
          cfgUI:CloseActiveMenus()
          cfgUI:Refresh()
          if nav then
@@ -228,7 +229,7 @@ function ActionUI:CreateTabFrame(configFrame, anchorFrame, onTabChanged)
 
    local tabButtons = {}
 
-   local function SelectTab(idx)
+   local function SelectTab(idx, silent)
       local spec = TAB_SPECS[idx]
       if not spec then return end
       for i, b in ipairs(tabButtons) do
@@ -237,7 +238,7 @@ function ActionUI:CreateTabFrame(configFrame, anchorFrame, onTabChanged)
          cfgUI:SetTabButtonSelected(b, selected)
       end
       if onTabChanged then
-         onTabChanged(idx, spec.prefix)
+         onTabChanged(idx, spec.prefix, silent)
       end
    end
 
@@ -296,10 +297,10 @@ function ActionUI:CreateTabFrame(configFrame, anchorFrame, onTabChanged)
    tabframe.rightHint = rightShoulderHint
 
    tabframe:SetScript("OnShow", function()
-      SelectTab(1)
+      SelectTab(1, true)
    end)
 
-   SelectTab(1)
+   SelectTab(1, true)
 
    return tabframe, tabButtons
 end
@@ -381,9 +382,14 @@ function ActionUI:CreatePadBindings(configFrame, anchorFrame, bindingRows)
       if config.PadActions[button] then
          local function GeneratorFunction(owner, rootDescription)
             rootDescription:SetScrollMode(bindingframe:GetHeight() * 0.75)
+            rootDescription:SetAccordion(true)
             for _, data in ipairs(GamePadBindingList) do
                if data.cat and locale:GetText(data.cat) ~= "" then
-                  rootDescription:CreateTitle(locale:GetText(data.cat))
+                  local title = rootDescription:CreateTitle(locale:GetText(data.cat))
+                  local tiptext = locale:GetToolTip(data.cat)
+                  if tiptext ~= nil then
+                     title:SetTooltipText(tiptext)
+                  end
                end
                for _, binding in ipairs(data.values) do
                   rootDescription:CreateRadio(
@@ -398,6 +404,9 @@ function ActionUI:CreatePadBindings(configFrame, anchorFrame, bindingRows)
             "DropdownButton", nil, bindingframe, "CrossHotbarDropdownTemplate"
          )
          BindingDropDown:SetDefaultText("NONE")
+         BindingDropDown:SetSelectedTextGetter(function()
+            return config.PadActions[button].BIND
+         end)
          BindingDropDown:SetPoint("TOP", bindinganchor, "BOTTOM", 0, 0)
          BindingDropDown:SetSize(DropDownWidth, 32)
          BindingDropDown:SetupMenu(GeneratorFunction)
@@ -494,13 +503,18 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
          end
 
          rootDescription:SetScrollMode(configFrame:GetHeight() * 0.75)
+         rootDescription:SetAccordion(true)
          local lists = {{ cat = "", values = { "NONE" } }}
          if ActionsAvailable(button, prefix, keySuffix) then
             lists = mapTable[button]
          end
          for _, data in ipairs(lists) do
             if data.cat and data.cat ~= "" and locale:GetText(data.cat) ~= "" then
-               rootDescription:CreateTitle(locale:GetText(data.cat))
+               local title = rootDescription:CreateTitle(locale:GetText(data.cat))
+               local tiptext = locale:GetToolTip(data.cat)
+               if tiptext ~= nil then
+                  title:SetTooltipText(tiptext)
+               end
             end
             for _, action in ipairs(data.values) do
                local radio = rootDescription:CreateRadio(
@@ -508,12 +522,7 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
                )
                local tiptext = locale:GetToolTip(data.cat, action)
                if tiptext ~= nil then
-                  radio:SetTooltip(function(tooltip, elementDescription)
-                     local label = elementDescription
-                        and elementDescription.text or action
-                     GameTooltip_SetTitle(tooltip, label)
-                     GameTooltip_AddNormalLine(tooltip, tiptext)
-                  end)
+                  radio:SetTooltipText(tiptext)
                end
             end
          end
@@ -528,6 +537,9 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
             "DropdownButton", nil, configFrame, "CrossHotbarDropdownTemplate"
          )
          ActionDropDown:SetDefaultText("NONE")
+         ActionDropDown:SetSelectedTextGetter(function()
+            return config.PadActions[button][self.currentPrefix .. "ACTION"]
+         end)
          ActionDropDown:SetPoint("TOP", actionanchor, "BOTTOM", 0, 0)
          ActionDropDown:SetSize(DropDownWidth - cfgUI.DropDownSpacing, 32)
          ActionDropDown:SetupMenu(
@@ -540,6 +552,9 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
             "DropdownButton", nil, configFrame, "CrossHotbarDropdownTemplate"
          )
          HotbarActionDropDown:SetDefaultText("NONE")
+         HotbarActionDropDown:SetSelectedTextGetter(function()
+            return config.PadActions[button][self.currentPrefix .. "TRIGACTION"]
+         end)
          HotbarActionDropDown:SetPoint("TOP", hotbaranchor, "BOTTOM", 0, 0)
          HotbarActionDropDown:SetSize(
             DropDownWidth - cfgUI.DropDownSpacing, 32

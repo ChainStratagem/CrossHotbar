@@ -1,0 +1,10 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+  <Script file="BlizzardUI.lua"/>
+  <Script file="Popups.lua"/>
+  <Script file="Loot.lua"/>
+  <Script file="LootRolls.lua"/>
+  <Script file="QuestGossip.lua"/>
+  <Script file="Merchant.lua"/>
+  <Script file="FlightMap.lua"/>
+  <Script file="Movies.lua"/>
+</Ui>

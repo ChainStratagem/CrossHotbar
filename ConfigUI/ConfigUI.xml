@@ -4,6 +4,6 @@
   <Script file="PresetUI.lua"/>
   <Script file="ActionUI.lua"/>
   <Script file="HotbarUI.lua"/>
-  <Script file="GamePadUI.lua"/>
   <Script file="InterfaceUI.lua"/>
+  <Script file="GamePadUI.lua"/>
 </Ui>

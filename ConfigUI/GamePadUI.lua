@@ -12,16 +12,27 @@ function GamePadUI:CreateFrame()
    self.GamePadFrame:Hide()
 
    self.GamePadFrame:SetScript("OnShow", function(GamePadFrame)
-      local title = GamePadFrame:CreateFontString(
+      local scrollFrame = CreateFrame(
+         "ScrollFrame", nil, GamePadFrame, "UIPanelScrollFrameTemplate"
+      )
+      scrollFrame:SetPoint("TOPLEFT", 3, -4)
+      scrollFrame:SetPoint("BOTTOMRIGHT", -27, 4)
+
+      local scrollChild = CreateFrame("Frame", nil, scrollFrame)
+      scrollFrame:SetScrollChild(scrollChild)
+      scrollChild:SetWidth(GamePadFrame:GetWidth() - cfgUI.Inset)
+      scrollChild:SetHeight(1)
+
+      local title = scrollChild:CreateFontString(
          nil, "ARTWORK", "GameFontHighlightHuge"
       )
       title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
       title:SetText(locale.GAMEPAD_SETTINGS_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
-         GamePadFrame, nil, GamePadFrame
+         GamePadFrame, scrollFrame, scrollChild
       )
-      self:CreateGamePadSettings(GamePadFrame, title, nav)
+      self:CreateGamePadSettings(scrollChild, title, nav)
 
       GamePadFrame:SetScript("OnShow", function()
          cfgUI:Refresh()
@@ -101,9 +112,18 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    local deviceSub, DeviceDropDown = cfgUI:CreateLabeledDropdown(
       configFrame, locale.GAMEPAD_DEVICE_LABEL, DropDownWidth,
-      locale.GAMEPAD_DEVICE_NONE, locale.GAMEPAD_DEVICE_TOOLTIP,
+      locale.GAMEPAD_OPT_DEFAULT, locale.GAMEPAD_DEVICE_TOOLTIP,
       function(owner, rootDescription)
          rootDescription:CreateTitle(locale.GAMEPAD_DEVICE_TITLE)
+         rootDescription:CreateRadio(
+            locale.GAMEPAD_OPT_DEFAULT,
+            function(id) return config.GamePad.GPDeviceID == id end,
+            function(id)
+               config.GamePad.GPDeviceID = id
+               cfgUI:Refresh(true)
+            end,
+            "DEFAULT"
+         )
          for i, device in ipairs(C_GamePad.GetAllDeviceIDs()) do
             local state = C_GamePad.GetDeviceRawState(i - 1)
             local name = state and state.name or ""
@@ -158,39 +178,189 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
       "TOPLEFT", lclickSub, "TOPRIGHT", 0, 0
    )
 
-   -- Camera / Mouse numeric inputs
-   local function NumericFocusLost(cfgKey)
-      return function(self)
-         local val = tonumber(self:GetText())
-         if val ~= nil then
-            config.GamePad[cfgKey] = val
-            cfgUI:Refresh(true)
+   -- Optional numeric editbox helper (blank / "DEFAULT" leaves WoW's CVar untouched)
+   local function CreateOptionalNumericBox(
+      label, tooltip, cfgKey, minVal, maxVal,
+      point, relTo, relPoint, xOff, yOff
+   )
+      local function SyncBoxText(eb)
+         local cur = config.GamePad[cfgKey]
+         if cur == nil or cur == "DEFAULT" then
+            eb:SetText("")
          else
-            self:SetText(config.GamePad[cfgKey])
+            eb:SetText(tostring(cur))
+         end
+         if eb.placeholder then
+            eb.placeholder:SetShown(eb:GetText() == "" and not eb:HasFocus())
+         end
+      end
+
+      local sub, eb = cfgUI:CreateLabeledEditBox(
+         configFrame, label, EditBoxWidth, EditBoxWidth,
+         tooltip, false,
+         point, relTo, relPoint, xOff, yOff,
+         function(self)
+            local text = strtrim(self:GetText() or "")
+            if text == "" or text:lower() == "default" then
+               config.GamePad[cfgKey] = "DEFAULT"
+               SyncBoxText(self)
+               cfgUI:Refresh(true)
+               return
+            end
+            local val = tonumber(text)
+            if val ~= nil
+               and (not minVal or val >= minVal)
+               and (not maxVal or val <= maxVal)
+            then
+               config.GamePad[cfgKey] = val
+               SyncBoxText(self)
+               cfgUI:Refresh(true)
+            else
+               SyncBoxText(self)
+            end
+         end
+      )
+      eb:SetJustifyH("CENTER")
+      local ph = eb:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+      ph:SetPoint("CENTER", eb, "CENTER", 0, 0)
+      ph:SetText(locale.GAMEPAD_OPT_DEFAULT)
+      eb.placeholder = ph
+      eb:SetScript("OnEditFocusGained", function(self)
+         if self.placeholder then self.placeholder:Hide() end
+      end)
+      eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+      eb:SetScript("OnEscapePressed", function(self)
+         SyncBoxText(self)
+         self:ClearFocus()
+      end)
+      eb.SyncValue = SyncBoxText
+      return sub, eb
+   end
+
+   -- Camera / Mouse numeric inputs
+   local yawSub, yaweditbox = CreateOptionalNumericBox(
+      locale.GAMEPAD_YAW_SPEED_LABEL, locale.GAMEPAD_YAW_SPEED_TOOLTIP,
+      "GPYawSpeed", 0, nil,
+      "TOPLEFT", DeviceDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing
+   )
+
+   local pitchSub, pitcheditbox = CreateOptionalNumericBox(
+      locale.GAMEPAD_PITCH_SPEED_LABEL, locale.GAMEPAD_PITCH_SPEED_TOOLTIP,
+      "GPPitchSpeed", nil, nil,
+      "TOPLEFT", yawSub, "TOPRIGHT", 2 * cfgUI.Inset, 0
+   )
+
+   local _, overlapmouseeditbox = CreateOptionalNumericBox(
+      locale.GAMEPAD_OVERLAP_MOUSE_LABEL, locale.GAMEPAD_OVERLAP_MOUSE_TOOLTIP,
+      "GPOverlapMouse", 0, nil,
+      "TOPLEFT", pitchSub, "TOPRIGHT", 2 * cfgUI.Inset, 0
+   )
+
+   -- Optional CVars section ("DEFAULT" leaves WoW's CVar untouched)
+   local optHeader = cfgUI:CreateSectionHeader(
+      configFrame, locale.GAMEPAD_SECTION_OPTIONAL_CVARS, DropDownWidth * 2,
+      "TOPLEFT", yaweditbox, "BOTTOMLEFT",
+      -cfgUI.Inset, -cfgUI.ConfigSpacing
+   )
+
+   local function OptionalEnumGenerator(titleText, cfgKey, options)
+      return function(owner, rootDescription)
+         rootDescription:CreateTitle(titleText)
+         for _, opt in ipairs(options) do
+            rootDescription:CreateRadio(
+               opt.label,
+               function(v) return config.GamePad[cfgKey] == v end,
+               function(v)
+                  config.GamePad[cfgKey] = v
+                  cfgUI:Refresh(true)
+               end,
+               opt.value
+            )
          end
       end
    end
 
-   local yawSub, yaweditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, locale.GAMEPAD_YAW_SPEED_LABEL, EditBoxWidth, EditBoxWidth,
-      nil, true,
-      "TOPLEFT", DeviceDropDown, "BOTTOMLEFT",
-      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing,
-      NumericFocusLost("GPYawSpeed")
+   local invertOptions = {
+      { label = locale.GAMEPAD_OPT_DEFAULT, value = "DEFAULT" },
+      { label = locale.GAMEPAD_OPT_OFF,     value = 0 },
+      { label = locale.GAMEPAD_OPT_ON,      value = 1 },
+   }
+
+   local turnOptions = {
+      { label = locale.GAMEPAD_OPT_DEFAULT, value = "DEFAULT" },
+      { label = locale.GAMEPAD_TURN_NEVER,  value = 0 },
+      { label = locale.GAMEPAD_TURN_COMBAT, value = 1 },
+      { label = locale.GAMEPAD_TURN_ALWAYS, value = 2 },
+   }
+
+   local touchOptions = {
+      { label = locale.GAMEPAD_OPT_DEFAULT,       value = "DEFAULT" },
+      { label = locale.GAMEPAD_OPT_OFF,           value = 0 },
+      { label = locale.GAMEPAD_TOUCH_ALWAYS,      value = 1 },
+      { label = locale.GAMEPAD_TOUCH_CURSOR_ONLY, value = 2 },
+   }
+
+   local invertPitchSub, InvertPitchDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.GAMEPAD_INVERT_PITCH_LABEL, DropDownWidth,
+      locale.GAMEPAD_OPT_DEFAULT, locale.GAMEPAD_INVERT_PITCH_TOOLTIP,
+      OptionalEnumGenerator(locale.GAMEPAD_INVERT_PITCH_LABEL, "GPInvertPitch", invertOptions),
+      "TOPLEFT", optHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
-   local pitchSub, pitcheditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, locale.GAMEPAD_PITCH_SPEED_LABEL, EditBoxWidth, EditBoxWidth,
-      nil, true,
-      "TOPLEFT", yawSub, "TOPRIGHT", 2 * cfgUI.Inset, 0,
-      NumericFocusLost("GPPitchSpeed")
+   local invertYawSub, InvertYawDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.GAMEPAD_INVERT_YAW_LABEL, DropDownWidth,
+      locale.GAMEPAD_OPT_DEFAULT, locale.GAMEPAD_INVERT_YAW_TOOLTIP,
+      OptionalEnumGenerator(locale.GAMEPAD_INVERT_YAW_LABEL, "GPInvertYaw", invertOptions),
+      "TOPLEFT", invertPitchSub, "TOPRIGHT", 0, 0
    )
 
-   local _, overlapmouseeditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, locale.GAMEPAD_OVERLAP_MOUSE_LABEL, EditBoxWidth, EditBoxWidth,
-      nil, true,
-      "TOPLEFT", pitchSub, "TOPRIGHT", 2 * cfgUI.Inset, 0,
-      NumericFocusLost("GPOverlapMouse")
+   local _, TurnWithCameraDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.GAMEPAD_TURN_CAMERA_LABEL, DropDownWidth,
+      locale.GAMEPAD_OPT_DEFAULT, locale.GAMEPAD_TURN_CAMERA_TOOLTIP,
+      OptionalEnumGenerator(locale.GAMEPAD_TURN_CAMERA_LABEL, "GPTurnWithCamera", turnOptions),
+      "TOPLEFT", invertYawSub, "TOPRIGHT", 0, 0
+   )
+
+   local _, TouchCursorDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.GAMEPAD_TOUCH_CURSOR_LABEL, DropDownWidth,
+      locale.GAMEPAD_OPT_DEFAULT, locale.GAMEPAD_TOUCH_CURSOR_TOOLTIP,
+      OptionalEnumGenerator(locale.GAMEPAD_TOUCH_CURSOR_LABEL, "GPTouchCursor", touchOptions),
+      "TOPLEFT", InvertPitchDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
+   )
+
+   local _, faceAngleEditBox = CreateOptionalNumericBox(
+      locale.GAMEPAD_FACE_ANGLE_LABEL, locale.GAMEPAD_FACE_ANGLE_TOOLTIP,
+      "GPFaceMoveAngle", 0, 180,
+      "TOPLEFT", InvertYawDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing
+   )
+
+   local _, faceAngleCombatEditBox = CreateOptionalNumericBox(
+      locale.GAMEPAD_FACE_ANGLE_COMBAT_LABEL, locale.GAMEPAD_FACE_ANGLE_COMBAT_TOOLTIP,
+      "GPFaceMoveAngleCombat", 0, 180,
+      "TOPLEFT", TurnWithCameraDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing
+   )
+
+   local curStartSub, curStartEditBox = CreateOptionalNumericBox(
+      locale.GAMEPAD_CURSOR_SPEED_START_LABEL, locale.GAMEPAD_CURSOR_SPEED_START_TOOLTIP,
+      "GPCursorSpeedStart", 0, nil,
+      "TOPLEFT", TouchCursorDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing
+   )
+
+   local curAccelSub, curAccelEditBox = CreateOptionalNumericBox(
+      locale.GAMEPAD_CURSOR_SPEED_ACCEL_LABEL, locale.GAMEPAD_CURSOR_SPEED_ACCEL_TOOLTIP,
+      "GPCursorSpeedAccel", 0, nil,
+      "TOPLEFT", curStartSub, "TOPRIGHT", 2 * cfgUI.Inset, 0
+   )
+
+   local _, curMaxEditBox = CreateOptionalNumericBox(
+      locale.GAMEPAD_CURSOR_SPEED_MAX_LABEL, locale.GAMEPAD_CURSOR_SPEED_MAX_TOOLTIP,
+      "GPCursorSpeedMax", 0, nil,
+      "TOPLEFT", curAccelSub, "TOPRIGHT", 2 * cfgUI.Inset, 0
    )
 
    nav:AddRow(
@@ -199,6 +369,9 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
    )
    nav:AddRow(DeviceDropDown, LClickDropDown, RClickDropDown)
    nav:AddRow(yaweditbox, pitcheditbox, overlapmouseeditbox)
+   nav:AddRow(InvertPitchDropDown, InvertYawDropDown, TurnWithCameraDropDown)
+   nav:AddRow(TouchCursorDropDown, faceAngleEditBox, faceAngleCombatEditBox)
+   nav:AddRow(curStartEditBox, curAccelEditBox, curMaxEditBox)
 
    cfgUI:AddRefreshCallback(self.GamePadFrame, function()
       gamepadenablebutton:SetText(
@@ -213,14 +386,21 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
       cvarenablebutton:SetText(
          config.GamePad.CVSetup and locale.COMMON_DISABLE or locale.COMMON_ENABLE
       )
-      if #C_GamePad.GetAllDeviceIDs() > 0 then
-         DeviceDropDown:GenerateMenu()
-      end
+      DeviceDropDown:GenerateMenu()
       LClickDropDown:GenerateMenu()
       RClickDropDown:GenerateMenu()
-      yaweditbox:SetText(config.GamePad.GPYawSpeed)
-      pitcheditbox:SetText(config.GamePad.GPPitchSpeed)
-      overlapmouseeditbox:SetText(config.GamePad.GPOverlapMouse)
+      yaweditbox:SyncValue()
+      pitcheditbox:SyncValue()
+      overlapmouseeditbox:SyncValue()
+      InvertPitchDropDown:GenerateMenu()
+      InvertYawDropDown:GenerateMenu()
+      TurnWithCameraDropDown:GenerateMenu()
+      TouchCursorDropDown:GenerateMenu()
+      faceAngleEditBox:SyncValue()
+      faceAngleCombatEditBox:SyncValue()
+      curStartEditBox:SyncValue()
+      curAccelEditBox:SyncValue()
+      curMaxEditBox:SyncValue()
    end)
 end
 

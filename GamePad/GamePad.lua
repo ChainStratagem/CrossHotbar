@@ -94,7 +94,6 @@ function GamePadMixin:SetupGamePad()
    self:CreateLookStatusFrame()
    self:CreateLookUpdateHooks()
    self:AddMovieLookHandlers()
-   self:AddMovieButtonHandlers()
 
    SecureHandlerSetFrameRef(self, 'LeftTriggerButton', self.LeftTriggerButton)
    SecureHandlerSetFrameRef(self, 'RightTriggerButton', self.RightTriggerButton)
@@ -158,11 +157,28 @@ function GamePadMixin:ConfigGamePad()
       SetCVar('GamePadCursorAutoDisableJump', config.GamePad.GPAutoJump)
       SetCVar('GamePadCursorCentering', config.GamePad.GPCenterCursor)
       SetCVar('GamePadCursorCenteredEmulation', config.GamePad.GPCenterEmu)
-      SetCVar('GamePadCameraYawSpeed', config.GamePad.GPYawSpeed)
-      SetCVar('GamePadCameraPitchSpeed', config.GamePad.GPPitchSpeed)
-      SetCVar('GamePadOverlapMouseMs', config.GamePad.GPOverlapMouse)
-      SetCVar('GamePadSingleActiveID', config.GamePad.GPDeviceID)
 
+      local function SetOptionalCVar(cvar, val)
+         if val ~= nil and val ~= "DEFAULT"
+            and C_CVar and C_CVar.GetCVarInfo(cvar) ~= nil
+         then
+            SetCVar(cvar, val)
+         end
+      end
+
+      SetOptionalCVar('GamePadSingleActiveID', config.GamePad.GPDeviceID)
+      SetOptionalCVar('GamePadCameraYawSpeed', config.GamePad.GPYawSpeed)
+      SetOptionalCVar('GamePadCameraPitchSpeed', config.GamePad.GPPitchSpeed)
+      SetOptionalCVar('GamePadOverlapMouseMs', config.GamePad.GPOverlapMouse)
+      SetOptionalCVar('gamepadInvertPitch', config.GamePad.GPInvertPitch)
+      SetOptionalCVar('gamepadInvertYaw', config.GamePad.GPInvertYaw)
+      SetOptionalCVar('GamePadTurnWithCamera', config.GamePad.GPTurnWithCamera)
+      SetOptionalCVar('GamePadFaceMovementMaxAngle', config.GamePad.GPFaceMoveAngle)
+      SetOptionalCVar('GamePadFaceMovementMaxAngleCombat', config.GamePad.GPFaceMoveAngleCombat)
+      SetOptionalCVar('GamePadCursorSpeedStart', config.GamePad.GPCursorSpeedStart)
+      SetOptionalCVar('GamePadCursorSpeedAccel', config.GamePad.GPCursorSpeedAccel)
+      SetOptionalCVar('GamePadCursorSpeedMax', config.GamePad.GPCursorSpeedMax)
+      SetOptionalCVar('GamePadTouchCursorEnable', config.GamePad.GPTouchCursor)
    end
 
    self.GamePadLeftClick = GetCVar('GamePadCursorLeftClick')
@@ -240,7 +256,10 @@ function GamePadMixin:ConfigActions()
             newGamepadModeBindings[attributes.BIND] = attributes.ACTION
          end
       elseif self.Actions[attributes.ACTION] then
-         SetOverrideBinding(self, true, attributes.BIND, attributes.ACTION)
+         -- Use standard override priority (false) so temporary priority layers
+         -- (Hotbar, ModifierButtons, GroupNavigator, BlizzardUI, EditMode)
+         -- always win over base unmodified actions without tie-break conflicts.
+         SetOverrideBinding(self, false, attributes.BIND, attributes.ACTION)
       elseif self.Modifiers[attributes.ACTION] then
          if attributes.ACTION == "LEFTHOTBAR" then
             SetOverrideBindingClick(self.LeftTriggerButton, true, attributes.BIND,
@@ -309,52 +328,6 @@ function GamePadMixin:ConfigActions()
          self:SetAttribute("state-trigger", triggerstate)
    ]])
 
-end
-
-function GamePadMixin:AddMovieButtonHandlers()
-   -- Step aside when Forever's native GamepadMode UI is active (it provides
-   -- GamepadCinematicSkipButton / GamepadMovieSkipButton natively).
-   local cinematichandler = function(frame, button)
-      if not addon.GamePad.GamePadEnabled or addon.GamePad:IsBlizzardGamepadUIActive() then
-         return
-      end
-      CinematicFrameCloseDialogResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
-      CinematicFrameCloseDialogConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
-      if frame.closeDialog then
-         if frame.closeDialog:IsShown() then
-            if button == config.PadActions.FACER.BIND then CinematicFrameCloseDialogResumeButton:Click() end
-            if button == config.PadActions.FACED.BIND then CinematicFrameCloseDialogConfirmButton:Click() end
-         else
-            frame.closeDialog:Show()
-         end
-      end
-   end
-
-   if self.GamePadEnabled then
-      CinematicFrame:HookScript('OnGamePadButtonDown', cinematichandler)
-      CinematicFrame:HookScript('OnKeyDown', cinematichandler)
-   end
-
-   local moviehandler = function(frame, button)
-      if not addon.GamePad.GamePadEnabled or addon.GamePad:IsBlizzardGamepadUIActive() then
-         return
-      end
-      MovieFrame.CloseDialog.ResumeButton:SetText(('%s %s'):format(GetBindingText('PAD2', 'KEY_ABBR_'), NO))
-      MovieFrame.CloseDialog.ConfirmButton:SetText(('%s %s'):format(GetBindingText('PAD1', 'KEY_ABBR_'), YES))
-      if frame.CloseDialog then
-         if frame.CloseDialog:IsShown() then
-            if button == config.PadActions.FACER.BIND then frame.CloseDialog.ResumeButton:Click() end
-            if button == config.PadActions.FACED.BIND then frame.CloseDialog.ConfirmButton:Click() end
-         else
-            frame.CloseDialog:Show()
-         end
-      end
-   end
-
-   if self.GamePadEnabled then
-      MovieFrame:HookScript('OnGamePadButtonDown', moviehandler)
-      MovieFrame:HookScript('OnKeyDown', moviehandler)
-   end
 end
 
 local InitGamePad = function()

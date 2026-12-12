@@ -6,13 +6,15 @@ local CoreUI = addon.CoreUI
 -------------------------------------------------------------------------------
 
 function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
-   local onTabCycle, onCyclePage, onBack
+   local onTabCycle, onCyclePage, onBack, onButtonDown, onButtonUp
    if type(opts) == "function" then
       onTabCycle = opts
    elseif type(opts) == "table" then
       onTabCycle = opts.onTabCycle
       onCyclePage = opts.onCyclePage
       onBack = opts.onBack
+      onButtonDown = opts.onButtonDown
+      onButtonUp = opts.onButtonUp
    end
 
    local grid = {}
@@ -179,6 +181,9 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
    end)
 
    panelFrame:SetScript("OnGamePadButtonUp", function(_, button)
+      if onButtonUp then
+         onButtonUp(button)
+      end
       if not heldDir then return end
       if (heldDir == "DPADD" and CoreUI:IsPadBind(button, "DPADD", "PADDDOWN"))
          or (heldDir == "DPADU" and CoreUI:IsPadBind(button, "DPADU", "PADDUP"))
@@ -190,6 +195,14 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
    end)
 
    panelFrame:SetScript("OnGamePadButtonDown", function(selfFrame, button)
+      if onButtonDown and onButtonDown(button) then
+         heldDir = nil
+         if not InCombatLockdown() then
+            selfFrame:SetPropagateKeyboardInput(false)
+         end
+         return
+      end
+
       if not CoreUI:IsPadBind(button, "FACER", "PAD2") and CoreUI:IsGameMenuBind(button) then
          heldDir = nil
          if not InCombatLockdown() then

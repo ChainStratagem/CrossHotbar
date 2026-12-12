@@ -2,6 +2,7 @@
   <Script file="GamePadActions.lua"/>
   <Script file="GamePadButtons.lua"/>
   <Script file="GamePadLook.lua"/>
+  <Script file="GamePadPicker.lua"/>
   <Script file="GamePadEdit.lua"/>
   <Script file="GamePadSync.lua"/>
   <Script file="GamePad.lua"/>

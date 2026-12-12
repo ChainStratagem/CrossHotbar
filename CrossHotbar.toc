@@ -15,4 +15,5 @@ CoreUI/CoreUI.xml
 CrossHotbar/CrossHotbar.xml
 GroupNavigator/GroupNavigator.xml
 GamePad/GamePad.xml
+BlizzardUI/BlizzardUI.xml
 ConfigUI/ConfigUI.xml

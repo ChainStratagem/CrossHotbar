@@ -302,7 +302,7 @@ function GamePadLookMixin:AddMovieLookHandlers()
 
    local createmousehandler = function(start)
       return function(frame)
-         if addon.GamePad:IsBlizzardGamepadUIActive() then return end
+         if addon.GamePad:IsExternalGamepadNavActive() then return end
          if addon.GamePad.MouseLookEnabled then
             if IsMouselooking() then
                addon.GamePad:SetMouseLook(not start)

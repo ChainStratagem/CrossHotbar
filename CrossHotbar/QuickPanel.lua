@@ -156,11 +156,104 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
    end
 
    if addon.CoreUI then
+      local function IsActionBind(pressedButton, actionName)
+         local padActions = addon.Config and addon.Config.PadActions
+         if not padActions or not pressedButton then return false end
+         for _, attrs in pairs(padActions) do
+            if attrs.BIND == pressedButton and attrs.ACTION == actionName then
+               return true
+            end
+         end
+         return false
+      end
+
+      local function IsQuickPanelBind(pressedButton, modPrefix, trigHeld)
+         local padActions = addon.Config and addon.Config.PadActions
+         if not padActions or not pressedButton then return false end
+         local field = (modPrefix or "") .. (trigHeld and "TRIGACTION" or "ACTION")
+         for _, attrs in pairs(padActions) do
+            if attrs.BIND == pressedButton and attrs[field] == "QUICKPANEL" then
+               return true
+            end
+         end
+         return false
+      end
+
+      local function GetActiveModPrefix()
+         if self.localModPrefix and self.localModPrefix ~= "" then
+            return self.localModPrefix
+         end
+         if self.localShLeftHeld then return "SPADL" end
+         if self.localShRightHeld then return "SPADR" end
+         if self.localPadLeftHeld then return "PPADL" end
+         if self.localPadRightHeld then return "PPADR" end
+         return ""
+      end
+
       addon.CoreUI:RegisterModal(self, false)
       self.nav = addon.CoreUI:AttachGamepadGrid(self, nil, nil, {
          onBack = function()
             self:Hide()
             return true
+         end,
+         onButtonDown = function(button)
+            if IsActionBind(button, "LEFTHOTBAR") then
+               self.localLeftHeld = true
+               return true
+            elseif IsActionBind(button, "RIGHTHOTBAR") then
+               self.localRightHeld = true
+               return true
+            elseif IsActionBind(button, "LEFTSHOULDER") then
+               self.localShLeftHeld = true
+               self.localModPrefix = "SPADL"
+               return true
+            elseif IsActionBind(button, "RIGHTSHOULDER") then
+               self.localShRightHeld = true
+               self.localModPrefix = "SPADR"
+               return true
+            elseif IsActionBind(button, "LEFTPADDLE") then
+               self.localPadLeftHeld = true
+               self.localModPrefix = "PPADL"
+               return true
+            elseif IsActionBind(button, "RIGHTPADDLE") then
+               self.localPadRightHeld = true
+               self.localModPrefix = "PPADR"
+               return true
+            end
+            if not addon.CoreUI:IsModalOpen(self) then
+               local trigHeld = (self.localLeftHeld or self.localRightHeld) and true or false
+               local modPrefix = GetActiveModPrefix()
+               if IsQuickPanelBind(button, modPrefix, trigHeld) then
+                  self:Hide()
+                  return true
+               end
+            end
+            return false
+         end,
+         onButtonUp = function(button)
+            if IsActionBind(button, "LEFTHOTBAR") then
+               self.localLeftHeld = false
+               self.savedLeftHeld = false
+            elseif IsActionBind(button, "RIGHTHOTBAR") then
+               self.localRightHeld = false
+               self.savedRightHeld = false
+            elseif IsActionBind(button, "LEFTSHOULDER") then
+               self.localShLeftHeld = false
+               self.savedShLeftHeld = false
+               if self.localModPrefix == "SPADL" then self.localModPrefix = "" end
+            elseif IsActionBind(button, "RIGHTSHOULDER") then
+               self.localShRightHeld = false
+               self.savedShRightHeld = false
+               if self.localModPrefix == "SPADR" then self.localModPrefix = "" end
+            elseif IsActionBind(button, "LEFTPADDLE") then
+               self.localPadLeftHeld = false
+               self.savedPadLeftHeld = false
+               if self.localModPrefix == "PPADL" then self.localModPrefix = "" end
+            elseif IsActionBind(button, "RIGHTPADDLE") then
+               self.localPadRightHeld = false
+               self.savedPadRightHeld = false
+               if self.localModPrefix == "PPADR" then self.localModPrefix = "" end
+            end
          end,
       })
       self.nav:AddRow(self.PrevSetButton, self.NextSetButton)
@@ -194,6 +287,54 @@ function CrossHotbarQuickPanelMixin:OnShow()
       addon.GamePad:UpdateMouseLookForMenus()
    end
    if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
+      if not self.modifierReleaseHooked then
+         local gp = addon.GamePad
+         if gp.LeftTriggerButton then
+            self.modifierReleaseHooked = true
+            local hooks = {
+               { btn = gp.LeftTriggerButton,  saved = "savedLeftHeld",     loc = "localLeftHeld" },
+               { btn = gp.RightTriggerButton, saved = "savedRightHeld",    loc = "localRightHeld" },
+               { btn = gp.LeftShoulderButton, saved = "savedShLeftHeld",   loc = "localShLeftHeld",  prefix = "SPADL" },
+               { btn = gp.RightShoulderButton,saved = "savedShRightHeld",  loc = "localShRightHeld", prefix = "SPADR" },
+               { btn = gp.LeftPaddleButton,   saved = "savedPadLeftHeld",  loc = "localPadLeftHeld", prefix = "PPADL" },
+               { btn = gp.RightPaddleButton,  saved = "savedPadRightHeld", loc = "localPadRightHeld",prefix = "PPADR" },
+            }
+            for _, h in ipairs(hooks) do
+               if h.btn and h.btn.HookScript then
+                  h.btn:HookScript("PostClick", function(_, _, down)
+                     if not down then
+                        self[h.saved] = false
+                        self[h.loc] = false
+                        if h.prefix and self.localModPrefix == h.prefix then
+                           self.localModPrefix = ""
+                        end
+                     end
+                  end)
+               end
+            end
+         end
+      end
+      local function SplitPairState(s)
+         return (s == 6 or s == 3 or s == 2 or s == 5),
+                (s == 7 or s == 5 or s == 1 or s == 3)
+      end
+      local ts = addon.GamePad:GetAttribute("triggerstate") or 4
+      local ss = addon.GamePad:GetAttribute("shoulderstate") or 4
+      local ps = addon.GamePad:GetAttribute("paddlestate") or 4
+      self.savedTriggerState  = ts
+      self.savedShoulderState = ss
+      self.savedPaddleState   = ps
+      self.savedLeftHeld, self.savedRightHeld       = SplitPairState(ts)
+      self.savedShLeftHeld, self.savedShRightHeld   = SplitPairState(ss)
+      self.savedPadLeftHeld, self.savedPadRightHeld = SplitPairState(ps)
+      self.localLeftHeld     = self.savedLeftHeld
+      self.localRightHeld    = self.savedRightHeld
+      self.localShLeftHeld   = self.savedShLeftHeld
+      self.localShRightHeld  = self.savedShRightHeld
+      self.localPadLeftHeld  = self.savedPadLeftHeld
+      self.localPadRightHeld = self.savedPadRightHeld
+      local curMod = addon.GamePad:GetAttribute("modname") or ""
+      self.localModPrefix = curMod:gsub("TRIG$", "")
       addon.GamePad:UpdateActionBarFocusedState(false)
    end
    if self.PageText then
@@ -230,7 +371,37 @@ function CrossHotbarQuickPanelMixin:OnHide()
    end
    if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
       addon.GamePad:UpdateActionBarFocusedState()
+      local openingSettings = (SettingsPanel and SettingsPanel:IsShown())
+         or (addon.ConfigUI and addon.ConfigUI.ConfigFrame and addon.ConfigUI.ConfigFrame:IsShown())
+      if not openingSettings then
+         local function ResolvePairState(leftHeld, rightHeld, saved)
+            if leftHeld and rightHeld then
+               return (saved == 3 or saved == 5) and saved or 3
+            elseif leftHeld then
+               return 6
+            elseif rightHeld then
+               return 7
+            end
+            return 4
+         end
+         local rSh  = ResolvePairState(self.savedShLeftHeld, self.savedShRightHeld, self.savedShoulderState)
+         local rPad = ResolvePairState(self.savedPadLeftHeld, self.savedPadRightHeld, self.savedPaddleState)
+         local rTrg = ResolvePairState(self.savedLeftHeld, self.savedRightHeld, self.savedTriggerState)
+         if rSh  ~= 4 then addon.GamePad:SetAttribute("state-shoulder", rSh)  end
+         if rPad ~= 4 then addon.GamePad:SetAttribute("state-paddle",   rPad) end
+         if rTrg ~= 4 then addon.GamePad:SetAttribute("state-trigger",  rTrg) end
+      end
    end
+   self.savedTriggerState  = 4
+   self.savedShoulderState = 4
+   self.savedPaddleState   = 4
+   self.savedLeftHeld, self.savedRightHeld       = false, false
+   self.savedShLeftHeld, self.savedShRightHeld   = false, false
+   self.savedPadLeftHeld, self.savedPadRightHeld = false, false
+   self.localLeftHeld, self.localRightHeld       = false, false
+   self.localShLeftHeld, self.localShRightHeld   = false, false
+   self.localPadLeftHeld, self.localPadRightHeld = false, false
+   self.localModPrefix = ""
    if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
       addon.GamePad:UpdateMouseLookForMenus()
    end

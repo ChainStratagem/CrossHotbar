@@ -154,6 +154,15 @@ function GamePadSyncMixin:IsBlizzardGamepadUIActive()
       and true or false
 end
 
+-- Returns true when an external gamepad UI navigation backend (e.g. Forever's
+-- native GamepadMode UI, or future ConsolePort sync) owns UI/dialog navigation.
+function GamePadSyncMixin:IsExternalGamepadNavActive()
+   if self:IsBlizzardGamepadUIActive() then
+      return true
+   end
+   return false
+end
+
 function GamePadSyncMixin:SetEditSyncActive(enable)
    if self.SyncBindingsFrame and not InCombatLockdown() then
       local isBlizzardEditActive = enable
