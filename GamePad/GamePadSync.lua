@@ -233,11 +233,12 @@ function GamePadSyncMixin:HookConsolePortFrames()
    HookFrame(ConsolePortCursor)
    HookFrame(ConsolePortConfig)
 
-   -- Keep ConsolePort's UI cursor off CrossHotbar's Edit Mode & Edit Palette
-   -- frames so opening Edit Mode doesn't trigger ConsolePortCursor and auto-close.
+   -- Keep ConsolePort's UI cursor off CrossHotbar's Edit Mode, Edit Palette,
+   -- and Quick Panel frames so opening them doesn't trigger ConsolePortCursor.
    IgnoreFrameInConsolePort(WXHBCrosshotbarBindingInfoFrame)
    IgnoreFrameInConsolePort(WXHBCrosshotbarBindingDialogFrame)
    IgnoreFrameInConsolePort(CrossHotbarEditPaletteContainer)
+   IgnoreFrameInConsolePort(CrossHotbarQuickPanel)
 end
 
 function GamePadSyncMixin:InitConsolePortSync()
