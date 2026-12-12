@@ -2,11 +2,14 @@
 
 ## Crosshotbar-1.0.32-release
 * Added basic controller navigation for core Blizzard prompt windows.
-   * Covers Popups, Loot, Loot Rolls, Quest/Gossip, and Movie skip dialogs.
+   * Covers Popups, Loot, Loot Rolls, Quest/Gossip, Flight Maps, and Movies.
    * Covers basic actions only (e.g., Merchant repair/sell, not item grids).
-   * Automatically steps aside when Blizzard's Gamepad Mode is enabled.
+   * Steps aside when Blizzard's Gamepad Mode or ConsolePort is active.
    * Added UIFOCUS binding to cycle open prompts and toggle combat focus.
    * Added Prompt Navigation and Auto-Focus toggles under Interface settings.
+* Added ConsolePort detection and basic focus handling.
+   * Yields action bar focus while ConsolePort cursor or config is open.
+   * Blizzard's Gamepad Mode takes priority when both are present.
 * Added a built-in Action Picker to Hotbar Edit Mode.
    * Browse and assign Spells, Items, Macros, Equipment Sets, and Mounts.
 * Added Blizzard_Gamepad_Preset for Blizzard's Gamepad Mode (Forever).
