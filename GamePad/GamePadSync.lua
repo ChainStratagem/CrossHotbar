@@ -7,6 +7,15 @@ addon.GamePadSyncMixin = {
 
 local GamePadSyncMixin = addon.GamePadSyncMixin
 
+local function IsAddOnLoadedSafe(name)
+   if C_AddOns and C_AddOns.IsAddOnLoaded then
+      return C_AddOns.IsAddOnLoaded(name) and true or false
+   elseif IsAddOnLoaded then
+      return IsAddOnLoaded(name) and true or false
+   end
+   return false
+end
+
 -- Forever (Camelot) Context-9 (GamepadModeInGameCore) bindings affected by the
 -- ClearOverrideBindings/SetOverrideBinding workaround below.
 local Context9Actions = {
@@ -154,13 +163,72 @@ function GamePadSyncMixin:IsBlizzardGamepadUIActive()
       and true or false
 end
 
--- Returns true when an external gamepad UI navigation backend (e.g. Forever's
--- native GamepadMode UI, or future ConsolePort sync) owns UI/dialog navigation.
+function GamePadSyncMixin:IsConsolePortPresent()
+   return (ConsolePortCursor ~= nil
+      or IsAddOnLoadedSafe("ConsolePort_Cursor")
+      or IsAddOnLoadedSafe("ConsolePort"))
+      and true or false
+end
+
+function GamePadSyncMixin:IsConsolePortActive()
+   return self.syncBackend == "CONSOLEPORT"
+      and (ConsolePortCursor ~= nil or IsAddOnLoadedSafe("ConsolePort_Cursor"))
+      and true or false
+end
+
+function GamePadSyncMixin:IsConsolePortCursorShown()
+   return (ConsolePortCursor and ConsolePortCursor:IsShown())
+      or (ConsolePortConfig and ConsolePortConfig:IsShown())
+      or false
+end
+
+-- Returns true when an external gamepad UI navigation backend (Forever's
+-- native GamepadMode UI, or ConsolePort_Cursor) owns UI/dialog navigation.
 function GamePadSyncMixin:IsExternalGamepadNavActive()
    if self:IsBlizzardGamepadUIActive() then
       return true
    end
+   if self:IsConsolePortActive() then
+      return true
+   end
    return false
+end
+
+function GamePadSyncMixin:HookConsolePortFrames()
+   self.cpHookedFrames = self.cpHookedFrames or {}
+   local function HookFrame(frame)
+      if not frame or self.cpHookedFrames[frame] or not frame.HookScript then
+         return
+      end
+      self.cpHookedFrames[frame] = true
+      local onChanged = function()
+         if self.syncBackend == "CONSOLEPORT" and not self:IsBlizzardGamepadUIActive() then
+            self:UpdateActionBarFocusedState()
+         end
+      end
+      frame:HookScript("OnShow", onChanged)
+      frame:HookScript("OnHide", onChanged)
+   end
+
+   HookFrame(ConsolePortCursor)
+   HookFrame(ConsolePortConfig)
+end
+
+function GamePadSyncMixin:InitConsolePortSync()
+   self:HookConsolePortFrames()
+
+   -- ConsolePort_Cursor and ConsolePort_Config can load on demand after login.
+   if not self.cpEventFrame then
+      local ef = CreateFrame("Frame")
+      ef:RegisterEvent("ADDON_LOADED")
+      ef:SetScript("OnEvent", function(_, _, loadedName)
+         if loadedName == "ConsolePort_Cursor" or loadedName == "ConsolePort_Config" then
+            self:HookConsolePortFrames()
+            self:UpdateActionBarFocusedState()
+         end
+      end)
+      self.cpEventFrame = ef
+   end
 end
 
 function GamePadSyncMixin:SetEditSyncActive(enable)
@@ -329,29 +397,39 @@ function GamePadSyncMixin:AddSyncHandlers()
    self:InitGamepadModeBindings()
    self:CreateSyncBindingsFrame()
    self:AddCombatFocusHandler()
-   self:UpdateActionBarFocusedState()
-   if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
-      if GamepadSharedUtility and
-         GamepadMainActionBarFrame and
-         GamepadMainActionBarFrame.UpdateActionBarFocusedState then
-         -- Taints
-         -- GamepadSharedUtility.InputBindingManager:BindToCoreBindingActive(function(_, ...) self:UpdateActionBarFocusedState(...) end)
 
-         hooksecurefunc(GamepadMainActionBarFrame, "UpdateActionBarFocusedState", function(_, ...) self:UpdateActionBarFocusedState(...) end)
-         hooksecurefunc(GamepadActionBarEditFrame, "EnterEditMode", function(_, ...) self:EditMode(...) end)
-         hooksecurefunc(GamepadActionBarEditFrame, "BindItem",  function(_, ...) self:BindItem(...) end)
-         hooksecurefunc(GamepadActionBarEditFrame, "BindMacro", function(_, ...) self:BindMacro(...) end)
-         hooksecurefunc(GamepadActionBarEditFrame, "BindSpell", function(_, ...) self:BindSpell(...) end)
-         hooksecurefunc(GamepadActionBarEditFrame, "BindSpellBookItem", function(_, ...) self:BindSpellBookItem(...) end)
-         hooksecurefunc(GamepadActionBarEditFrame, "BindEquipmentSet", function(_, ...) self:BindEquipmentSet(...) end)
-         hooksecurefunc(GamepadActionBarEditFrame, "BindOutfit", function(_, ...) self:BindOutfit(...) end)
-         
-         -- We want the real enter and exit buttons
-         -- Enter GamepadActionBarEditFrameEnterEditMode
-         -- Enter GAMEPAD_FACE_TOP  "InputFunctionBindingButton_" .. key
-         -- Exit GAMEPAD_FACE_RIGHT "InputFunctionBindingButton_" .. key
-      end
+   local hasBlizzardSync = WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+      and GamepadSharedUtility
+      and GamepadMainActionBarFrame
+      and GamepadMainActionBarFrame.UpdateActionBarFocusedState
+
+   -- Forever native GamepadMode takes highest priority over ConsolePort.
+   if hasBlizzardSync and (self:IsBlizzardGamepadUIActive() or not self:IsConsolePortPresent()) then
+      self.syncBackend = "BLIZZARD"
+      -- Taints
+      -- GamepadSharedUtility.InputBindingManager:BindToCoreBindingActive(function(_, ...) self:UpdateActionBarFocusedState(...) end)
+
+      hooksecurefunc(GamepadMainActionBarFrame, "UpdateActionBarFocusedState", function(_, ...) self:UpdateActionBarFocusedState(...) end)
+      hooksecurefunc(GamepadActionBarEditFrame, "EnterEditMode", function(_, ...) self:EditMode(...) end)
+      hooksecurefunc(GamepadActionBarEditFrame, "BindItem",  function(_, ...) self:BindItem(...) end)
+      hooksecurefunc(GamepadActionBarEditFrame, "BindMacro", function(_, ...) self:BindMacro(...) end)
+      hooksecurefunc(GamepadActionBarEditFrame, "BindSpell", function(_, ...) self:BindSpell(...) end)
+      hooksecurefunc(GamepadActionBarEditFrame, "BindSpellBookItem", function(_, ...) self:BindSpellBookItem(...) end)
+      hooksecurefunc(GamepadActionBarEditFrame, "BindEquipmentSet", function(_, ...) self:BindEquipmentSet(...) end)
+      hooksecurefunc(GamepadActionBarEditFrame, "BindOutfit", function(_, ...) self:BindOutfit(...) end)
+
+      -- We want the real enter and exit buttons
+      -- Enter GamepadActionBarEditFrameEnterEditMode
+      -- Enter GAMEPAD_FACE_TOP  "InputFunctionBindingButton_" .. key
+      -- Exit GAMEPAD_FACE_RIGHT "InputFunctionBindingButton_" .. key
+   elseif self:IsConsolePortPresent() then
+      self.syncBackend = "CONSOLEPORT"
+      self:InitConsolePortSync()
+   else
+      self.syncBackend = "NONE"
    end
+
+   self:UpdateActionBarFocusedState()
 end
 
 function GamePadSyncMixin:UpdateActionBarFocusedState(force)
@@ -365,7 +443,7 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
       local modalOpen = (WXHBCrosshotbarBindingDialogFrame and WXHBCrosshotbarBindingDialogFrame:IsShown())
          or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
 
-      if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
+      if self.syncBackend == "BLIZZARD" then
          if force == nil and GamepadSharedUtility then
             focus = GamepadSharedUtility.InputBindingManager:IsOnlyCoreBindingSetActive()
          end
@@ -378,6 +456,13 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
                GamepadPersistentInputLegend:RefreshVisibility()
             end
          end            
+         if not focus and not modalOpen then
+            self:EditMode(false)
+         end
+      elseif self.syncBackend == "CONSOLEPORT" then
+         if force == nil then
+            focus = not self:IsConsolePortCursorShown()
+         end
          if not focus and not modalOpen then
             self:EditMode(false)
          end
