@@ -194,6 +194,26 @@ function GamePadSyncMixin:IsExternalGamepadNavActive()
    return false
 end
 
+local function IgnoreFrameInConsolePort(frame)
+   if not frame then return end
+   frame.ignoreNode = true
+   frame.ignoreChildren = true
+   if ConsolePort then
+      if ConsolePort.RemoveInterfaceCursorFrame then
+         pcall(ConsolePort.RemoveInterfaceCursorFrame, ConsolePort, frame)
+      end
+      if ConsolePort.RemoveFrame then
+         pcall(ConsolePort.RemoveFrame, ConsolePort, frame)
+      end
+      if ConsolePort.IgnoreFrame then
+         pcall(ConsolePort.IgnoreFrame, ConsolePort, frame)
+      end
+   end
+   if ConsolePortUIHandle and ConsolePortUIHandle.RemoveFrame then
+      pcall(ConsolePortUIHandle.RemoveFrame, ConsolePortUIHandle, frame)
+   end
+end
+
 function GamePadSyncMixin:HookConsolePortFrames()
    self.cpHookedFrames = self.cpHookedFrames or {}
    local function HookFrame(frame)
@@ -212,6 +232,12 @@ function GamePadSyncMixin:HookConsolePortFrames()
 
    HookFrame(ConsolePortCursor)
    HookFrame(ConsolePortConfig)
+
+   -- Keep ConsolePort's UI cursor off CrossHotbar's Edit Mode & Edit Picker
+   -- frames so opening Edit Mode doesn't trigger ConsolePortCursor and auto-close.
+   IgnoreFrameInConsolePort(WXHBCrosshotbarBindingInfoFrame)
+   IgnoreFrameInConsolePort(WXHBCrosshotbarBindingDialogFrame)
+   IgnoreFrameInConsolePort(CrossHotbarEditPickerContainer)
 end
 
 function GamePadSyncMixin:InitConsolePortSync()
