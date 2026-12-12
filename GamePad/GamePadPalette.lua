@@ -15,17 +15,17 @@ local EditPalette = {
 }
 addon.EditPalette = EditPalette
 
-local COLS = 8
-local CELL_SIZE = 46
-local CELL_GAP = 6
+local COLS = 9
+local CELL_SIZE = 44
+local CELL_GAP = 5
 local CELL_STEP = CELL_SIZE + CELL_GAP
-local GRID_PAD_X = 8
-local GRID_PAD_Y = 8
+local GRID_PAD_X = 6
+local GRID_PAD_Y = 6
 
 local COMPACT_WIDTH = 485
 local COMPACT_HEIGHT = 220
 local EXPANDED_WIDTH = 520
-local EXPANDED_HEIGHT = 504
+local EXPANDED_HEIGHT = 538
 
 local RANDOM_FAVORITE_MOUNT_SPELL_ID = 150544
 local MAX_FALLBACK_MOUNTS = 64
