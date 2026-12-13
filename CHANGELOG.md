@@ -1,5 +1,32 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.32-release
+* Added basic controller navigation for core Blizzard prompt windows.
+   * Covers Popups, Loot, Loot Rolls, Quest/Gossip, Flight Maps, and Movies.
+   * Covers basic actions only (e.g., Merchant repair/sell, not item grids).
+   * Steps aside when Blizzard's Gamepad Mode or ConsolePort is active.
+   * Added UIFOCUS binding to cycle open prompts and toggle combat focus.
+   * Added Prompt Navigation and Auto-Focus toggles under Interface settings.
+* Added ConsolePort detection and basic focus handling.
+   * Yields action bar focus while ConsolePort cursor or config is open.
+   * Blizzard's Gamepad Mode takes priority when both are present.
+* Added a built-in Action Picker to Hotbar Edit Mode.
+   * Browse and assign Spells, Items, Macros, Equipment Sets, and Mounts.
+* Added Blizzard_Gamepad_Preset for Blizzard's Gamepad Mode (Forever).
+   * Uses Soft-Target Interact, Radial Menu, and Blizzard UI Focus.
+* Updated default gamepad presets and descriptions to better mirror FFXIV.
+   * Start/Options opens Game Menu (Quick Panel on triggers).
+   * Select/Touchpad cycles UI Focus (Edit Mode on triggers).
+   * L1 + R3 toggles GamePad Mouse; PADBACK mirrors Select for Xbox/Steam.
+* Reorganized Action dropdowns into collapsible categories with tooltips.
+* Added opt-in GamePad CVar overrides under GamePad settings.
+   * Supports Invert Pitch/Yaw, Turn With Camera, and Face Move Angle.
+   * Supports Touchpad Cursor and Virtual Cursor Speed (Default = WoW).
+   * Device, Camera Speed, and Overlap Mouse also default to WoW's settings.
+* Centered hotkey icons symmetrically within each hotbar cluster.
+* Fixed a login Lua error with Masque when used with other Masque addons.
+* Fixed party/raid navigation occasionally resetting to your own frame.
+
 ## Crosshotbar-1.0.31-release
 * Added Quick Settings panel replacing the old scale popup.
    * Click the center bar or bind the new QUICKPANEL action to open it.

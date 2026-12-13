@@ -456,8 +456,29 @@ function CoreUI:ShowReloadNotice()
       end)
       dlg.okBtn = okBtn
 
+      dlg:EnableGamePadButton(true)
+      if not InCombatLockdown() then
+         dlg:SetPropagateKeyboardInput(false)
+      end
+      dlg:SetScript("OnGamePadButtonDown", function(selfDlg, button)
+         if not CoreUI:IsPadBind(button, "FACER", "PAD2") and CoreUI:IsGameMenuBind(button) then
+            if not InCombatLockdown() then
+               selfDlg:SetPropagateKeyboardInput(true)
+            end
+            return
+         end
+         if not InCombatLockdown() then
+            selfDlg:SetPropagateKeyboardInput(false)
+         end
+         if CoreUI:IsPadBind(button, "FACED", "PAD1")
+            or CoreUI:IsPadBind(button, "FACER", "PAD2")
+         then
+            selfDlg.okBtn:Click()
+         end
+      end)
+
       dlg:RegisterEvent("PLAYER_REGEN_ENABLED")
-      dlg:SetScript("OnEvent", function(selfDlg, event)
+      dlg:HookScript("OnEvent", function(selfDlg, event)
          if event == "PLAYER_REGEN_ENABLED" and selfDlg.pendingClearBindings and not selfDlg:IsShown() then
             selfDlg.pendingClearBindings = nil
             ClearOverrideBindings(selfDlg)
@@ -470,11 +491,12 @@ function CoreUI:ShowReloadNotice()
             addon.GamePad:UpdateMouseLookForMenus()
          end
          if not InCombatLockdown() then
+            selfDlg:SetPropagateKeyboardInput(false)
             local padActions = addon.Config and addon.Config.PadActions
             local faced = padActions and padActions.FACED and padActions.FACED.BIND
             local facer = padActions and padActions.FACER and padActions.FACER.BIND
-            if not faced or faced:sub(1, 3) ~= "PAD" then faced = "PAD1" end
-            if not facer or facer:sub(1, 3) ~= "PAD" then facer = "PAD2" end
+            if not faced or faced == "" or faced == "NONE" then faced = "PAD1" end
+            if not facer or facer == "" or facer == "NONE" then facer = "PAD2" end
             SetOverrideBindingClick(selfDlg, true, faced, selfDlg.okBtn:GetName())
             SetOverrideBindingClick(selfDlg, true, facer, selfDlg.okBtn:GetName())
          end

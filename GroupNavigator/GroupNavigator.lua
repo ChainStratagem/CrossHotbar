@@ -589,7 +589,10 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
          self.SoftTargetFrame:ClearAllPoints()
          self.SoftTargetFrame:SetPoint("TOPLEFT", movedFrame, "TOPLEFT", 0, 0)
          self.SoftTargetFrame:SetPoint("BOTTOMRIGHT", movedFrame, "BOTTOMRIGHT", 0, 0)
-         self:SetAttribute("target_frame", movedFrame)
+         -- Store target_frame as a restricted FrameHandle (raw frames written via
+         -- SetAttribute are returned as nil by HANDLE:GetAttribute in snippets).
+         SecureHandlerSetFrameRef(self, "synced_target_frame", movedFrame)
+         self:Execute([[ self:SetAttribute("target_frame", self:GetFrameRef("synced_target_frame")) ]])
          self:SetAttribute("unit", movedUnit)
          self:UpdateSoftTargetHighlight(true)
       else
@@ -656,6 +659,11 @@ function GroupNavigatorMixin:WrapOnClick()
         if name == "event-ready" then
            if value == 1 and _ncount > 0 then
               _ncount = _ncount - 1
+              -- Note: SecureStateDriverManager re-evaluates on PLAYER_TARGET_CHANGED
+              -- (consuming 100->99 immediately on target change), so auto-advance begins
+              -- on the next 0.2s tick (0-200ms). If taps double-advance, arm _ncount=100
+              -- and event-ready=0 in SecureHandlerWrapScript's postBody (return nil,"arm"
+              -- from preBody) so our own target change finishes first (consistent 200-400ms).
               if _ncount < 99 then
                  self:RunAttribute('processGroups', _button, true)
               end

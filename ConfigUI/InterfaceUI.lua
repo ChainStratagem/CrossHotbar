@@ -91,10 +91,57 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       "TOPLEFT", abHideSub, "TOPRIGHT", 0, 0
    )
 
+   local function BoolGenerator(titleText, cfgKey, onTooltip, offTooltip)
+      local options = {
+         { label = locale.INTERFACE_OPT_ENABLED,  value = true,  tooltip = onTooltip },
+         { label = locale.INTERFACE_OPT_DISABLED, value = false, tooltip = offTooltip },
+      }
+      return function(owner, rootDescription)
+         rootDescription:CreateTitle(titleText)
+         for _, opt in ipairs(options) do
+            local radio = rootDescription:CreateRadio(
+               opt.label,
+               function(v) return (config.Interface[cfgKey] ~= false) == v end,
+               function(v)
+                  config.Interface[cfgKey] = v
+                  cfgUI:Refresh(true)
+               end,
+               opt.value
+            )
+            if opt.tooltip then
+               radio:SetTooltipText(opt.tooltip)
+            end
+         end
+      end
+   end
+
+   local blizNavSub, BlizzardUIEnableDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.INTERFACE_BLIZZARDUI_ENABLE_LABEL, DropDownWidth,
+      locale.INTERFACE_OPT_ENABLED, locale.INTERFACE_BLIZZARDUI_ENABLE_TOOLTIP,
+      BoolGenerator(
+         locale.INTERFACE_BLIZZARDUI_ENABLE_LABEL, "BlizzardUIEnable",
+         locale.INTERFACE_BLIZZARDUI_ENABLE_ON_TOOLTIP,
+         locale.INTERFACE_BLIZZARDUI_ENABLE_OFF_TOOLTIP
+      ),
+      "TOPLEFT", ActionBarHideDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
+   )
+
+   local _, BlizzardUIAutoFocusDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.INTERFACE_BLIZZARDUI_AUTOFOCUS_LABEL, DropDownWidth,
+      locale.INTERFACE_OPT_ENABLED, locale.INTERFACE_BLIZZARDUI_AUTOFOCUS_TOOLTIP,
+      BoolGenerator(
+         locale.INTERFACE_BLIZZARDUI_AUTOFOCUS_LABEL, "BlizzardUIAutoFocus",
+         locale.INTERFACE_BLIZZARDUI_AUTOFOCUS_ON_TOOLTIP,
+         locale.INTERFACE_BLIZZARDUI_AUTOFOCUS_OFF_TOOLTIP
+      ),
+      "TOPLEFT", blizNavSub, "TOPRIGHT", 0, 0
+   )
+
    -- Unit highlight section
    local unitHeader = cfgUI:CreateSectionHeader(
       configFrame, locale.INTERFACE_SECTION_HIGHLIGHT, DropDownWidth,
-      "TOPLEFT", ActionBarHideDropDown, "BOTTOMLEFT",
+      "TOPLEFT", BlizzardUIEnableDropDown, "BOTTOMLEFT",
       -(cfgUI.Inset + cfgUI.DropDownSpacing / 2), -cfgUI.ConfigSpacing
    )
 
@@ -220,6 +267,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    HighlightPaddingEditbox:SetText(config.Interface.UnitTargetPadding)
 
    nav:AddRow(ActionBarHideDropDown, VehicleBarHideDropDown)
+   nav:AddRow(BlizzardUIEnableDropDown, BlizzardUIAutoFocusDropDown)
    nav:AddRow(PartyOrienDropDown, RaidOrienDropDown)
    nav:AddRow(
       ActiveCheckBox, ActiveColorBtn,
@@ -230,6 +278,8 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    cfgUI:AddRefreshCallback(self.InterfaceFrame, function()
       ActionBarHideDropDown:GenerateMenu()
       VehicleBarHideDropDown:GenerateMenu()
+      BlizzardUIEnableDropDown:GenerateMenu()
+      BlizzardUIAutoFocusDropDown:GenerateMenu()
       PartyOrienDropDown:GenerateMenu()
       RaidOrienDropDown:GenerateMenu()
       ActiveCheckBox:SetChecked(config.Interface.UnitTargetActiveEnable)

@@ -432,9 +432,11 @@ local function ReconcilePresets(db, seedSamples)
       end
 
       -- Existing DB: preserve every user/mutable preset without overwriting by index.
+      -- Built-in immutables (Mutable == false) are always rebuilt from Defaults_DB
+      -- above, so stale/client-gated immutables do not linger as non-deletable orphans.
       for _, k in ipairs(existingKeys) do
          local p = oldPresets[k]
-         local isBuiltInImmutable = (not p.Mutable) and immutableByName[p.Name] ~= nil
+         local isBuiltInImmutable = (p.Mutable == false)
          if not isBuiltInImmutable then
             local name = (type(p.Name) == "string") and strtrim(p.Name) or ""
             if name == "" then

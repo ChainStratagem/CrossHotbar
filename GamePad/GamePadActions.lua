@@ -4,16 +4,21 @@ local config = addon.Config
 local Actions = {
    {"JUMP", true},
    {"INTERACTTARGET", true},
+   {"TOGGLEAUTORUN", true}
+}
+
+addon:ActionListAdd("GamePadActions", "CATEGORY_ACTIONS", Actions, "NONE")
+
+local InterfaceActions = {
    {"TOGGLEWORLDMAP", true},
    {"TOGGLEGAMEMENU", true},
-   {"TOGGLEAUTORUN", true},
    {"OPENALLBAGS", true},
    {"NAMEPLATES", true},
    {"FRIENDNAMEPLATES", true},
    {"ALLNAMEPLATES", true}
 }
 
-addon:ActionListAdd("GamePadActions", "CATEGORY_ACTIONS", Actions, "NONE")
+addon:ActionListAdd("GamePadActions", "CATEGORY_INTERFACE", InterfaceActions, "NONE")
 
 local Modifiers = {
    {"LEFTSHOULDER", true},
@@ -35,33 +40,6 @@ local ModifierActions = {
    {"LOOT", [[ local down = ...
       if down then
          self:SetAttribute("macrotext1", "/loot")
-      end
-   ]]},
-   {"EDITMODE", [[ local down = ...
-      if down then
-         local GamePad = self:GetFrameRef('GamePad')
-        if GamePad then
-           GamePad:CallMethod("GPPlaySound", 1115)
-           GamePad:CallMethod("EditMode")
-        end
-      end
-   ]]},
-   {"CONFIGURATION", [[ local down = ...
-      if down then
-         local GamePad = self:GetFrameRef('GamePad')
-        if GamePad then
-           GamePad:CallMethod("GPPlaySound", 1115)
-           GamePad:CallMethod("OpenConfig")
-        end
-      end
-   ]]},
-   {"QUICKPANEL", [[ local down = ...
-      if down then
-         local GamePad = self:GetFrameRef('GamePad')
-        if GamePad then
-           GamePad:CallMethod("GPPlaySound", 1115)
-           GamePad:CallMethod("ToggleQuickPanel")
-        end
       end
    ]]},
    {"EXTRAACTIONBUTTON1", [[ local down = ...
@@ -98,6 +76,40 @@ local ModifierActions = {
 addon:ActionListAdd("GamePadActions", "CATEGORY_ACTIONS", ModifierActions, "NONE")
 addon:ActionListAdd("GamePadModifierActions", "CATEGORY_ACTIONS", ModifierActions, "NONE")
 addon:ActionListAdd("GamePadModifiers", "CATEGORY_ACTIONS", ModifierActions, "NONE")
+
+local CrossHotbarModifierActions = {
+   {"EDITMODE", [[ local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+        if GamePad then
+           GamePad:CallMethod("GPPlaySound", 1115)
+           GamePad:CallMethod("EditMode")
+        end
+      end
+   ]]},
+   {"CONFIGURATION", [[ local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+        if GamePad then
+           GamePad:CallMethod("GPPlaySound", 1115)
+           GamePad:CallMethod("OpenConfig")
+        end
+      end
+   ]]},
+   {"QUICKPANEL", [[ local down = ...
+      if down then
+         local GamePad = self:GetFrameRef('GamePad')
+        if GamePad then
+           GamePad:CallMethod("GPPlaySound", 1115)
+           GamePad:CallMethod("ToggleQuickPanel")
+        end
+      end
+   ]]}
+}
+
+addon:ActionListAdd("GamePadActions", "CATEGORY_CROSSHOTBAR", CrossHotbarModifierActions, "NONE")
+addon:ActionListAdd("GamePadModifierActions", "CATEGORY_CROSSHOTBAR", CrossHotbarModifierActions, "NONE")
+addon:ActionListAdd("GamePadModifiers", "CATEGORY_CROSSHOTBAR", CrossHotbarModifierActions, "NONE")
 
 local ExpandedModifierActions = {
    {"HOLDEXPANDED", [[local down = ...
@@ -174,9 +186,9 @@ local ExpandedModifierActions = {
    ]]}
 }
 
-addon:ActionListAdd("GamePadActions", "CATEGORY_HOTBAR_EXPANDED", ExpandedModifierActions, "NONE")
-addon:ActionListAdd("GamePadModifierActions", "CATEGORY_HOTBAR_EXPANDED", {{"HOLDEXPANDED",true}}, "NONE")
-addon:ActionListAdd("GamePadModifiers", "CATEGORY_HOTBAR_EXPANDED", ExpandedModifierActions, "NONE")
+addon:ActionListAdd("GamePadActions", "CATEGORY_CROSSHOTBAR", ExpandedModifierActions, "NONE")
+addon:ActionListAdd("GamePadModifierActions", "CATEGORY_CROSSHOTBAR", {{"HOLDEXPANDED",true}}, "NONE")
+addon:ActionListAdd("GamePadModifiers", "CATEGORY_CROSSHOTBAR", ExpandedModifierActions, "NONE")
 
 local MacroModifierActions = {
    {"MACRO CH_MACRO_1", [[ local down = ...
@@ -514,9 +526,11 @@ function GamePadActionsMixin:ToggleQuickPanel()
 end
 
 GamePadActionsMixin.Actions = addon:ActionListToTable(Actions)
+for key, value in pairs(addon:ActionListToTable(InterfaceActions)) do GamePadActionsMixin.Actions[key] = value end
 GamePadActionsMixin.Modifiers = addon:ActionListToTable(Modifiers)
 GamePadActionsMixin.ModifierActions = addon:ActionListToTable(ModifierActions)
-for key, value in pairs(addon:ActionListToTable(ExpandedModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value  end
+for key, value in pairs(addon:ActionListToTable(CrossHotbarModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value end
+for key, value in pairs(addon:ActionListToTable(ExpandedModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value end
 for key, value in pairs(addon:ActionListToTable(MacroModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value  end
 for key, value in pairs(addon:ActionListToTable(TargetModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value  end
 for key, value in pairs(addon:ActionListToTable(CameraModifierActions)) do GamePadActionsMixin.ModifierActions[key] = value  end

@@ -9,6 +9,121 @@ CrossHotbarDropdownMixin = {}
 
 local sharedPopup = nil
 
+local function ShowRowTooltip(row)
+   if not row then return end
+   if row._chbTooltipText then
+      GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+      GameTooltip:ClearLines()
+      GameTooltip_SetTitle(GameTooltip, row._chbTooltipTitle or "")
+      GameTooltip_AddNormalLine(GameTooltip, row._chbTooltipText)
+      GameTooltip:Show()
+   else
+      CoreUI:ShowWidgetTooltip(row)
+   end
+end
+
+local function RowHeaderOnClick(row)
+   if sharedPopup and row._chbCatIndex then
+      sharedPopup:ToggleCategory(row._chbCatIndex)
+   end
+end
+
+local function RowHeaderOnEnter()
+   GameTooltip:Hide()
+end
+
+local function RowRadioSelect(row)
+   local entry = row._chbEntry
+   local owner = sharedPopup and sharedPopup.owner
+   if not entry or not owner then return end
+   owner:SetText(entry.text)
+   sharedPopup:Hide()
+   if entry.onSelect then
+      entry.onSelect(entry.data)
+   end
+end
+
+local function RowRadioOnEnter(row)
+   ShowRowTooltip(row)
+end
+
+local function RowRadioOnLeave()
+   GameTooltip:Hide()
+end
+
+local noopRadioHandle = {
+   SetTooltip = function() end,
+   SetTooltipText = function() end,
+}
+
+local probeFoundText = nil
+local probeRootDescription = {
+   SetScrollMode = function() end,
+   SetAccordion = function() end,
+   CreateTitle = function()
+      return noopRadioHandle
+   end,
+   CreateRadio = function(_, text, isSelectedFunc, _, data)
+      if not probeFoundText and isSelectedFunc and isSelectedFunc(data) then
+         probeFoundText = text
+      end
+      return noopRadioHandle
+   end,
+}
+
+local buildEntries, buildMaxHeight, buildAccordion, buildCatIndex, buildLastEntry
+local buildRadioHandle = {
+   SetTooltip = function(_, tipFunc)
+      if buildLastEntry then
+         buildLastEntry.tooltipFunc = tipFunc
+      end
+   end,
+   SetTooltipText = function(_, tipText)
+      if buildLastEntry then
+         buildLastEntry.tooltipText = tipText
+      end
+   end,
+}
+
+local buildRootDescription = {
+   SetScrollMode = function(_, height)
+      if height and height > 60 then
+         buildMaxHeight = math.min(320, height)
+      end
+   end,
+   SetAccordion = function(_, enabled)
+      buildAccordion = enabled and true or false
+   end,
+   CreateTitle = function(_, text)
+      buildCatIndex = buildCatIndex + 1
+      local entry = {
+         isTitle = true,
+         text = text,
+         tooltipFunc = nil,
+         tooltipText = nil,
+         catIndex = buildCatIndex,
+      }
+      buildLastEntry = entry
+      table.insert(buildEntries, entry)
+      return buildRadioHandle
+   end,
+   CreateRadio = function(_, text, isSelectedFunc, onSelectFunc, data)
+      local entry = {
+         isTitle = false,
+         text = text,
+         isSelected = isSelectedFunc,
+         onSelect = onSelectFunc,
+         data = data,
+         tooltipFunc = nil,
+         tooltipText = nil,
+         catIndex = buildCatIndex,
+      }
+      buildLastEntry = entry
+      table.insert(buildEntries, entry)
+      return buildRadioHandle
+   end,
+}
+
 local function GetSharedPopup()
    if sharedPopup then
       return sharedPopup
@@ -24,6 +139,14 @@ local function GetSharedPopup()
    popup.selectedIndex = 1
    popup.heldDir = nil
    popup.repeatTimer = 0
+   popup.accordionMode = false
+   popup.expandedCat = nil
+   popup.cachedEntries = nil
+   popup.cachedMaxHeight = 240
+
+   local measureLabel = popup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+   measureLabel:SetAlpha(0)
+   popup.measureLabel = measureLabel
 
    local scrollFrame = CreateFrame(
       "ScrollFrame", nil, popup, "UIPanelScrollFrameTemplate"
@@ -40,7 +163,7 @@ local function GetSharedPopup()
       for idx, rowBtn in ipairs(self.selectableRows) do
          if idx == self.selectedIndex then
             rowBtn:LockHighlight()
-            CoreUI:ShowWidgetTooltip(rowBtn)
+            ShowRowTooltip(rowBtn)
          else
             rowBtn:UnlockHighlight()
          end
@@ -53,10 +176,7 @@ local function GetSharedPopup()
       if not rowBtn then return end
       local rowY = rowBtn._chbOffsetY or 0
       local rowH = rowBtn:GetHeight() or 22
-      local viewH = sf:GetHeight()
-      if not viewH or viewH <= 0 then
-         viewH = math.max(rowH, (self:GetHeight() or 0) - 16)
-      end
+      local viewH = math.max(rowH, (self:GetHeight() or 0) - 16)
       local totalH = self.scrollChild:GetHeight() or 0
       local maxScroll = math.max(0, totalH - viewH)
       sf:UpdateScrollChildRect()
@@ -70,6 +190,257 @@ local function GetSharedPopup()
          elseif rowY < cur then
             sf:SetVerticalScroll(math.max(0, rowY))
          end
+      end
+   end
+
+   function popup:ScrollToCategory(catIndex)
+      local sf = self.scrollFrame
+      local rowBtn = self.selectableRows[self.selectedIndex]
+      if not rowBtn then return end
+      local headerY = rowBtn._chbOffsetY or 0
+      local rowH = rowBtn:GetHeight() or 22
+      local childCount = 0
+      if self.cachedEntries then
+         for _, entry in ipairs(self.cachedEntries) do
+            if not entry.isTitle and entry.catIndex == catIndex then
+               childCount = childCount + 1
+            end
+         end
+      end
+      local sectionH = (1 + childCount) * rowH
+      local viewH = math.max(rowH, (self:GetHeight() or 0) - 16)
+      local totalH = self.scrollChild:GetHeight() or 0
+      local maxScroll = math.max(0, totalH - viewH)
+      sf:UpdateScrollChildRect()
+      local cur = sf:GetVerticalScroll()
+      if headerY < cur then
+         sf:SetVerticalScroll(math.max(0, math.min(maxScroll, headerY)))
+      elseif headerY + sectionH > cur + viewH then
+         local target = math.min(headerY, headerY + sectionH - viewH)
+         sf:SetVerticalScroll(math.max(0, math.min(maxScroll, target)))
+      end
+   end
+
+   function popup:ToggleCategory(catIndex)
+      if not self.accordionMode or not self.owner or not self.cachedEntries then
+         return
+      end
+      local expanding = (self.expandedCat ~= catIndex)
+      self.expandedCat = expanding and catIndex or 0
+      self:Render({ catIndex = catIndex })
+      if expanding then
+         self:ScrollToCategory(catIndex)
+      else
+         self:ScrollToSelected(false)
+      end
+      self:UpdateHighlight()
+   end
+
+   function popup:Render(focusTarget)
+      local owner = self.owner
+      local entries = self.cachedEntries
+      if not owner or not entries then return end
+
+      local maxHeight = self.cachedMaxHeight or 240
+      local accordionMode = self.accordionMode
+      local rowH = 22
+      local innerW = math.max(owner:GetWidth(), 160)
+      local scrollChild = self.scrollChild
+
+      local selectedCatIndex = 0
+      local measure = self.measureLabel
+      for _, entry in ipairs(entries) do
+         if not entry.isTitle and entry.isSelected and entry.isSelected(entry.data) then
+            selectedCatIndex = entry.catIndex or 0
+         end
+         measure:SetText(tostring(entry.text or ""))
+         local textW = math.ceil(measure:GetUnboundedStringWidth() or 0)
+         local pad = entry.isTitle and (accordionMode and 42 or 16)
+            or ((accordionMode and (entry.catIndex or 0) > 0) and 40 or 30)
+         innerW = math.max(innerW, textW + pad)
+      end
+
+      if accordionMode and self.expandedCat == nil then
+         self.expandedCat = (selectedCatIndex > 0) and selectedCatIndex or 0
+      end
+
+      local visibleEntries = {}
+      for _, entry in ipairs(entries) do
+         if not accordionMode
+            or entry.isTitle
+            or (entry.catIndex or 0) == 0
+            or entry.catIndex == self.expandedCat
+         then
+            table.insert(visibleEntries, entry)
+         end
+      end
+
+      wipe(self.selectableRows)
+      self.selectedIndex = 1
+
+      for idx, entry in ipairs(visibleEntries) do
+         local row = self.rows[idx]
+         if not row then
+            row = CreateFrame("Button", nil, scrollChild)
+            row:SetHeight(rowH)
+            row:SetHighlightTexture(
+               "Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD"
+            )
+            row.headerBg = row:CreateTexture(nil, "BACKGROUND")
+            row.headerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+            row.headerBg:SetPoint("TOPLEFT", 1, -1)
+            row.headerBg:SetPoint("BOTTOMRIGHT", -1, 1)
+            row.headerBg:Hide()
+
+            row.arrow = row:CreateTexture(nil, "OVERLAY")
+            row.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+            row.arrow:SetSize(12, 12)
+            row.arrow:SetPoint("LEFT", 5, 0)
+            row.arrow:Hide()
+
+            row.bullet = row:CreateFontString(
+               nil, "OVERLAY", "GameFontHighlightLarge"
+            )
+            row.bullet:SetPoint("LEFT", 6, 0)
+            row.bullet:SetWidth(12)
+            row.bullet:SetJustifyH("CENTER")
+            row.label = row:CreateFontString(
+               nil, "OVERLAY", "GameFontHighlightSmall"
+            )
+            row.label:SetPoint("LEFT", 20, 0)
+            row.label:SetPoint("RIGHT", -6, 0)
+            row.label:SetJustifyH("LEFT")
+            row.label:SetWordWrap(false)
+            self.rows[idx] = row
+         end
+
+         row._chbOffsetY = (idx - 1) * rowH
+         row._chbIsHeader = (accordionMode and entry.isTitle) or false
+         row._chbCatIndex = entry.catIndex or 0
+         row:ClearAllPoints()
+         row:SetPoint("TOPLEFT", 0, -row._chbOffsetY)
+
+         if entry.isTitle and accordionMode then
+            local catIndex = entry.catIndex or 0
+            local isExpanded = (self.expandedCat == catIndex)
+            row.headerBg:Show()
+            if isExpanded then
+               row.headerBg:SetVertexColor(0.22, 0.21, 0.16, 0.85)
+               row.arrow:SetRotation(-math.pi / 2)
+               row.arrow:SetVertexColor(1, 0.88, 0.45, 1)
+            else
+               row.headerBg:SetVertexColor(0.15, 0.16, 0.20, 0.70)
+               row.arrow:SetRotation(0)
+               row.arrow:SetVertexColor(0.90, 0.76, 0.32, 0.85)
+            end
+            row.arrow:Show()
+            row.bullet:SetText("")
+            row.label:ClearAllPoints()
+            row.label:SetPoint("LEFT", 20, 0)
+            row.label:SetPoint("RIGHT", -6, 0)
+            row.label:SetFontObject("GameFontNormalSmall")
+            local suffix = (not isExpanded and selectedCatIndex == catIndex)
+               and " |cff00ff00•|r" or ""
+            row.label:SetText(tostring(entry.text) .. suffix)
+            row:Enable()
+            table.insert(self.selectableRows, row)
+            if focusTarget and focusTarget.catIndex == catIndex then
+               self.selectedIndex = #self.selectableRows
+            end
+
+            row._chbEntry = nil
+            row:SetScript("OnMouseDown", nil)
+            row:SetScript("OnClick", RowHeaderOnClick)
+            if entry.tooltipText or entry.tooltipFunc then
+               row._chbTooltipTitle = entry.text
+               row._chbTooltipText = entry.tooltipText
+               row._chbTooltipFunc = entry.tooltipFunc
+               row:SetScript("OnEnter", RowRadioOnEnter)
+               row:SetScript("OnLeave", RowRadioOnLeave)
+            else
+               row._chbTooltipTitle = nil
+               row._chbTooltipFunc = nil
+               row._chbTooltipText = nil
+               row:SetScript("OnEnter", RowHeaderOnEnter)
+               row:SetScript("OnLeave", nil)
+            end
+         elseif entry.isTitle then
+            row.headerBg:Hide()
+            row.arrow:Hide()
+            row.bullet:SetText("")
+            row.label:ClearAllPoints()
+            row.label:SetPoint("LEFT", 6, 0)
+            row.label:SetPoint("RIGHT", -6, 0)
+            row.label:SetFontObject("GameFontNormalSmall")
+            row.label:SetText(entry.text)
+            row:Disable()
+            row._chbEntry = nil
+            row._chbTooltipTitle = nil
+            row._chbTooltipFunc = nil
+            row._chbTooltipText = nil
+            row:SetScript("OnMouseDown", nil)
+            row:SetScript("OnClick", nil)
+            row:SetScript("OnEnter", nil)
+            row:SetScript("OnLeave", nil)
+         else
+            local indent = (accordionMode and (entry.catIndex or 0) > 0) and 10 or 0
+            local checked = entry.isSelected and entry.isSelected(entry.data)
+            row.headerBg:Hide()
+            row.arrow:Hide()
+            row.bullet:ClearAllPoints()
+            row.bullet:SetPoint("LEFT", 6 + indent, 0)
+            row.bullet:SetText(checked and "|cff00ff00•|r" or "")
+            row.label:ClearAllPoints()
+            row.label:SetPoint("LEFT", 20 + indent, 0)
+            row.label:SetPoint("RIGHT", -6, 0)
+            row.label:SetFontObject("GameFontHighlightSmall")
+            row.label:SetText(tostring(entry.text))
+            row:Enable()
+            table.insert(self.selectableRows, row)
+            if not focusTarget and checked then
+               self.selectedIndex = #self.selectableRows
+            end
+
+            row._chbEntry = entry
+            row:SetScript("OnMouseDown", RowRadioSelect)
+            row:SetScript("OnClick", RowRadioSelect)
+
+            if entry.tooltipText or entry.tooltipFunc then
+               row._chbTooltipTitle = entry.text
+               row._chbTooltipText = entry.tooltipText
+               row._chbTooltipFunc = entry.tooltipFunc
+               row:SetScript("OnEnter", RowRadioOnEnter)
+               row:SetScript("OnLeave", RowRadioOnLeave)
+            else
+               row._chbTooltipTitle = nil
+               row._chbTooltipText = nil
+               row._chbTooltipFunc = nil
+               row:SetScript("OnEnter", nil)
+               row:SetScript("OnLeave", nil)
+            end
+         end
+         row:Show()
+      end
+
+      scrollChild:SetWidth(innerW)
+      for idx = 1, #visibleEntries do
+         self.rows[idx]:SetWidth(innerW)
+      end
+
+      for idx = #visibleEntries + 1, #self.rows do
+         self.rows[idx]:Hide()
+      end
+
+      local totalH = math.max(rowH, #visibleEntries * rowH)
+      scrollChild:SetHeight(totalH)
+      local popupH = math.min(maxHeight, totalH + 16)
+      self:SetSize(innerW + 36, popupH)
+
+      local viewH = math.max(rowH, popupH - 16)
+      local maxScroll = math.max(0, totalH - viewH)
+      self.scrollFrame:UpdateScrollChildRect()
+      if self.scrollFrame:GetVerticalScroll() > maxScroll then
+         self.scrollFrame:SetVerticalScroll(maxScroll)
       end
    end
 
@@ -95,6 +466,14 @@ local function GetSharedPopup()
    popup:SetScript("OnHide", function(p)
       p.heldDir = nil
       p.owner = nil
+      p.accordionMode = false
+      p.expandedCat = nil
+      p.cachedEntries = nil
+      for _, row in ipairs(p.rows) do
+         row._chbEntry = nil
+         row._chbTooltipFunc = nil
+         row._chbTooltipText = nil
+      end
       p:UnregisterEvent("GLOBAL_MOUSE_DOWN")
       GameTooltip:Hide()
    end)
@@ -152,6 +531,30 @@ local function GetSharedPopup()
          p:Step("DPADU")
          p.heldDir = "DPADU"
          p.repeatTimer = 0.35
+      elseif CoreUI:IsPadBind(button, "DPADR", "PADDRIGHT") then
+         p.heldDir = nil
+         if p.accordionMode then
+            local rowBtn = p.selectableRows[p.selectedIndex]
+            if rowBtn and rowBtn._chbIsHeader then
+               if p.expandedCat ~= rowBtn._chbCatIndex then
+                  p:ToggleCategory(rowBtn._chbCatIndex)
+               elseif p.selectedIndex < #p.selectableRows then
+                  p:Step("DPADD")
+               end
+            end
+         end
+      elseif CoreUI:IsPadBind(button, "DPADL", "PADDLEFT") then
+         p.heldDir = nil
+         if p.accordionMode then
+            local rowBtn = p.selectableRows[p.selectedIndex]
+            if rowBtn and rowBtn._chbIsHeader then
+               if p.expandedCat == rowBtn._chbCatIndex then
+                  p:ToggleCategory(rowBtn._chbCatIndex)
+               end
+            elseif rowBtn and (rowBtn._chbCatIndex or 0) > 0 then
+               p:ToggleCategory(rowBtn._chbCatIndex)
+            end
+         end
       elseif CoreUI:IsPadBind(button, "FACED", "PAD1") then
          p.heldDir = nil
          local rowBtn = p.selectableRows[p.selectedIndex]
@@ -259,6 +662,10 @@ function CrossHotbarDropdownMixin:SetDefaultText(text)
    end
 end
 
+function CrossHotbarDropdownMixin:SetSelectedTextGetter(getterFunc)
+   self.selectedTextGetter = getterFunc
+end
+
 function CrossHotbarDropdownMixin:SetupMenu(generatorFunc)
    self.generator = generatorFunc
    self:GenerateMenu()
@@ -269,47 +676,44 @@ function CrossHotbarDropdownMixin:Update()
 end
 
 function CrossHotbarDropdownMixin:BuildEntries()
-   local entries = {}
-   local maxHeight = 240
    if not self.generator then
-      return entries, maxHeight
+      return {}, 240, false
    end
 
-   local rootDescription = {
-      SetScrollMode = function(_, height)
-         if height and height > 60 then
-            maxHeight = math.min(320, height)
-         end
-      end,
-      CreateTitle = function(_, text)
-         table.insert(entries, { isTitle = true, text = text })
-      end,
-      CreateRadio = function(_, text, isSelectedFunc, onSelectFunc, data)
-         local entry = {
-            isTitle = false,
-            text = text,
-            isSelected = isSelectedFunc,
-            onSelect = onSelectFunc,
-            data = data,
-            tooltipFunc = nil,
-         }
-         table.insert(entries, entry)
-         return {
-            SetTooltip = function(_, tipFunc)
-               entry.tooltipFunc = tipFunc
-            end
-         }
-      end,
-   }
+   buildEntries = {}
+   buildMaxHeight = 240
+   buildAccordion = false
+   buildCatIndex = 0
+   buildLastEntry = nil
 
-   self.generator(self, rootDescription)
-   return entries, maxHeight
+   self.generator(self, buildRootDescription)
+
+   local entries = buildEntries
+   local maxHeight = buildMaxHeight
+   local accordionMode = buildAccordion and (buildCatIndex >= 2)
+   buildEntries = nil
+   buildLastEntry = nil
+   return entries, maxHeight, accordionMode
 end
 
 function CrossHotbarDropdownMixin:GenerateMenu()
    if not self.generator then return end
 
-   local entries, maxHeight = self:BuildEntries()
+   local isOpen = (sharedPopup and sharedPopup.owner == self)
+   if not isOpen then
+      if self.selectedTextGetter then
+         self:SetText(self.selectedTextGetter() or self.defaultText)
+         return
+      end
+      probeFoundText = nil
+      self.generator(self, probeRootDescription)
+      local found = probeFoundText
+      probeFoundText = nil
+      self:SetText(found or self.defaultText)
+      return
+   end
+
+   local entries, maxHeight, accordionMode = self:BuildEntries()
    local foundSelectedText = nil
    for _, entry in ipairs(entries) do
       if not entry.isTitle and entry.isSelected then
@@ -321,115 +725,10 @@ function CrossHotbarDropdownMixin:GenerateMenu()
    end
    self:SetText(foundSelectedText or self.defaultText)
 
-   -- Only populate popup rows if this dropdown is currently open
-   if not (sharedPopup and sharedPopup.owner == self) then
-      return
-   end
-
-   local popup = sharedPopup
-   wipe(popup.selectableRows)
-   popup.selectedIndex = 1
-   local rowH = 22
-   local innerW = math.max(self:GetWidth(), 160)
-   local scrollChild = popup.scrollChild
-
-   for idx, entry in ipairs(entries) do
-      local row = popup.rows[idx]
-      if not row then
-         row = CreateFrame("Button", nil, scrollChild)
-         row:SetHeight(rowH)
-         row:SetHighlightTexture(
-            "Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD"
-         )
-         row.bullet = row:CreateFontString(
-            nil, "OVERLAY", "GameFontHighlightLarge"
-         )
-         row.bullet:SetPoint("LEFT", 6, 0)
-         row.bullet:SetWidth(12)
-         row.bullet:SetJustifyH("CENTER")
-         row.label = row:CreateFontString(
-            nil, "OVERLAY", "GameFontHighlightSmall"
-         )
-         row.label:SetPoint("LEFT", 20, 0)
-         row.label:SetPoint("RIGHT", -6, 0)
-         row.label:SetJustifyH("LEFT")
-         row.label:SetWordWrap(false)
-         popup.rows[idx] = row
-      end
-
-      row._chbOffsetY = (idx - 1) * rowH
-      row:SetPoint("TOPLEFT", 0, -row._chbOffsetY)
-
-      if entry.isTitle then
-         row.bullet:SetText("")
-         row.label:ClearAllPoints()
-         row.label:SetPoint("LEFT", 6, 0)
-         row.label:SetPoint("RIGHT", -6, 0)
-         row.label:SetFontObject("GameFontNormalSmall")
-         row.label:SetText(entry.text)
-         innerW = math.max(innerW, math.ceil(row.label:GetUnboundedStringWidth()) + 16)
-         row:Disable()
-         row:SetScript("OnMouseDown", nil)
-         row:SetScript("OnClick", nil)
-         row:SetScript("OnEnter", nil)
-         row:SetScript("OnLeave", nil)
-      else
-         local checked = entry.isSelected and entry.isSelected(entry.data)
-         row.bullet:SetText(checked and "|cff00ff00•|r" or "")
-         row.label:ClearAllPoints()
-         row.label:SetPoint("LEFT", 20, 0)
-         row.label:SetPoint("RIGHT", -6, 0)
-         row.label:SetFontObject("GameFontHighlightSmall")
-         row.label:SetText(tostring(entry.text))
-         innerW = math.max(innerW, math.ceil(row.label:GetUnboundedStringWidth()) + 30)
-         row:Enable()
-         table.insert(popup.selectableRows, row)
-         if checked then
-            popup.selectedIndex = #popup.selectableRows
-         end
-
-         local function SelectThisItem()
-            self:SetText(entry.text)
-            popup:Hide()
-            if entry.onSelect then
-               entry.onSelect(entry.data)
-            end
-         end
-
-         row:SetScript("OnMouseDown", SelectThisItem)
-         row:SetScript("OnClick", SelectThisItem)
-
-         if entry.tooltipFunc then
-            row._chbTooltipTitle = entry.text
-            row._chbTooltipFunc = entry.tooltipFunc
-            row:SetScript("OnEnter", function(r)
-               CoreUI:ShowWidgetTooltip(r)
-            end)
-            row:SetScript("OnLeave", function()
-               GameTooltip:Hide()
-            end)
-         else
-            row._chbTooltipTitle = nil
-            row._chbTooltipFunc = nil
-            row:SetScript("OnEnter", nil)
-            row:SetScript("OnLeave", nil)
-         end
-      end
-      row:Show()
-   end
-
-   scrollChild:SetWidth(innerW)
-   for idx = 1, #entries do
-      popup.rows[idx]:SetWidth(innerW)
-   end
-
-   for idx = #entries + 1, #popup.rows do
-      popup.rows[idx]:Hide()
-   end
-
-   local totalH = math.max(rowH, #entries * rowH)
-   scrollChild:SetHeight(totalH)
-   popup:SetSize(innerW + 36, math.min(maxHeight, totalH + 16))
+   sharedPopup.cachedEntries = entries
+   sharedPopup.cachedMaxHeight = maxHeight
+   sharedPopup.accordionMode = accordionMode
+   sharedPopup:Render(nil)
 end
 
 function CrossHotbarDropdownMixin:OpenMenu()
@@ -447,6 +746,7 @@ function CrossHotbarDropdownMixin:OpenMenu()
 
    popup:Hide()
    popup.owner = self
+   popup.expandedCat = nil
    popup.scrollFrame:SetVerticalScroll(0)
    self:GenerateMenu()
 
