@@ -654,7 +654,7 @@ function GroupNavigatorMixin:WrapOnClick()
    self:SetAttribute("event-ready", 0)
    self:SetAttribute("event-ncount", 0)
    RegisterAttributeDriver(self, "event-ready", 1)
-   self:Execute([[ _ncount = 0;  _button = nil ]])
+   self:Execute([[ _ncount = 0;  _button = nil;  _stuck_frame = nil ]])
    self:SetAttributeNoHandler("_onattributechanged", [[
         if name == "event-ready" then
            if value == 1 and _ncount > 0 then
@@ -688,13 +688,16 @@ function GroupNavigatorMixin:WrapOnClick()
             self:SetAttribute("useOnKeyDown", true)
             self:SetAttribute("event-ready", 0)
             self:RunAttribute('processGroups', _button, true)
+            return nil, "check"
          else
             _ncount = 0
             self:SetAttribute("useOnKeyDown", false)
             self:SetAttribute("event-ready", 1)
+            return nil, "check"
          end
       else
          _ncount = 0
+         _stuck_frame = nil
          self:SetAttribute("useOnKeyDown", false)
          self:SetAttribute("*type1", "macro")
          self:SetAttribute("*type2", "macro")
@@ -708,6 +711,14 @@ function GroupNavigatorMixin:WrapOnClick()
          self:SetAttribute("unit", "player")
          self:SetAttribute("target_frame", nil)
          self:CallMethod("UpdateSoftTarget", nil)
+      end
+   ]], [[
+      if message == "check" then
+         if UnitPlayerOrPetInRaid("target") or UnitPlayerOrPetInParty("target") then
+            _stuck_frame = nil
+         else
+            _stuck_frame = self:GetAttribute("target_frame")
+         end
       end
    ]])
    self:SetAttributeNoHandler('processGroups', [[
@@ -844,12 +855,16 @@ function GroupNavigatorMixin:WrapOnClick()
          end
       end
 
+      local advanced_from_stuck = false
       if not unitfound then
+         _stuck_frame = nil
          lastgroup = math.min(_player_group, num_groups)
          num_units = #(group_units[lastgroup])
          lastunit = math.min(_player_unit, num_units)
       else
-         if UnitPlayerOrPetInRaid("target") or UnitPlayerOrPetInParty("target") then
+         local in_group_target = UnitPlayerOrPetInRaid("target") or UnitPlayerOrPetInParty("target")
+         if in_group_target or (_stuck_frame and _stuck_frame == frame) then
+            advanced_from_stuck = not in_group_target
             local step_unit = 0
             local step_group = 0
 
@@ -884,8 +899,12 @@ function GroupNavigatorMixin:WrapOnClick()
          local newunit = frame:GetAttribute("unit") or "player"
          self:SetAttribute("unit", newunit)
          self:SetAttribute("target_frame", frame)
+         if advanced_from_stuck then
+            _stuck_frame = frame
+         end
          self:CallMethod("UpdateSoftTarget", frame_keys[frame])
       else
+         _stuck_frame = nil
          self:SetAttribute("unit", "player")
          self:SetAttribute("target_frame", nil)
          self:SetAttribute("group_change", true)
