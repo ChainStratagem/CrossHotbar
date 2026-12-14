@@ -53,6 +53,14 @@ function CoreUI:RegisterModal(frame, closeWithMenus)
       frame = frame,
       closeWithMenus = closeWithMenus and true or false,
    })
+   if frame.HookScript then
+      frame:HookScript("OnShow", function(f)
+         addon.Events:TriggerEvent("MODAL_VISIBILITY_CHANGED", f, true)
+      end)
+      frame:HookScript("OnHide", function(f)
+         addon.Events:TriggerEvent("MODAL_VISIBILITY_CHANGED", f, false)
+      end)
+   end
 end
 
 function CoreUI:IsModalOpen(excludeFrame)

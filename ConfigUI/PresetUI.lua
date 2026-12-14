@@ -191,9 +191,6 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
             saved = true
          end
       end
-      if saved and CrossHotbarQuickPanel and CrossHotbarQuickPanel.PresetDropdown then
-         CrossHotbarQuickPanel.PresetDropdown:Update()
-      end
       cfgUI:Refresh(false)
    end)
    

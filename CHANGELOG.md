@@ -1,5 +1,10 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.33-release
+* Added TOGGLEQUESTLOG action binding under Interface & Menus.
+   * Opens the windowed world map and quest log together.
+* Updated Blizzard_Gamepad_Preset to bind FACEL (Square/X) to TOGGLEQUESTLOG.
+
 ## Crosshotbar-1.0.32-release
 * Added basic controller navigation for core Blizzard prompt windows.
    * Covers Popups, Loot, Loot Rolls, Quest/Gossip, Flight Maps, and Movies.

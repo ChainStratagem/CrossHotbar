@@ -131,7 +131,6 @@ local function GetSharedPopup()
 
    local popup = CreateFrame("Frame", ADDON .. "DropdownPopupFrame", UIParent, "CrossHotbarDialogTemplate")
    popup:SetFrameStrata("FULLSCREEN_DIALOG")
-   CoreUI:RegisterModal(popup, true)
 
    popup.owner = nil
    popup.rows = {}
@@ -477,6 +476,7 @@ local function GetSharedPopup()
       p:UnregisterEvent("GLOBAL_MOUSE_DOWN")
       GameTooltip:Hide()
    end)
+   CoreUI:RegisterModal(popup, true)
    popup:HookScript("OnEvent", function(p, event)
       if event == "GLOBAL_MOUSE_DOWN" then
          local overOwner = p.owner and p.owner:IsMouseOver()

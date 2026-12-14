@@ -240,12 +240,14 @@ function ConfigUI:CreateFrame()
    )
 
    addon:AddInitCallback(GenerateClosure(self.OnConfigInit, self))
+   addon.Events:RegisterCallback("RELOAD_REQUIRED", self.MarkReloadRequired, self)
 
-   self.ConfigFrame:SetScript("OnShow", function()
-      if CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown() then
-         CrossHotbarQuickPanel:Hide()
-      end
+   self.ConfigFrame:SetScript("OnShow", function(frame)
+      addon.Events:TriggerEvent("MODAL_VISIBILITY_CHANGED", frame, true)
       self:SelectPage(self.activePageIndex or 1)
+   end)
+   self.ConfigFrame:SetScript("OnHide", function(frame)
+      addon.Events:TriggerEvent("MODAL_VISIBILITY_CHANGED", frame, false)
    end)
 
    self.category, self.layout = Settings.RegisterCanvasLayoutCategory(

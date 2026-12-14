@@ -31,7 +31,6 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
       cp.CloseButton:SetScript("OnClick", function()
          cp.cancelBtn:Click()
       end)
-      CoreUI:RegisterModal(cp, true)
 
       -- Live New vs Original swatch preview
       local newSwatch = cp:CreateTexture(nil, "ARTWORK")
@@ -309,6 +308,7 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
       cp:SetScript("OnHide", function(selfCp)
          selfCp.heldDir = nil
       end)
+      CoreUI:RegisterModal(cp, true)
 
       colorPickerPopup = cp
    end
@@ -439,7 +439,6 @@ function CoreUI:ShowReloadNotice()
       dlg:SetPoint("CENTER")
       dlg:SetFrameStrata("FULLSCREEN_DIALOG")
       tinsert(UISpecialFrames, dlg:GetName())
-      CoreUI:RegisterModal(dlg, false)
 
       local msgText = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
       msgText:SetPoint("TOPLEFT", 20, -20)
@@ -487,9 +486,6 @@ function CoreUI:ShowReloadNotice()
 
       dlg:SetScript("OnShow", function(selfDlg)
          selfDlg.pendingClearBindings = nil
-         if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
-            addon.GamePad:UpdateMouseLookForMenus()
-         end
          if not InCombatLockdown() then
             selfDlg:SetPropagateKeyboardInput(false)
             local padActions = addon.Config and addon.Config.PadActions
@@ -509,11 +505,9 @@ function CoreUI:ShowReloadNotice()
             selfDlg.pendingClearBindings = nil
             ClearOverrideBindings(selfDlg)
          end
-         if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
-            addon.GamePad:UpdateMouseLookForMenus()
-         end
       end)
 
+      CoreUI:RegisterModal(dlg, false)
       reloadPopup = dlg
    end
 

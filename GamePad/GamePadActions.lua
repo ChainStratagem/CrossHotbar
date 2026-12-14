@@ -11,6 +11,7 @@ addon:ActionListAdd("GamePadActions", "CATEGORY_ACTIONS", Actions, "NONE")
 
 local InterfaceActions = {
    {"TOGGLEWORLDMAP", true},
+   {"TOGGLEQUESTLOG", true},
    {"TOGGLEGAMEMENU", true},
    {"OPENALLBAGS", true},
    {"NAMEPLATES", true},

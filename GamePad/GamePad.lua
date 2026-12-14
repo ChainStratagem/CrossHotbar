@@ -132,9 +132,8 @@ function GamePadMixin:ConfigGamePad()
    elseif config.GamePad.CVSetup ~= self.appliedCVSetup then
       local wasEnabled = self.appliedCVSetup
       self.appliedCVSetup = config.GamePad.CVSetup
-      if wasEnabled and not config.GamePad.CVSetup
-         and addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
-         addon.ConfigUI:MarkReloadRequired()
+      if wasEnabled and not config.GamePad.CVSetup then
+         addon.Events:TriggerEvent("RELOAD_REQUIRED")
       end
    end
 

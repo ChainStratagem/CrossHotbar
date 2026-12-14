@@ -205,6 +205,85 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateFooterLegend(isPickup)
    self.Footer:SetItems(items)
 end
 
+local COMPACT_WIDTH = 485
+local COMPACT_HEIGHT = 220
+local EXPANDED_WIDTH = 520
+local EXPANDED_HEIGHT = 538
+
+function WXHBCrosshotbarEditBindingInfoMixin:SetPaletteExpanded(expanded)
+   self.paletteOpen = expanded and true or false
+   self:ClearAllPoints()
+   if self.paletteOpen then
+      self:SetSize(EXPANDED_WIDTH, EXPANDED_HEIGHT)
+      self:SetPoint("CENTER", 0, 95)
+
+      self.BindInstructionText:SetFontObject(GameFontNormalLarge)
+      self.BindInstructionText:SetTextColor(1, 1, 1)
+      self.BindInstructionText:SetWordWrap(true)
+      self.BindInstructionText:SetMaxLines(2)
+      self.BindInstructionText:ClearAllPoints()
+      self.BindInstructionText:SetPoint("TOPLEFT", self, "TOPLEFT", 22, -48)
+      self.BindInstructionText:SetPoint("TOPRIGHT", self, "TOPRIGHT", -22, -48)
+      self.BindInstructionText:SetJustifyH("CENTER")
+      local curText = self.BindInstructionText:GetText()
+      if curText and curText ~= "" then
+         self.BindInstructionText:SetText(curText:gsub("\n", " "))
+      end
+
+      self.ActionName:SetFontObject(GameFontNormalLarge2)
+      self.ActionName:SetWordWrap(false)
+      self.ActionName:SetMaxLines(1)
+      self.ActionName:ClearAllPoints()
+      self.ActionName:SetPoint("TOPLEFT", self, "TOPLEFT", 22, -90)
+      self.ActionName:SetPoint("TOPRIGHT", self, "TOPRIGHT", -22, -90)
+      self.ActionName:SetJustifyH("CENTER")
+
+      self.ActionIcon:SetSize(44, 44)
+      self.ActionIcon:ClearAllPoints()
+      self.ActionIcon:SetPoint("TOP", self.ActionName, "BOTTOM", 0, -6)
+   else
+      self:SetSize(COMPACT_WIDTH, COMPACT_HEIGHT)
+      self:SetPoint("CENTER", 0, 75)
+
+      self.BindInstructionText:SetFontObject(GameFontNormalLarge)
+      self.BindInstructionText:SetTextColor(1, 1, 1)
+      self.BindInstructionText:SetWordWrap(true)
+      self.BindInstructionText:SetMaxLines(0)
+      self.BindInstructionText:ClearAllPoints()
+      self.BindInstructionText:SetPoint("TOP", self, "TOP", 0, -50)
+      self.BindInstructionText:SetJustifyH("CENTER")
+
+      self.ActionName:SetFontObject(GameFontNormalLarge2)
+      self.ActionName:SetWordWrap(true)
+      self.ActionName:SetMaxLines(0)
+      self.ActionName:ClearAllPoints()
+      self.ActionName:SetPoint("CENTER", self, "CENTER", 0, 8)
+      self.ActionName:SetJustifyH("CENTER")
+
+      self.ActionIcon:SetSize(40, 40)
+      self.ActionIcon:ClearAllPoints()
+      self.ActionIcon:SetPoint("TOP", self.ActionName, "BOTTOM", 0, -8)
+   end
+end
+
+function WXHBCrosshotbarEditBindingInfoMixin:PositionActionTooltip()
+   local tooltip = self.ActionTooltip
+   if not tooltip then return end
+   tooltip:Show()
+   tooltip:ClearAllPoints()
+   if self.paletteOpen then
+      tooltip:SetPoint("TOPLEFT", self, "TOPRIGHT", 10, -40)
+   else
+      tooltip:SetPoint("TOP", self, "BOTTOM", 5, -15)
+   end
+end
+
+function WXHBCrosshotbarEditBindingInfoMixin:HideActionTooltip()
+   if self.ActionTooltip then
+      self.ActionTooltip:Hide()
+   end
+end
+
 function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, subname, iconTexture, tooltipSetterFunc, ...)
    if name ~= nil and iconTexture ~= nil then
       local actionName = name
@@ -227,15 +306,9 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, sub
       tooltip:ClearLines()
       if (tooltipSetterFunc) then
          tooltipSetterFunc(tooltip, ...)
-         tooltip:Show()
-         tooltip:ClearAllPoints()
-         if self.paletteOpen then
-            tooltip:SetPoint("TOPLEFT", self, "TOPRIGHT", 10, -40)
-         else
-            tooltip:SetPoint("TOP", self, "BOTTOM", 5, -15)
-         end
+         self:PositionActionTooltip()
       else
-         tooltip:Hide()
+         self:HideActionTooltip()
       end    
    else
       self.ActionName:SetText(locale.COMMON_EMPTY)
@@ -246,8 +319,7 @@ function WXHBCrosshotbarEditBindingInfoMixin:UpdateActionDisplay(text, name, sub
          emptyPrompt = emptyPrompt:gsub("\n", " ")
       end
       self.BindInstructionText:SetText(emptyPrompt)
-      local tooltip = self.ActionTooltip
-      tooltip:Hide()
+      self:HideActionTooltip()
    end
 end
 
@@ -525,9 +597,7 @@ function GamePadEditMixin:EditMode(enable)
          self:SetAttribute("EditMode", true)
          self.editBinding = nil
          addon.Crosshotbar:SetEditMode(true)
-         if CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown() then
-            CrossHotbarQuickPanel:Hide()
-         end
+         addon.Events:TriggerEvent("EDIT_MODE_CHANGED", true)
          self:SetEditSyncActive(true)
          self:UpdateEditCancelActive()
          WXHBCrosshotbarBindingInfoFrame:UpdateActionDisplay()
@@ -546,6 +616,7 @@ function GamePadEditMixin:EditMode(enable)
          WXHBCrosshotbarBindingInfoFrame:Hide()
          addon.Crosshotbar:SetEditMode(false)
          ClearCursor()
+         addon.Events:TriggerEvent("EDIT_MODE_CHANGED", false)
       end
    end
 end

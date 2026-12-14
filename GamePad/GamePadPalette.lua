@@ -1,19 +1,8 @@
 local ADDON, addon = ...
 local locale = addon.Locale
 
-local EditPalette = {
-   isOpen = false,
-   tabIndex = 1,
-   focusIndex = 1,
-   items = {},
-   cellPool = {},
-   tabButtons = {},
-   boundKeys = {},
-   hotbarButtons = nil,
-   flashedButtons = {},
-   initialized = false,
-}
-addon.EditPalette = EditPalette
+CrossHotbarEditPaletteMixin = {}
+local EditPalette = CrossHotbarEditPaletteMixin
 
 local COLS = 9
 local CELL_SIZE = 44
@@ -21,11 +10,8 @@ local CELL_GAP = 5
 local CELL_STEP = CELL_SIZE + CELL_GAP
 local GRID_PAD_X = 6
 local GRID_PAD_Y = 6
-
-local COMPACT_WIDTH = 485
-local COMPACT_HEIGHT = 220
-local EXPANDED_WIDTH = 520
-local EXPANDED_HEIGHT = 538
+local TAB_GAP = 4
+local DEFAULT_TABBAR_WIDTH = 480
 
 local RANDOM_FAVORITE_MOUNT_SPELL_ID = 150544
 local MAX_FALLBACK_MOUNTS = 64
@@ -177,9 +163,8 @@ local function CollectItems()
    return list
 end
 
-local function CollectMacros()
-   local list = {}
-   if not GetNumMacros or not GetMacroInfo then return list end
+local function ForEachMacro(fn)
+   if not GetNumMacros or not GetMacroInfo then return end
 
    local numGlobal, numChar = GetNumMacros()
    local maxGlobal = MAX_ACCOUNT_MACROS or 120
@@ -187,31 +172,31 @@ local function CollectMacros()
    for i = 1, (numGlobal or 0) do
       local name, icon, body = GetMacroInfo(i)
       if name then
-         table.insert(list, {
-            kind = "MACRO",
-            macroIndex = i,
-            name = name,
-            subName = GENERAL_MACROS or "General",
-            icon = icon or 134400,
-            body = body or "",
-         })
+         fn(i, name, icon, body, false)
       end
    end
 
    for i = maxGlobal + 1, maxGlobal + (numChar or 0) do
       local name, icon, body = GetMacroInfo(i)
       if name then
-         table.insert(list, {
-            kind = "MACRO",
-            macroIndex = i,
-            name = name,
-            subName = CHARACTER_SPECIFIC_MACROS or "Character",
-            icon = icon or 134400,
-            body = body or "",
-         })
+         fn(i, name, icon, body, true)
       end
    end
+end
 
+local function CollectMacros()
+   local list = {}
+   ForEachMacro(function(i, name, icon, body, isChar)
+      table.insert(list, {
+         kind = "MACRO",
+         macroIndex = i,
+         name = name,
+         subName = isChar and (CHARACTER_SPECIFIC_MACROS or "Character")
+            or (GENERAL_MACROS or "General"),
+         icon = icon or 134400,
+         body = body or "",
+      })
+   end)
    return list
 end
 
@@ -336,21 +321,12 @@ local function MatchMacroSlotIndices(slot, id, subType, out)
       return
    end
 
-   local numGlobal, numChar = GetNumMacros()
-   local maxGlobal = MAX_ACCOUNT_MACROS or 120
    local nameMatches = {}
-
-   local function CheckRange(first, last)
-      for idx = first, last do
-         local name, icon = GetMacroInfo(idx)
-         if name == macroName then
-            table.insert(nameMatches, { idx = idx, icon = icon })
-         end
+   ForEachMacro(function(idx, name, icon)
+      if name == macroName then
+         table.insert(nameMatches, { idx = idx, icon = icon })
       end
-   end
-
-   CheckRange(1, numGlobal or 0)
-   CheckRange(maxGlobal + 1, maxGlobal + (numChar or 0))
+   end)
 
    if #nameMatches == 1 then
       out["macroIdx:" .. nameMatches[1].idx] = true
@@ -628,40 +604,50 @@ function EditPalette:ScheduleBoundRefresh()
 end
 
 -------------------------------------------------------------------------------
--- UI Construction (Attached to WXHBCrosshotbarBindingInfoFrame)
+-- Frame Lifecycle & UI Setup (CrossHotbarEditPaletteContainer in GamePad.xml)
 -------------------------------------------------------------------------------
 
-function EditPalette:EnsureUI()
-   if self.initialized then return true end
-   local infoFrame = WXHBCrosshotbarBindingInfoFrame
-   if not infoFrame then return false end
-   self.infoFrame = infoFrame
+function EditPalette:UpdateTabLayout()
+   local barWidth = self.tabBar and self.tabBar:GetWidth() or 0
+   if barWidth <= 0 then
+      barWidth = DEFAULT_TABBAR_WIDTH
+   end
+   local tabWidth = math.floor((barWidth - ((#TABS - 1) * TAB_GAP)) / #TABS)
+   for _, btn in ipairs(self.tabButtons) do
+      btn:SetWidth(tabWidth)
+   end
+end
 
-   local container = CreateFrame("Frame", ADDON .. "EditPaletteContainer", infoFrame)
-   container:SetPoint("TOPLEFT", infoFrame, "TOPLEFT", 16, -172)
-   container:SetPoint("BOTTOMRIGHT", infoFrame, "BOTTOMRIGHT", -16, 42)
-   container:Hide()
-   self.container = container
+function EditPalette:OnLoad()
+   addon.EditPalette = self
 
-   local topDiv = CreateFrame("Frame", nil, container, "CrossHotbarDividerTemplate")
-   topDiv:SetPoint("TOPLEFT", container, "TOPLEFT", 4, 0)
-   topDiv:SetPoint("TOPRIGHT", container, "TOPRIGHT", -4, 0)
+   self.isOpen = false
+   self.tabIndex = 1
+   self.focusIndex = 1
+   self.items = {}
+   self.cellPool = {}
+   self.tabButtons = {}
+   self.boundKeys = {}
+   self.hotbarButtons = nil
+   self.flashedButtons = {}
 
-   -- Category tab bar
-   local tabBar = CreateFrame("Frame", nil, container)
-   tabBar:SetHeight(26)
-   tabBar:SetPoint("TOPLEFT", container, "TOPLEFT", 4, -6)
-   tabBar:SetPoint("TOPRIGHT", container, "TOPRIGHT", -4, -6)
-   self.tabBar = tabBar
+   self.infoFrame = self:GetParent()
+   self.tabBar = self.TabBar
+   self.gridBg = self.GridBg
+   self.scrollFrame = self.GridBg.ScrollFrame
+   self.scrollChild = self.scrollFrame:GetScrollChild()
+   self.emptyText = self.GridBg.EmptyText
+   self.focusFrame = self.scrollChild.FocusFrame
+   self.statusText = self.StatusText
 
-   local tabWidth = math.floor((EXPANDED_WIDTH - 40 - ((#TABS - 1) * 4)) / #TABS)
+   local tabWidth = math.floor((DEFAULT_TABBAR_WIDTH - ((#TABS - 1) * TAB_GAP)) / #TABS)
    for idx, tab in ipairs(TABS) do
-      local btn = CreateFrame("Button", nil, tabBar, "BackdropTemplate")
+      local btn = CreateFrame("Button", nil, self.tabBar, "CrossHotbarEditPaletteTabTemplate")
       btn:SetSize(tabWidth, 24)
       if idx == 1 then
-         btn:SetPoint("LEFT", tabBar, "LEFT", 0, 0)
+         btn:SetPoint("LEFT", self.tabBar, "LEFT", 0, 0)
       else
-         btn:SetPoint("LEFT", self.tabButtons[idx - 1], "RIGHT", 4, 0)
+         btn:SetPoint("LEFT", self.tabButtons[idx - 1], "RIGHT", TAB_GAP, 0)
       end
       btn:SetBackdrop({
          bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -670,100 +656,46 @@ function EditPalette:EnsureUI()
       })
       btn:SetBackdropColor(0.11, 0.12, 0.15, 0.90)
       btn:SetBackdropBorderColor(0.30, 0.32, 0.38, 0.65)
-
-      local label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      label:SetPoint("CENTER")
-      label:SetText(locale[tab.labelKey] or tab.id)
-      btn.Label = label
-
-      local underline = btn:CreateTexture(nil, "OVERLAY")
-      underline:SetHeight(2)
-      underline:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0)
-      underline:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 0)
-      underline:SetColorTexture(0.95, 0.80, 0.30, 1)
-      underline:Hide()
-      btn.Underline = underline
-
+      btn.Label:SetText(locale[tab.labelKey] or tab.id)
       btn:SetScript("OnClick", function()
          self:SelectTab(idx)
       end)
       self.tabButtons[idx] = btn
    end
 
-   -- Scrollable icon grid
-   local gridBg = CreateFrame("Frame", nil, container, "BackdropTemplate")
-   gridBg:SetPoint("TOPLEFT", tabBar, "BOTTOMLEFT", 0, -6)
-   gridBg:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -4, 24)
-   gridBg:SetBackdrop({
+   self.gridBg:SetBackdrop({
       bgFile = "Interface\\Buttons\\WHITE8X8",
       edgeFile = "Interface\\Buttons\\WHITE8X8",
       edgeSize = 1,
    })
-   gridBg:SetBackdropColor(0.05, 0.06, 0.08, 0.85)
-   gridBg:SetBackdropBorderColor(0.28, 0.30, 0.36, 0.60)
-   self.gridBg = gridBg
+   self.gridBg:SetBackdropColor(0.05, 0.06, 0.08, 0.85)
+   self.gridBg:SetBackdropBorderColor(0.28, 0.30, 0.36, 0.60)
 
-   local scrollFrame = CreateFrame("ScrollFrame", ADDON .. "EditPaletteScrollFrame", gridBg, "UIPanelScrollFrameTemplate")
-   scrollFrame:SetPoint("TOPLEFT", gridBg, "TOPLEFT", 4, -4)
-   scrollFrame:SetPoint("BOTTOMRIGHT", gridBg, "BOTTOMRIGHT", -26, 4)
-   self.scrollFrame = scrollFrame
+   self.scrollChild:SetWidth(COLS * CELL_STEP + GRID_PAD_X * 2)
+   self.scrollChild:SetHeight(100)
+   self.emptyText:SetText(locale.WXHB_EDIT_PALETTE_EMPTY)
 
-   local scrollChild = CreateFrame("Frame", nil, scrollFrame)
-   scrollChild:SetWidth(COLS * CELL_STEP + GRID_PAD_X * 2)
-   scrollChild:SetHeight(100)
-   scrollFrame:SetScrollChild(scrollChild)
-   self.scrollChild = scrollChild
-
-   local emptyText = gridBg:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-   emptyText:SetPoint("CENTER")
-   emptyText:SetText(locale.WXHB_EDIT_PALETTE_EMPTY)
-   emptyText:Hide()
-   self.emptyText = emptyText
-
-   -- Focused cell highlight frame (warm gold border matching CrossHotbar style)
-   local focusFrame = CreateFrame("Frame", nil, scrollChild, "BackdropTemplate")
-   focusFrame:SetSize(CELL_SIZE + 4, CELL_SIZE + 4)
-   focusFrame:SetFrameLevel(scrollChild:GetFrameLevel() + 10)
-   focusFrame:SetBackdrop({
+   self.focusFrame:SetSize(CELL_SIZE + 4, CELL_SIZE + 4)
+   self.focusFrame:SetFrameLevel(self.scrollChild:GetFrameLevel() + 10)
+   self.focusFrame:SetBackdrop({
       edgeFile = "Interface\\Buttons\\WHITE8X8",
       edgeSize = 2,
    })
-   focusFrame:SetBackdropBorderColor(0.95, 0.80, 0.30, 1)
-   local glow = focusFrame:CreateTexture(nil, "OVERLAY")
-   glow:SetAllPoints(focusFrame)
-   glow:SetColorTexture(0.95, 0.80, 0.30, 0.14)
-   focusFrame:Hide()
-   self.focusFrame = focusFrame
+   self.focusFrame:SetBackdropBorderColor(0.95, 0.80, 0.30, 1)
 
-   -- Selected item name bar at bottom of palette
-   local statusText = container:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-   statusText:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", 6, 4)
-   statusText:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -6, 4)
-   statusText:SetJustifyH("LEFT")
-   statusText:SetWordWrap(false)
-   self.statusText = statusText
-
-   -- Event frame active only while palette is open (keeps bound outlines & flashes live)
-   local eventFrame = CreateFrame("Frame", ADDON .. "EditPaletteEventFrame", UIParent)
-   eventFrame:SetScript("OnEvent", function(_, event)
-      if event == "PLAYER_REGEN_DISABLED" then
-         self:HideBarFlashes()
-      else
-         self:ScheduleBoundRefresh()
+   addon.Events:RegisterCallback("PAGE_CHANGED", function(palette)
+      if palette.isOpen then
+         palette:ScheduleBoundRefresh()
       end
-   end)
-   self.eventFrame = eventFrame
+   end, self)
+end
 
-   if addon.Crosshotbar and addon.Crosshotbar.UpdatePageStatus then
-      hooksecurefunc(addon.Crosshotbar, "UpdatePageStatus", function()
-         if self.isOpen then
-            self:ScheduleBoundRefresh()
-         end
-      end)
+function EditPalette:OnEvent(event)
+   if event == "PLAYER_REGEN_DISABLED" then
+      self:HideBarFlashes()
+   else
+      self:ScheduleBoundRefresh()
    end
-
-   self.initialized = true
-   return true
 end
 
 function EditPalette:AcquireCell(index)
@@ -836,69 +768,6 @@ function EditPalette:AcquireCell(index)
 end
 
 -------------------------------------------------------------------------------
--- Layout & Panel Expansion
--------------------------------------------------------------------------------
-
-function EditPalette:ApplyPanelLayout(expanded)
-   local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
-   if not infoFrame then return end
-
-   infoFrame.paletteOpen = expanded and true or false
-   infoFrame:ClearAllPoints()
-   if expanded then
-      infoFrame:SetSize(EXPANDED_WIDTH, EXPANDED_HEIGHT)
-      infoFrame:SetPoint("CENTER", 0, 95)
-
-      infoFrame.BindInstructionText:SetFontObject(GameFontNormalLarge)
-      infoFrame.BindInstructionText:SetTextColor(1, 1, 1)
-      infoFrame.BindInstructionText:SetWordWrap(true)
-      infoFrame.BindInstructionText:SetMaxLines(2)
-      infoFrame.BindInstructionText:ClearAllPoints()
-      infoFrame.BindInstructionText:SetPoint("TOPLEFT", infoFrame, "TOPLEFT", 22, -48)
-      infoFrame.BindInstructionText:SetPoint("TOPRIGHT", infoFrame, "TOPRIGHT", -22, -48)
-      infoFrame.BindInstructionText:SetJustifyH("CENTER")
-      local curText = infoFrame.BindInstructionText:GetText()
-      if curText and curText ~= "" then
-         infoFrame.BindInstructionText:SetText(curText:gsub("\n", " "))
-      end
-
-      infoFrame.ActionName:SetFontObject(GameFontNormalLarge2)
-      infoFrame.ActionName:SetWordWrap(false)
-      infoFrame.ActionName:SetMaxLines(1)
-      infoFrame.ActionName:ClearAllPoints()
-      infoFrame.ActionName:SetPoint("TOPLEFT", infoFrame, "TOPLEFT", 22, -90)
-      infoFrame.ActionName:SetPoint("TOPRIGHT", infoFrame, "TOPRIGHT", -22, -90)
-      infoFrame.ActionName:SetJustifyH("CENTER")
-
-      infoFrame.ActionIcon:SetSize(CELL_SIZE, CELL_SIZE)
-      infoFrame.ActionIcon:ClearAllPoints()
-      infoFrame.ActionIcon:SetPoint("TOP", infoFrame.ActionName, "BOTTOM", 0, -6)
-   else
-      infoFrame:SetSize(COMPACT_WIDTH, COMPACT_HEIGHT)
-      infoFrame:SetPoint("CENTER", 0, 75)
-
-      infoFrame.BindInstructionText:SetFontObject(GameFontNormalLarge)
-      infoFrame.BindInstructionText:SetTextColor(1, 1, 1)
-      infoFrame.BindInstructionText:SetWordWrap(true)
-      infoFrame.BindInstructionText:SetMaxLines(0)
-      infoFrame.BindInstructionText:ClearAllPoints()
-      infoFrame.BindInstructionText:SetPoint("TOP", infoFrame, "TOP", 0, -50)
-      infoFrame.BindInstructionText:SetJustifyH("CENTER")
-
-      infoFrame.ActionName:SetFontObject(GameFontNormalLarge2)
-      infoFrame.ActionName:SetWordWrap(true)
-      infoFrame.ActionName:SetMaxLines(0)
-      infoFrame.ActionName:ClearAllPoints()
-      infoFrame.ActionName:SetPoint("CENTER", infoFrame, "CENTER", 0, 8)
-      infoFrame.ActionName:SetJustifyH("CENTER")
-
-      infoFrame.ActionIcon:SetSize(40, 40)
-      infoFrame.ActionIcon:ClearAllPoints()
-      infoFrame.ActionIcon:SetPoint("TOP", infoFrame.ActionName, "BOTTOM", 0, -8)
-   end
-end
-
--------------------------------------------------------------------------------
 -- Tab / Grid Refresh & Navigation
 -------------------------------------------------------------------------------
 
@@ -925,7 +794,7 @@ function EditPalette:ShowEntryTooltip(entry)
    if not tooltip then return end
 
    if not entry then
-      tooltip:Hide()
+      infoFrame:HideActionTooltip()
       return
    end
 
@@ -949,9 +818,7 @@ function EditPalette:ShowEntryTooltip(entry)
       tooltip:SetText(entry.name or "", 1, 1, 1)
    end
 
-   tooltip:Show()
-   tooltip:ClearAllPoints()
-   tooltip:SetPoint("TOPLEFT", infoFrame, "TOPRIGHT", 10, -40)
+   infoFrame:PositionActionTooltip()
 end
 
 function EditPalette:UpdateFocus()
@@ -1130,30 +997,29 @@ function EditPalette:SetOpen(open, silent)
       end
    end
 
-   if not self:EnsureUI() then return end
    if self.isOpen == open then return end
 
    self.isOpen = open
-   self:ApplyPanelLayout(open)
+   local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
+   if infoFrame then
+      infoFrame:SetPaletteExpanded(open)
+   end
 
    if open then
-      if self.eventFrame then
-         self.eventFrame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
-         self.eventFrame:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
-         self.eventFrame:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
-         self.eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
-      end
-      self.container:Show()
+      self:UpdateTabLayout()
+      self:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+      self:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+      self:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
+      self:RegisterEvent("PLAYER_REGEN_DISABLED")
+      self:Show()
       self:RebuildGrid()
       if not silent and addon.GamePad and addon.GamePad.GPPlaySound then
          addon.GamePad:GPPlaySound(1115)
       end
    else
-      if self.eventFrame then
-         self.eventFrame:UnregisterAllEvents()
-      end
+      self:UnregisterAllEvents()
       self:HideBarFlashes()
-      self.container:Hide()
+      self:Hide()
       if not silent and addon.GamePad and addon.GamePad.GPPlaySound then
          addon.GamePad:GPPlaySound(851)
       end
@@ -1166,8 +1032,8 @@ function EditPalette:SetOpen(open, silent)
       if addon.GamePad and addon.GamePad.UpdateEditCancelActive then
          addon.GamePad:UpdateEditCancelActive()
       end
-      if WXHBCrosshotbarBindingInfoFrame then
-         WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend()
+      if infoFrame then
+         infoFrame:UpdateFooterLegend()
       end
    end
 end

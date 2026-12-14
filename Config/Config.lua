@@ -10,6 +10,17 @@ addon.ApplyCallbacks = {}
 addon.InitializeCallbacks = {}
 addon.BindingModules = {}
 
+local Events = CreateFromMixins(CallbackRegistryMixin)
+Events:OnLoad()
+Events:GenerateCallbackEvents({
+   "PAGE_CHANGED",
+   "FOCUS_CHANGED",
+   "EDIT_MODE_CHANGED",
+   "RELOAD_REQUIRED",
+   "MODAL_VISIBILITY_CHANGED",
+})
+addon.Events = Events
+
 addon.GamePadButtonList = {
    "FACER",
    "FACEU",

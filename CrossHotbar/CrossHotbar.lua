@@ -310,26 +310,13 @@ function CrossHotbarMixin:ApplyConfig()
       self:ShowGrid(true, true)
    end
 
-   if CrossHotbarQuickPanel then
-      if CrossHotbarQuickPanel.PresetDropdown then
-         CrossHotbarQuickPanel.PresetDropdown:Update()
-      end
-      if CrossHotbarQuickPanel.UpdateFooterLegend then
-         CrossHotbarQuickPanel:UpdateFooterLegend()
-      end
-   end
-
    if self.appliedActionBarHide ~= nil and config.Interface.ActionBarHide ~= self.appliedActionBarHide then
       self.appliedActionBarHide = config.Interface.ActionBarHide
-      if addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
-         addon.ConfigUI:MarkReloadRequired()
-      end
+      addon.Events:TriggerEvent("RELOAD_REQUIRED")
    end
    if self.appliedVehicleBarHide ~= nil and config.Interface.VehicleBarHide ~= self.appliedVehicleBarHide then
       self.appliedVehicleBarHide = config.Interface.VehicleBarHide
-      if addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
-         addon.ConfigUI:MarkReloadRequired()
-      end
+      addon.Events:TriggerEvent("RELOAD_REQUIRED")
    end
 end
 

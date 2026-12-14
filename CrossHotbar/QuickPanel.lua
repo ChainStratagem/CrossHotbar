@@ -116,6 +116,7 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
                else
                   addon:ApplyConfig(true)
                end
+               self:UpdateFooterLegend()
             end,
             i
          )
@@ -191,6 +192,21 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
       end
 
       addon.CoreUI:RegisterModal(self, false)
+      addon.Events:RegisterCallback("PAGE_CHANGED", function(panel, _, fullText)
+         if fullText and panel.PageText then
+            panel.PageText:SetText(fullText)
+         end
+      end, self)
+      addon.Events:RegisterCallback("EDIT_MODE_CHANGED", function(panel, enabled)
+         if enabled and panel:IsShown() then
+            panel:Hide()
+         end
+      end, self)
+      addon.Events:RegisterCallback("MODAL_VISIBILITY_CHANGED", function(panel, frame, isShown)
+         if isShown and frame == (addon.ConfigUI and addon.ConfigUI.ConfigFrame) and panel:IsShown() then
+            panel:Hide()
+         end
+      end, self)
       self.nav = addon.CoreUI:AttachGamepadGrid(self, nil, nil, {
          onBack = function()
             self:Hide()
@@ -282,9 +298,6 @@ function CrossHotbarQuickPanelMixin:OnShow()
    chb:ShowGrid(true, true)
    if WXHBCrosshotbarBindingInfoFrame and WXHBCrosshotbarBindingInfoFrame:IsShown() then
       WXHBCrosshotbarBindingInfoFrame:Hide()
-   end
-   if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
-      addon.GamePad:UpdateMouseLookForMenus()
    end
    if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
       if not self.modifierReleaseHooked then
@@ -402,9 +415,6 @@ function CrossHotbarQuickPanelMixin:OnHide()
    self.localShLeftHeld, self.localShRightHeld   = false, false
    self.localPadLeftHeld, self.localPadRightHeld = false, false
    self.localModPrefix = ""
-   if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
-      addon.GamePad:UpdateMouseLookForMenus()
-   end
 end
 
 function CrossHotbarQuickPanelMixin:OnPrevSetClick()
@@ -620,7 +630,5 @@ function CrossHotbarPageStatusMixin:UpdatePageStatus()
       end
    end
    local fullText = activeset and self:GetSetStatusText(activeset, "FULL")
-   if fullText and CrossHotbarQuickPanel and CrossHotbarQuickPanel.PageText then
-      CrossHotbarQuickPanel.PageText:SetText(fullText)
-   end
+   addon.Events:TriggerEvent("PAGE_CHANGED", activeset, fullText)
 end

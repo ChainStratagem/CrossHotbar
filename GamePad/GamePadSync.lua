@@ -338,8 +338,8 @@ function GamePadSyncMixin:ApplyGamepadModeBindings(newBindings)
    end
 
    if self.GamepadModeBindingsInit then
-      if needsReload and addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
-         addon.ConfigUI:MarkReloadRequired()
+      if needsReload then
+         addon.Events:TriggerEvent("RELOAD_REQUIRED")
       end
    else
       self.GamepadModeBindingsInit = true
@@ -509,6 +509,7 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
          ]])
          self:SetAttribute("FocusState", false)
       end
+      addon.Events:TriggerEvent("FOCUS_CHANGED", (focus and not modalOpen) and true or false)
    end
 end
 

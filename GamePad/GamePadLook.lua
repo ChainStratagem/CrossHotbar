@@ -294,6 +294,7 @@ function GamePadLookMixin:CreateLookUpdateHooks()
       SettingsPanel:HookScript("OnShow", syncMenus)
       SettingsPanel:HookScript("OnHide", syncMenus)
    end
+   addon.Events:RegisterCallback("MODAL_VISIBILITY_CHANGED", self.UpdateMouseLookForMenus, self)
 end
 
 function GamePadLookMixin:AddMovieLookHandlers()
