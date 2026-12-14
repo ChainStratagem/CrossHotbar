@@ -2,7 +2,7 @@ local ADDON, addon = ...
 local locale = addon.Locale
 
 CrossHotbarEditPaletteMixin = {}
-local EditPalette = CrossHotbarEditPaletteMixin
+local EditPaletteMixin = CrossHotbarEditPaletteMixin
 
 local COLS = 9
 local CELL_SIZE = 44
@@ -464,7 +464,7 @@ local function GetHotbarButtonSlot(button)
    return nil
 end
 
-function EditPalette:EnsureHotbarButtons()
+function EditPaletteMixin:EnsureHotbarButtons()
    if self.hotbarButtons then return end
    self.hotbarButtons = {}
    if addon.Crosshotbar and addon.Crosshotbar.RegisterHotbarButtons then
@@ -512,7 +512,7 @@ local function GetButtonFlash(btn)
    return holder
 end
 
-function EditPalette:HideBarFlashes()
+function EditPaletteMixin:HideBarFlashes()
    for _, btn in ipairs(self.flashedButtons) do
       local tex = btn and btn.chPaletteFlash
       if tex then
@@ -525,7 +525,7 @@ function EditPalette:HideBarFlashes()
    wipe(self.flashedButtons)
 end
 
-function EditPalette:UpdateBarFlash(entry)
+function EditPaletteMixin:UpdateBarFlash(entry)
    self:HideBarFlashes()
    if not self.isOpen or not entry or InCombatLockdown() then
       return
@@ -563,14 +563,14 @@ function EditPalette:UpdateBarFlash(entry)
    end
 end
 
-function EditPalette:RefreshBoundActions()
+function EditPaletteMixin:RefreshBoundActions()
    wipe(self.boundKeys)
    for slot = 1, MAX_ACTION_SLOTS do
       AddSlotActionKeys(slot, self.boundKeys)
    end
 end
 
-function EditPalette:IsEntryBound(entry)
+function EditPaletteMixin:IsEntryBound(entry)
    local keys = GetEntryMatchKeys(entry)
    for k in pairs(keys) do
       if self.boundKeys[k] then
@@ -580,7 +580,7 @@ function EditPalette:IsEntryBound(entry)
    return false
 end
 
-function EditPalette:UpdateBoundVisuals()
+function EditPaletteMixin:UpdateBoundVisuals()
    local count = #self.items
    for i = 1, count do
       local cell = self.cellPool[i]
@@ -591,7 +591,7 @@ function EditPalette:UpdateBoundVisuals()
    end
 end
 
-function EditPalette:ScheduleBoundRefresh()
+function EditPaletteMixin:ScheduleBoundRefresh()
    if not self.isOpen or self.boundRefreshQueued then return end
    self.boundRefreshQueued = true
    C_Timer.After(0, function()
@@ -607,7 +607,7 @@ end
 -- Frame Lifecycle & UI Setup (CrossHotbarEditPaletteContainer in GamePad.xml)
 -------------------------------------------------------------------------------
 
-function EditPalette:UpdateTabLayout()
+function EditPaletteMixin:UpdateTabLayout()
    local barWidth = self.tabBar and self.tabBar:GetWidth() or 0
    if barWidth <= 0 then
       barWidth = DEFAULT_TABBAR_WIDTH
@@ -618,7 +618,7 @@ function EditPalette:UpdateTabLayout()
    end
 end
 
-function EditPalette:OnLoad()
+function EditPaletteMixin:OnLoad()
    addon.EditPalette = self
 
    self.isOpen = false
@@ -690,7 +690,7 @@ function EditPalette:OnLoad()
    end, self)
 end
 
-function EditPalette:OnEvent(event)
+function EditPaletteMixin:OnEvent(event)
    if event == "PLAYER_REGEN_DISABLED" then
       self:HideBarFlashes()
    else
@@ -698,7 +698,7 @@ function EditPalette:OnEvent(event)
    end
 end
 
-function EditPalette:AcquireCell(index)
+function EditPaletteMixin:AcquireCell(index)
    local cell = self.cellPool[index]
    if cell then return cell end
 
@@ -771,7 +771,7 @@ end
 -- Tab / Grid Refresh & Navigation
 -------------------------------------------------------------------------------
 
-function EditPalette:UpdateTabVisuals()
+function EditPaletteMixin:UpdateTabVisuals()
    for idx, btn in ipairs(self.tabButtons) do
       local selected = (idx == self.tabIndex)
       if selected then
@@ -788,7 +788,7 @@ function EditPalette:UpdateTabVisuals()
    end
 end
 
-function EditPalette:ShowEntryTooltip(entry)
+function EditPaletteMixin:ShowEntryTooltip(entry)
    local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
    local tooltip = infoFrame and infoFrame.ActionTooltip
    if not tooltip then return end
@@ -821,7 +821,7 @@ function EditPalette:ShowEntryTooltip(entry)
    infoFrame:PositionActionTooltip()
 end
 
-function EditPalette:UpdateFocus()
+function EditPaletteMixin:UpdateFocus()
    local count = #self.items
    if count == 0 then
       self.focusFrame:Hide()
@@ -863,7 +863,7 @@ function EditPalette:UpdateFocus()
    self:UpdateBarFlash(entry)
 end
 
-function EditPalette:RebuildGrid()
+function EditPaletteMixin:RebuildGrid()
    local tab = TABS[self.tabIndex] or TABS[1]
    local collector = COLLECTORS[tab.id]
    self.items = collector and collector() or {}
@@ -915,7 +915,7 @@ function EditPalette:RebuildGrid()
    self:UpdateFocus()
 end
 
-function EditPalette:SelectTab(idx)
+function EditPaletteMixin:SelectTab(idx)
    self.tabIndex = ((idx - 1) % #TABS) + 1
    if self.isOpen then
       if addon.GamePad and addon.GamePad.GPPlaySound then
@@ -925,11 +925,11 @@ function EditPalette:SelectTab(idx)
    end
 end
 
-function EditPalette:CycleTab(delta)
+function EditPaletteMixin:CycleTab(delta)
    self:SelectTab((self.tabIndex or 1) + (delta or 1))
 end
 
-function EditPalette:Move(dx, dy)
+function EditPaletteMixin:Move(dx, dy)
    if not self.isOpen then return end
    local count = #self.items
    if count == 0 then return end
@@ -959,7 +959,7 @@ function EditPalette:Move(dx, dy)
    self:UpdateFocus()
 end
 
-function EditPalette:PickFocused()
+function EditPaletteMixin:PickFocused()
    if not self.isOpen or InCombatLockdown() then return end
    local entry = self.items[self.focusIndex]
    if not entry or not addon.GamePad then return end
@@ -988,7 +988,7 @@ end
 -- Open / Close / Toggle
 -------------------------------------------------------------------------------
 
-function EditPalette:SetOpen(open, silent)
+function EditPaletteMixin:SetOpen(open, silent)
    open = open and true or false
    if open then
       if InCombatLockdown() then return end
@@ -1038,10 +1038,10 @@ function EditPalette:SetOpen(open, silent)
    end
 end
 
-function EditPalette:Toggle()
+function EditPaletteMixin:Toggle()
    self:SetOpen(not self.isOpen)
 end
 
-function EditPalette:IsOpen()
+function EditPaletteMixin:IsOpen()
    return self.isOpen and true or false
 end
