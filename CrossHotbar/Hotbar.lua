@@ -731,7 +731,7 @@ function HotbarMixin:UpdateHotbar()
 
       local highlight = self.Highlights[c]
       if highlight then
-         highlight:SetSize(RoundPixel(4.35 * mxw), RoundPixel(3.25 * mxh))
+         highlight:SetSize(RoundPixel(4.10 * mxw), RoundPixel(3.08 * mxh))
          highlight:SetFrameStrata("LOW")
          highlight:ClearAllPoints()
          highlight:SetPoint("CENTER", cluster, "CENTER", 0, 0)
