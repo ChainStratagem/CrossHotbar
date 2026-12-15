@@ -104,7 +104,7 @@ local function RequestBindingRefresh()
 end
 
 local function IsCrossHotbarModalOpen()
-   return (WXHBCrosshotbarBindingDialogFrame and WXHBCrosshotbarBindingDialogFrame:IsShown())
+   return (CrossHotbarBindingDialogFrame and CrossHotbarBindingDialogFrame:IsShown())
       or (addon.ConfigUI and addon.ConfigUI.ConfigFrame and addon.ConfigUI.ConfigFrame:IsVisible())
       or (addon.CoreUI and addon.CoreUI.IsModalOpen and addon.CoreUI:IsModalOpen())
       or (addon.GamePad and addon.GamePad:GetAttribute("EditMode") and true or false)

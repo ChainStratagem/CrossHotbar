@@ -23,7 +23,9 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
    self:CloseActiveMenus()
 
    if not colorPickerPopup then
-      local cp = CreateFrame("Frame", ADDON .. "ColorPickerFrame", UIParent, "CrossHotbarTitledDialogTemplate")
+      local cp = CreateFrame(
+         "Frame", ADDON .. "ColorPickerFrame", UIParent, "CrossHotbarTitledDialogTemplate"
+      )
       cp:SetSize(280, 250)
       cp:SetPoint("CENTER")
       cp:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -333,7 +335,9 @@ function CoreUI:ConfirmDialog(message, onConfirm)
    self:CloseActiveMenus()
 
    if not confirmPopup then
-      local dlg = CreateFrame("Frame", ADDON .. "ConfirmDialogFrame", UIParent, "CrossHotbarDialogTemplate")
+      local dlg = CreateFrame(
+         "Frame", ADDON .. "ConfirmDialogFrame", UIParent, "CrossHotbarDialogTemplate"
+      )
       dlg:SetSize(300, 120)
       dlg:SetPoint("CENTER")
       dlg:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -434,7 +438,9 @@ function CoreUI:ShowReloadNotice()
    if InCombatLockdown() then return end
 
    if not reloadPopup then
-      local dlg = CreateFrame("Frame", ADDON .. "ReloadNoticeFrame", UIParent, "CrossHotbarDialogTemplate")
+      local dlg = CreateFrame(
+         "Frame", ADDON .. "ReloadNoticeFrame", UIParent, "CrossHotbarDialogTemplate"
+      )
       dlg:SetSize(360, 128)
       dlg:SetPoint("CENTER")
       dlg:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -446,7 +452,9 @@ function CoreUI:ShowReloadNotice()
       msgText:SetJustifyH("CENTER")
       dlg.msgText = msgText
 
-      local okBtn = CreateFrame("Button", ADDON .. "ReloadNoticeOkayButton", dlg, "UIPanelButtonTemplate")
+      local okBtn = CreateFrame(
+         "Button", ADDON .. "ReloadNoticeOkayButton", dlg, "UIPanelButtonTemplate"
+      )
       okBtn:SetSize(100, 24)
       okBtn:SetPoint("BOTTOM", 0, 16)
       okBtn:SetText(locale.COMMON_OKAY)
@@ -478,7 +486,10 @@ function CoreUI:ShowReloadNotice()
 
       dlg:RegisterEvent("PLAYER_REGEN_ENABLED")
       dlg:HookScript("OnEvent", function(selfDlg, event)
-         if event == "PLAYER_REGEN_ENABLED" and selfDlg.pendingClearBindings and not selfDlg:IsShown() then
+         if event == "PLAYER_REGEN_ENABLED"
+            and selfDlg.pendingClearBindings
+            and not selfDlg:IsShown()
+         then
             selfDlg.pendingClearBindings = nil
             ClearOverrideBindings(selfDlg)
          end

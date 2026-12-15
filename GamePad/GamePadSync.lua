@@ -235,8 +235,8 @@ function GamePadSyncMixin:HookConsolePortFrames()
 
    -- Keep ConsolePort's UI cursor off CrossHotbar's Edit Mode, Edit Palette,
    -- and Quick Panel frames so opening them doesn't trigger ConsolePortCursor.
-   IgnoreFrameInConsolePort(WXHBCrosshotbarBindingInfoFrame)
-   IgnoreFrameInConsolePort(WXHBCrosshotbarBindingDialogFrame)
+   IgnoreFrameInConsolePort(CrossHotbarBindingInfoFrame)
+   IgnoreFrameInConsolePort(CrossHotbarBindingDialogFrame)
    IgnoreFrameInConsolePort(CrossHotbarEditPaletteContainer)
    IgnoreFrameInConsolePort(CrossHotbarQuickPanel)
 end
@@ -467,7 +467,7 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
          focus = force
       end
       
-      local modalOpen = (WXHBCrosshotbarBindingDialogFrame and WXHBCrosshotbarBindingDialogFrame:IsShown())
+      local modalOpen = (CrossHotbarBindingDialogFrame and CrossHotbarBindingDialogFrame:IsShown())
          or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
 
       if self.syncBackend == "BLIZZARD" then

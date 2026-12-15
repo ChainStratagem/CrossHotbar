@@ -1,6 +1,8 @@
 local ADDON, addon = ...
 local config = addon.Config
 
+-- begin: Pair button snippets
+-- Used by: CreatePairButton, CreateLeft*/CreateRight*Button
 -- Pair states:
 --   4 = IDLE
 --   6 = L       (pressed from IDLE)
@@ -101,6 +103,7 @@ local SetButtonExpanded = [[
       end
    end
 ]]
+-- end: Pair button snippets
 
 addon.GamePadButtonsMixin = {
    LeftTriggerButton = nil,
@@ -285,33 +288,33 @@ function GamePadButtonsMixin:CreateLeftShoulderButton()
    self.LeftShoulderButton = self:CreatePairButton("LeftShoulder")
    self.LeftShoulderButton:SetAttribute("SetButtonPairState", SetButtonPairState)
    SecureHandlerWrapScript(self.LeftShoulderButton, "OnClick", self.LeftShoulderButton,
-                           [[self:RunAttribute("SetButtonPairState", "LeftButton", down, "shoulder")]])
+      [[self:RunAttribute("SetButtonPairState", "LeftButton", down, "shoulder")]])
 end
 
 function GamePadButtonsMixin:CreateRightShoulderButton()
    self.RightShoulderButton = self:CreatePairButton("RightShoulder")
    self.RightShoulderButton:SetAttribute("SetButtonPairState", SetButtonPairState)
    SecureHandlerWrapScript(self.RightShoulderButton, "OnClick", self.RightShoulderButton,
-                           [[self:RunAttribute("SetButtonPairState", "RightButton", down, "shoulder")]])
+      [[self:RunAttribute("SetButtonPairState", "RightButton", down, "shoulder")]])
 end
 
 function GamePadButtonsMixin:CreateLeftPaddleButton()
    self.LeftPaddleButton = self:CreatePairButton("LeftPaddle")
    self.LeftPaddleButton:SetAttribute("SetButtonPairState", SetButtonPairState)
    SecureHandlerWrapScript(self.LeftPaddleButton, "OnClick", self.LeftPaddleButton,
-                           [[self:RunAttribute("SetButtonPairState", "LeftButton", down, "paddle")]])
+      [[self:RunAttribute("SetButtonPairState", "LeftButton", down, "paddle")]])
 end
 
 function GamePadButtonsMixin:CreateRightPaddleButton()
    self.RightPaddleButton = self:CreatePairButton("RightPaddle")
    self.RightPaddleButton:SetAttribute("SetButtonPairState", SetButtonPairState)
    SecureHandlerWrapScript(self.RightPaddleButton, "OnClick", self.RightPaddleButton,
-                           [[self:RunAttribute("SetButtonPairState", "RightButton", down, "paddle")]])
+      [[self:RunAttribute("SetButtonPairState", "RightButton", down, "paddle")]])
 end
 
 function GamePadButtonsMixin:CreateModifierButton(Name)
    self[Name.."Button"] = CreateFrame("Button", ADDON .. Name .. "ButtonFrame",
-                                      self, "SecureActionButtonTemplate, SecureHandlerStateTemplate" )
+      self, "SecureActionButtonTemplate, SecureHandlerStateTemplate")
    self[Name.."Button"]:SetFrameStrata("BACKGROUND")
    self[Name.."Button"]:SetPoint("TOP", self, "LEFT", 0, 0)
    self[Name.."Button"]:RegisterForClicks("AnyDown", "AnyUp")

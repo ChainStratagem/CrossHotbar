@@ -296,8 +296,8 @@ function CrossHotbarQuickPanelMixin:OnShow()
    local chb = self.crosshotbar or Crosshotbar
    WXHBCrossHotbarMover.DragTexture:Show()
    chb:ShowGrid(true, true)
-   if WXHBCrosshotbarBindingInfoFrame and WXHBCrosshotbarBindingInfoFrame:IsShown() then
-      WXHBCrosshotbarBindingInfoFrame:Hide()
+   if CrossHotbarBindingInfoFrame and CrossHotbarBindingInfoFrame:IsShown() then
+      CrossHotbarBindingInfoFrame:Hide()
    end
    if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
       if not self.modifierReleaseHooked then

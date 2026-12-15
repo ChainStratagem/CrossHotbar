@@ -288,7 +288,8 @@ function GamePadMixin:ConfigActions()
       elseif self.ModifierActions[ attributes["ACTION"] ] then
          if self[button.."Button"] ~= nil then
             self[button.."Button"]:SetAttribute("BINDING", attributes.BIND)
-            self[button.."Button"]:SetAttribute("ACTION", self.ModifierActions[ attributes["ACTION" ] ])
+            self[button.."Button"]:SetAttribute(
+               "ACTION", self.ModifierActions[ attributes["ACTION"] ])
          end
       end
 
@@ -296,13 +297,17 @@ function GamePadMixin:ConfigActions()
          if self.ModifierActions[ attributes[modifier .. "ACTION"] ] then
             if self[button.."Button"] ~= nil then
                self[button.."Button"]:SetAttribute(modifier .. "BINDING", attributes.BIND)
-               self[button.."Button"]:SetAttribute(modifier .. "ACTION", self.ModifierActions[ attributes[modifier .. "ACTION" ] ])
+               self[button.."Button"]:SetAttribute(
+                  modifier .. "ACTION",
+                  self.ModifierActions[ attributes[modifier .. "ACTION"] ])
             end
          end
          if self.ModifierActions[ attributes[modifier .. "TRIGACTION"] ] then
             if self[button.."Button"] ~= nil then
                self[button.."Button"]:SetAttribute(modifier .. "TRIGBINDING", attributes.BIND)
-               self[button.."Button"]:SetAttribute(modifier .. "TRIGACTION", self.ModifierActions[ attributes[modifier .. "TRIGACTION"] ])
+               self[button.."Button"]:SetAttribute(
+                  modifier .. "TRIGACTION",
+                  self.ModifierActions[ attributes[modifier .. "TRIGACTION"] ])
             end
          end
       end
@@ -310,7 +315,8 @@ function GamePadMixin:ConfigActions()
       if self.ModifierActions[attributes.TRIGACTION] then
          if self[button.."Button"] ~= nil then
             self[button.."Button"]:SetAttribute("TRIGBINDING", attributes.BIND)
-            self[button.."Button"]:SetAttribute("TRIGACTION", self.ModifierActions[attributes.TRIGACTION])
+            self[button.."Button"]:SetAttribute(
+               "TRIGACTION", self.ModifierActions[attributes.TRIGACTION])
          end
       end
       self:SetAttribute(button, attributes.BIND)
@@ -333,7 +339,9 @@ local InitGamePad = function()
    local parent = addon.parentFrame
    local GamePad = CreateFrame("Frame", ADDON .. "GamePadFrame",
                                       parent, "SecureHandlerStateTemplate" )
-   Mixin(GamePad, addon.GamePadMixin, addon.GamePadButtonsMixin, addon.GamePadLookMixin, addon.GamePadActionsMixin, addon.GamePadEditMixin, addon.GamePadSyncMixin)
+   Mixin(GamePad, addon.GamePadMixin, addon.GamePadButtonsMixin,
+         addon.GamePadLookMixin, addon.GamePadActionsMixin,
+         addon.GamePadEditMixin, addon.GamePadSyncMixin)
    addon.GamePad = GamePad
    
    GamePad:SetFrameStrata("BACKGROUND")

@@ -17,3 +17,7 @@ GroupNavigator/GroupNavigator.xml
 GamePad/GamePad.xml
 BlizzardUI/BlizzardUI.xml
 ConfigUI/ConfigUI.xml
+
+#@debug@
+Tests/Tests.xml
+#@end-debug@

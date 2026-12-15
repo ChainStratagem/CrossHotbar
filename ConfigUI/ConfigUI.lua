@@ -273,11 +273,18 @@ function ConfigUI:CreateFrame()
          print(locale.CHAT_COMBAT_SETTINGS_BLOCKED)
          return
       end
-      if msg == "clear layout" then
+      local cmd = msg and msg:match("^%s*(.-)%s*$") or ""
+      if cmd == "clear layout" then
          self:ClearLayout()
-      elseif msg == "test sync" then
+      elseif cmd == "test sync" then
          if addon.GamePad and addon.GamePad.TestContext9Bug then
             addon.GamePad:TestContext9Bug()
+         end
+      elseif cmd == "test" or cmd:sub(1, 5) == "test " then
+         if addon.Tests and addon.Tests.Run then
+            addon.Tests:Run(cmd:sub(6))
+         else
+            print("CrossHotbar: Dev test suite is not loaded in release builds.")
          end
       else
          Settings.OpenToCategory(self.category:GetID())

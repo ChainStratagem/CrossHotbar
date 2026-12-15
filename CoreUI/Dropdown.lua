@@ -9,7 +9,14 @@ CrossHotbarDropdownMixin = {}
 
 local sharedPopup = nil
 
-local function ShowRowTooltip(row)
+-------------------------------------------------------------------------------
+-- Shared Popup Frame (created lazily; used by OpenMenu)
+-------------------------------------------------------------------------------
+
+-- begin: Shared Popup
+local PopupRow = {}
+
+function PopupRow.ShowTooltip(row)
    if not row then return end
    if row._chbTooltipText then
       GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
@@ -22,17 +29,17 @@ local function ShowRowTooltip(row)
    end
 end
 
-local function RowHeaderOnClick(row)
+function PopupRow.HeaderOnClick(row)
    if sharedPopup and row._chbCatIndex then
       sharedPopup:ToggleCategory(row._chbCatIndex)
    end
 end
 
-local function RowHeaderOnEnter()
+function PopupRow.HeaderOnEnter()
    GameTooltip:Hide()
 end
 
-local function RowRadioSelect(row)
+function PopupRow.RadioSelect(row)
    local entry = row._chbEntry
    local owner = sharedPopup and sharedPopup.owner
    if not entry or not owner then return end
@@ -43,93 +50,22 @@ local function RowRadioSelect(row)
    end
 end
 
-local function RowRadioOnEnter(row)
-   ShowRowTooltip(row)
+function PopupRow.RadioOnEnter(row)
+   PopupRow.ShowTooltip(row)
 end
 
-local function RowRadioOnLeave()
+function PopupRow.RadioOnLeave()
    GameTooltip:Hide()
 end
-
-local noopRadioHandle = {
-   SetTooltip = function() end,
-   SetTooltipText = function() end,
-}
-
-local probeFoundText = nil
-local probeRootDescription = {
-   SetScrollMode = function() end,
-   SetAccordion = function() end,
-   CreateTitle = function()
-      return noopRadioHandle
-   end,
-   CreateRadio = function(_, text, isSelectedFunc, _, data)
-      if not probeFoundText and isSelectedFunc and isSelectedFunc(data) then
-         probeFoundText = text
-      end
-      return noopRadioHandle
-   end,
-}
-
-local buildEntries, buildMaxHeight, buildAccordion, buildCatIndex, buildLastEntry
-local buildRadioHandle = {
-   SetTooltip = function(_, tipFunc)
-      if buildLastEntry then
-         buildLastEntry.tooltipFunc = tipFunc
-      end
-   end,
-   SetTooltipText = function(_, tipText)
-      if buildLastEntry then
-         buildLastEntry.tooltipText = tipText
-      end
-   end,
-}
-
-local buildRootDescription = {
-   SetScrollMode = function(_, height)
-      if height and height > 60 then
-         buildMaxHeight = math.min(320, height)
-      end
-   end,
-   SetAccordion = function(_, enabled)
-      buildAccordion = enabled and true or false
-   end,
-   CreateTitle = function(_, text)
-      buildCatIndex = buildCatIndex + 1
-      local entry = {
-         isTitle = true,
-         text = text,
-         tooltipFunc = nil,
-         tooltipText = nil,
-         catIndex = buildCatIndex,
-      }
-      buildLastEntry = entry
-      table.insert(buildEntries, entry)
-      return buildRadioHandle
-   end,
-   CreateRadio = function(_, text, isSelectedFunc, onSelectFunc, data)
-      local entry = {
-         isTitle = false,
-         text = text,
-         isSelected = isSelectedFunc,
-         onSelect = onSelectFunc,
-         data = data,
-         tooltipFunc = nil,
-         tooltipText = nil,
-         catIndex = buildCatIndex,
-      }
-      buildLastEntry = entry
-      table.insert(buildEntries, entry)
-      return buildRadioHandle
-   end,
-}
 
 local function GetSharedPopup()
    if sharedPopup then
       return sharedPopup
    end
 
-   local popup = CreateFrame("Frame", ADDON .. "DropdownPopupFrame", UIParent, "CrossHotbarDialogTemplate")
+   local popup = CreateFrame(
+      "Frame", ADDON .. "DropdownPopupFrame", UIParent, "CrossHotbarDialogTemplate"
+   )
    popup:SetFrameStrata("FULLSCREEN_DIALOG")
 
    popup.owner = nil
@@ -162,7 +98,7 @@ local function GetSharedPopup()
       for idx, rowBtn in ipairs(self.selectableRows) do
          if idx == self.selectedIndex then
             rowBtn:LockHighlight()
-            ShowRowTooltip(rowBtn)
+            PopupRow.ShowTooltip(rowBtn)
          else
             rowBtn:UnlockHighlight()
          end
@@ -349,18 +285,18 @@ local function GetSharedPopup()
 
             row._chbEntry = nil
             row:SetScript("OnMouseDown", nil)
-            row:SetScript("OnClick", RowHeaderOnClick)
+            row:SetScript("OnClick", PopupRow.HeaderOnClick)
             if entry.tooltipText or entry.tooltipFunc then
                row._chbTooltipTitle = entry.text
                row._chbTooltipText = entry.tooltipText
                row._chbTooltipFunc = entry.tooltipFunc
-               row:SetScript("OnEnter", RowRadioOnEnter)
-               row:SetScript("OnLeave", RowRadioOnLeave)
+               row:SetScript("OnEnter", PopupRow.RadioOnEnter)
+               row:SetScript("OnLeave", PopupRow.RadioOnLeave)
             else
                row._chbTooltipTitle = nil
                row._chbTooltipFunc = nil
                row._chbTooltipText = nil
-               row:SetScript("OnEnter", RowHeaderOnEnter)
+               row:SetScript("OnEnter", PopupRow.HeaderOnEnter)
                row:SetScript("OnLeave", nil)
             end
          elseif entry.isTitle then
@@ -401,15 +337,15 @@ local function GetSharedPopup()
             end
 
             row._chbEntry = entry
-            row:SetScript("OnMouseDown", RowRadioSelect)
-            row:SetScript("OnClick", RowRadioSelect)
+            row:SetScript("OnMouseDown", PopupRow.RadioSelect)
+            row:SetScript("OnClick", PopupRow.RadioSelect)
 
             if entry.tooltipText or entry.tooltipFunc then
                row._chbTooltipTitle = entry.text
                row._chbTooltipText = entry.tooltipText
                row._chbTooltipFunc = entry.tooltipFunc
-               row:SetScript("OnEnter", RowRadioOnEnter)
-               row:SetScript("OnLeave", RowRadioOnLeave)
+               row:SetScript("OnEnter", PopupRow.RadioOnEnter)
+               row:SetScript("OnLeave", PopupRow.RadioOnLeave)
             else
                row._chbTooltipTitle = nil
                row._chbTooltipText = nil
@@ -568,6 +504,11 @@ local function GetSharedPopup()
    sharedPopup = popup
    return popup
 end
+-- end: Shared Popup
+
+-------------------------------------------------------------------------------
+-- CrossHotbarDropdownMixin
+-------------------------------------------------------------------------------
 
 function CrossHotbarDropdownMixin:OnLoad()
    self.defaultText = ""
@@ -675,6 +616,61 @@ function CrossHotbarDropdownMixin:Update()
    self:GenerateMenu()
 end
 
+-- begin: BuildEntries helpers
+local buildEntries, buildMaxHeight, buildAccordion, buildCatIndex, buildLastEntry
+local buildRadioHandle = {
+   SetTooltip = function(_, tipFunc)
+      if buildLastEntry then
+         buildLastEntry.tooltipFunc = tipFunc
+      end
+   end,
+   SetTooltipText = function(_, tipText)
+      if buildLastEntry then
+         buildLastEntry.tooltipText = tipText
+      end
+   end,
+}
+
+local buildRootDescription = {
+   SetScrollMode = function(_, height)
+      if height and height > 60 then
+         buildMaxHeight = math.min(320, height)
+      end
+   end,
+   SetAccordion = function(_, enabled)
+      buildAccordion = enabled and true or false
+   end,
+   CreateTitle = function(_, text)
+      buildCatIndex = buildCatIndex + 1
+      local entry = {
+         isTitle = true,
+         text = text,
+         tooltipFunc = nil,
+         tooltipText = nil,
+         catIndex = buildCatIndex,
+      }
+      buildLastEntry = entry
+      table.insert(buildEntries, entry)
+      return buildRadioHandle
+   end,
+   CreateRadio = function(_, text, isSelectedFunc, onSelectFunc, data)
+      local entry = {
+         isTitle = false,
+         text = text,
+         isSelected = isSelectedFunc,
+         onSelect = onSelectFunc,
+         data = data,
+         tooltipFunc = nil,
+         tooltipText = nil,
+         catIndex = buildCatIndex,
+      }
+      buildLastEntry = entry
+      table.insert(buildEntries, entry)
+      return buildRadioHandle
+   end,
+}
+-- end: BuildEntries helpers
+
 function CrossHotbarDropdownMixin:BuildEntries()
    if not self.generator then
       return {}, 240, false
@@ -695,6 +691,28 @@ function CrossHotbarDropdownMixin:BuildEntries()
    buildLastEntry = nil
    return entries, maxHeight, accordionMode
 end
+
+-- begin: GenerateMenu helpers
+local noopRadioHandle = {
+   SetTooltip = function() end,
+   SetTooltipText = function() end,
+}
+
+local probeFoundText = nil
+local probeRootDescription = {
+   SetScrollMode = function() end,
+   SetAccordion = function() end,
+   CreateTitle = function()
+      return noopRadioHandle
+   end,
+   CreateRadio = function(_, text, isSelectedFunc, _, data)
+      if not probeFoundText and isSelectedFunc and isSelectedFunc(data) then
+         probeFoundText = text
+      end
+      return noopRadioHandle
+   end,
+}
+-- end: GenerateMenu helpers
 
 function CrossHotbarDropdownMixin:GenerateMenu()
    if not self.generator then return end

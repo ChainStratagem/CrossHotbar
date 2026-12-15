@@ -2,12 +2,13 @@
   <Script file="GamePadActions.lua"/>
   <Script file="GamePadButtons.lua"/>
   <Script file="GamePadLook.lua"/>
-  <Script file="GamePadPalette.lua"/>
+  <Script file="GamePadEditUI.lua"/>
+  <Script file="GamePadPaletteUI.lua"/>
   <Script file="GamePadEdit.lua"/>
   <Script file="GamePadSync.lua"/>
   <Script file="GamePad.lua"/>
 
-  <Frame name="WXHBCrosshotbarEditInfoTemplate" virtual="true">
+  <Frame name="CrossHotbarEditInfoTemplate" virtual="true">
     <Layers>
       <Layer level="ARTWORK">
         <FontString name="$parentTitleText" parentKey="TitleText" inherits="GameFontNormalLarge2" text="DEFAULT_TITLE">
@@ -22,9 +23,9 @@
     </KeyValues>
   </Frame>
 
-  <Frame name="WXHBCrosshotbarEditBindingsInfoTemplate" inherits="CrossHotbarDialogTemplate" virtual="true" mixin="WXHBCrosshotbarEditBindingInfoMixin">
+  <Frame name="CrossHotbarEditBindingsInfoTemplate" inherits="CrossHotbarDialogTemplate" virtual="true" mixin="CrossHotbarEditBindingInfoMixin">
     <Frames>
-      <Frame parentKey="TitleBox" inherits="WXHBCrosshotbarEditInfoTemplate">
+      <Frame parentKey="TitleBox" inherits="CrossHotbarEditInfoTemplate">
         <Anchors>
           <Anchor point="TOP" x="0" y="-4"/>
         </Anchors>
@@ -97,7 +98,7 @@
     </Layers>
   </Button>
 
-  <Frame name="WXHBCrosshotbarBindingInfoFrame" inherits="WXHBCrosshotbarEditBindingsInfoTemplate" frameStrata="HIGH">
+  <Frame name="CrossHotbarBindingInfoFrame" inherits="CrossHotbarEditBindingsInfoTemplate" frameStrata="HIGH">
     <Size x="485" y="220"/>
     <Anchors>
       <Anchor point="CENTER" x="0" y="75"/>
@@ -179,7 +180,7 @@
         </Scripts>
       </Frame>
 
-      <Frame name="WXHBCrosshotbarBindingDialogFrame" parentKey="dialogFrame" inherits="CrossHotbarDialogTemplate" mixin="WXHBCrosshotbarBindingDialogMixin" frameStrata="DIALOG">
+      <Frame name="CrossHotbarBindingDialogFrame" parentKey="dialogFrame" inherits="CrossHotbarDialogTemplate" mixin="CrossHotbarBindingDialogMixin" frameStrata="DIALOG">
         <Size x="340" y="120"/>
         <Anchors>
           <Anchor point="CENTER" x="0" y="0"/>

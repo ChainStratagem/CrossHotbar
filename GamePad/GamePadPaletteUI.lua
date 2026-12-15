@@ -24,11 +24,38 @@ local TABS = {
    { id = "MOUNTS", labelKey = "WXHB_EDIT_PALETTE_MOUNTS" },
 }
 
+-- begin: Macro helpers
+-- Used by: Collectors.MACROS, ActionMatch.MatchMacroSlots
+local function ForEachMacro(fn)
+   if not GetNumMacros or not GetMacroInfo then return end
+
+   local numGlobal, numChar = GetNumMacros()
+   local maxGlobal = MAX_ACCOUNT_MACROS or 120
+
+   for i = 1, (numGlobal or 0) do
+      local name, icon, body = GetMacroInfo(i)
+      if name then
+         fn(i, name, icon, body, false)
+      end
+   end
+
+   for i = maxGlobal + 1, maxGlobal + (numChar or 0) do
+      local name, icon, body = GetMacroInfo(i)
+      if name then
+         fn(i, name, icon, body, true)
+      end
+   end
+end
+-- end: Macro helpers
+
 -------------------------------------------------------------------------------
--- Category Collectors (Read-Only, OOC)
+-- Category Collectors (Read-Only, OOC; used by RebuildGrid)
 -------------------------------------------------------------------------------
 
-local function CollectSpells()
+-- begin: Category Collectors
+local Collectors = {}
+
+function Collectors.SPELLS()
    local list = {}
    local seenSpell = {}
 
@@ -96,7 +123,9 @@ local function CollectSpells()
          local tabName, _, offset, numSlots = GetSpellTabInfo(tab)
          for slot = (offset or 0) + 1, (offset or 0) + (numSlots or 0) do
             local itemType, actionID = GetSpellBookItemInfo(slot, "spell")
-            if (itemType == "SPELL" or itemType == "FLYOUT") and not IsPassiveSpell(slot, "spell") then
+            if (itemType == "SPELL" or itemType == "FLYOUT")
+               and not IsPassiveSpell(slot, "spell")
+            then
                local name, subName = GetSpellBookItemName(slot, "spell")
                local icon = GetSpellBookItemTexture(slot, "spell")
                local key = tostring(itemType) .. ":" .. tostring(actionID or slot)
@@ -118,7 +147,7 @@ local function CollectSpells()
    return list
 end
 
-local function CollectItems()
+function Collectors.ITEMS()
    local list = {}
    local seen = {}
 
@@ -150,8 +179,9 @@ local function CollectItems()
 
    -- Usable bag items
    local maxBag = NUM_BAG_SLOTS or 4
+   local getNumSlots = C_Container and C_Container.GetContainerNumSlots
    for bag = 0, maxBag do
-      local numSlots = C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag) or 0
+      local numSlots = getNumSlots and getNumSlots(bag) or 0
       for slot = 1, numSlots do
          local info = C_Container.GetContainerItemInfo(bag, slot)
          if info and info.itemID then
@@ -163,28 +193,7 @@ local function CollectItems()
    return list
 end
 
-local function ForEachMacro(fn)
-   if not GetNumMacros or not GetMacroInfo then return end
-
-   local numGlobal, numChar = GetNumMacros()
-   local maxGlobal = MAX_ACCOUNT_MACROS or 120
-
-   for i = 1, (numGlobal or 0) do
-      local name, icon, body = GetMacroInfo(i)
-      if name then
-         fn(i, name, icon, body, false)
-      end
-   end
-
-   for i = maxGlobal + 1, maxGlobal + (numChar or 0) do
-      local name, icon, body = GetMacroInfo(i)
-      if name then
-         fn(i, name, icon, body, true)
-      end
-   end
-end
-
-local function CollectMacros()
+function Collectors.MACROS()
    local list = {}
    ForEachMacro(function(i, name, icon, body, isChar)
       table.insert(list, {
@@ -200,7 +209,7 @@ local function CollectMacros()
    return list
 end
 
-local function CollectEquipmentSets()
+function Collectors.SETS()
    local list = {}
    if not (C_EquipmentSet and C_EquipmentSet.GetEquipmentSetIDs) then
       return list
@@ -221,7 +230,7 @@ local function CollectEquipmentSets()
    return list
 end
 
-local function CollectMounts()
+function Collectors.MOUNTS()
    local list = {}
    if not (C_MountJournal and C_MountJournal.GetMountIDs) then
       return list
@@ -273,14 +282,7 @@ local function CollectMounts()
 
    return list
 end
-
-local COLLECTORS = {
-   SPELLS = CollectSpells,
-   ITEMS  = CollectItems,
-   MACROS = CollectMacros,
-   SETS   = CollectEquipmentSets,
-   MOUNTS = CollectMounts,
-}
+-- end: Category Collectors
 
 -------------------------------------------------------------------------------
 -- Live Action Bar Matching & Button Flash
@@ -289,7 +291,34 @@ local COLLECTORS = {
 local MAX_ACTION_SLOTS = 180
 local RANDOM_MOUNT_ID = 0xFFFFFFF
 
-local function AddSpellKeys(spellID, out)
+function EditPaletteMixin:EnsureHotbarButtons()
+   if self.hotbarButtons then return end
+   self.hotbarButtons = {}
+   if addon.Crosshotbar and addon.Crosshotbar.RegisterHotbarButtons then
+      addon.Crosshotbar:RegisterHotbarButtons(function(btn)
+         table.insert(self.hotbarButtons, btn)
+      end)
+   end
+end
+
+function EditPaletteMixin:HideBarFlashes()
+   for _, btn in ipairs(self.flashedButtons) do
+      local tex = btn and btn.chPaletteFlash
+      if tex then
+         if tex.animGroup then
+            tex.animGroup:Stop()
+         end
+         tex:Hide()
+      end
+   end
+   wipe(self.flashedButtons)
+end
+
+-- begin: ActionMatch helpers
+-- Used by: UpdateBarFlash, RefreshBoundActions, IsEntryBound
+local ActionMatch = {}
+
+function ActionMatch.AddSpellKeys(spellID, out)
    if not spellID then return end
    out["spell:" .. spellID] = true
    if C_Spell and C_Spell.GetOverrideSpell then
@@ -306,9 +335,13 @@ local function AddSpellKeys(spellID, out)
    end
 end
 
-local function MatchMacroSlotIndices(slot, id, subType, out)
+function ActionMatch.MatchMacroSlots(slot, id, subType, out)
    -- Direct macro index (when GetActionInfo returns macroIndex with no subType)
-   if (not subType or subType == "") and type(id) == "number" and GetMacroInfo and GetMacroInfo(id) then
+   if (not subType or subType == "")
+      and type(id) == "number"
+      and GetMacroInfo
+      and GetMacroInfo(id)
+   then
       out["macroIdx:" .. id] = true
       return
    end
@@ -337,12 +370,12 @@ local function MatchMacroSlotIndices(slot, id, subType, out)
    local narrowed = {}
    if subType == "spell" and id and GetMacroSpell then
       local targetKeys = {}
-      AddSpellKeys(id, targetKeys)
+      ActionMatch.AddSpellKeys(id, targetKeys)
       for _, m in ipairs(nameMatches) do
          local mSpell = GetMacroSpell(m.idx)
          if mSpell then
             local mKeys = {}
-            AddSpellKeys(mSpell, mKeys)
+            ActionMatch.AddSpellKeys(mSpell, mKeys)
             for k in pairs(mKeys) do
                if targetKeys[k] then
                   table.insert(narrowed, m)
@@ -384,13 +417,13 @@ local function MatchMacroSlotIndices(slot, id, subType, out)
    end
 end
 
-local function AddSlotActionKeys(slot, out)
+function ActionMatch.AddSlotKeys(slot, out)
    if not slot or not HasAction(slot) then return end
    local actionType, id, subType = GetActionInfo(slot)
    if not actionType then return end
 
    if actionType == "spell" and id then
-      AddSpellKeys(id, out)
+      ActionMatch.AddSpellKeys(id, out)
       if id == RANDOM_FAVORITE_MOUNT_SPELL_ID then
          out["mount:random"] = true
       end
@@ -399,7 +432,7 @@ local function AddSlotActionKeys(slot, out)
    elseif actionType == "item" and id then
       out["item:" .. id] = true
    elseif actionType == "macro" then
-      MatchMacroSlotIndices(slot, id, subType, out)
+      ActionMatch.MatchMacroSlots(slot, id, subType, out)
    elseif actionType == "equipmentset" and id then
       out["equip:" .. tostring(id)] = true
    elseif actionType == "summonmount" and id then
@@ -411,14 +444,14 @@ local function AddSlotActionKeys(slot, out)
          if C_MountJournal and C_MountJournal.GetMountInfoByID then
             local _, spellID = C_MountJournal.GetMountInfoByID(id)
             if spellID then
-               AddSpellKeys(spellID, out)
+               ActionMatch.AddSpellKeys(spellID, out)
             end
          end
       end
    end
 end
 
-local function GetEntryMatchKeys(entry)
+function ActionMatch.GetEntryKeys(entry)
    local keys = {}
    if not entry then return keys end
 
@@ -427,7 +460,7 @@ local function GetEntryMatchKeys(entry)
          keys["flyout:" .. entry.actionID] = true
       end
       if entry.spellID then
-         AddSpellKeys(entry.spellID, keys)
+         ActionMatch.AddSpellKeys(entry.spellID, keys)
       end
    elseif entry.kind == "SPELL" then
       if entry.isRandomMount then
@@ -437,7 +470,7 @@ local function GetEntryMatchKeys(entry)
          keys["mount:" .. entry.mountID] = true
       end
       if entry.spellID then
-         AddSpellKeys(entry.spellID, keys)
+         ActionMatch.AddSpellKeys(entry.spellID, keys)
       end
    elseif entry.kind == "ITEM" and entry.itemID then
       keys["item:" .. entry.itemID] = true
@@ -451,7 +484,9 @@ local function GetEntryMatchKeys(entry)
 
    return keys
 end
+-- end: ActionMatch helpers
 
+-- begin: UpdateBarFlash helpers
 local function GetHotbarButtonSlot(button)
    if not button then return nil end
    local slot = button:GetAttribute("action")
@@ -462,16 +497,6 @@ local function GetHotbarButtonSlot(button)
       return idx + ((page - 1) * 12)
    end
    return nil
-end
-
-function EditPaletteMixin:EnsureHotbarButtons()
-   if self.hotbarButtons then return end
-   self.hotbarButtons = {}
-   if addon.Crosshotbar and addon.Crosshotbar.RegisterHotbarButtons then
-      addon.Crosshotbar:RegisterHotbarButtons(function(btn)
-         table.insert(self.hotbarButtons, btn)
-      end)
-   end
 end
 
 local function GetButtonFlash(btn)
@@ -511,19 +536,7 @@ local function GetButtonFlash(btn)
    btn.chPaletteFlash = holder
    return holder
 end
-
-function EditPaletteMixin:HideBarFlashes()
-   for _, btn in ipairs(self.flashedButtons) do
-      local tex = btn and btn.chPaletteFlash
-      if tex then
-         if tex.animGroup then
-            tex.animGroup:Stop()
-         end
-         tex:Hide()
-      end
-   end
-   wipe(self.flashedButtons)
-end
+-- end: UpdateBarFlash helpers
 
 function EditPaletteMixin:UpdateBarFlash(entry)
    self:HideBarFlashes()
@@ -531,7 +544,7 @@ function EditPaletteMixin:UpdateBarFlash(entry)
       return
    end
 
-   local entryKeys = GetEntryMatchKeys(entry)
+   local entryKeys = ActionMatch.GetEntryKeys(entry)
    if not next(entryKeys) then return end
 
    self:EnsureHotbarButtons()
@@ -542,7 +555,7 @@ function EditPaletteMixin:UpdateBarFlash(entry)
          local slot = GetHotbarButtonSlot(btn)
          if slot then
             wipe(slotKeys)
-            AddSlotActionKeys(slot, slotKeys)
+            ActionMatch.AddSlotKeys(slot, slotKeys)
             local matched = false
             for k in pairs(entryKeys) do
                if slotKeys[k] then
@@ -566,12 +579,12 @@ end
 function EditPaletteMixin:RefreshBoundActions()
    wipe(self.boundKeys)
    for slot = 1, MAX_ACTION_SLOTS do
-      AddSlotActionKeys(slot, self.boundKeys)
+      ActionMatch.AddSlotKeys(slot, self.boundKeys)
    end
 end
 
 function EditPaletteMixin:IsEntryBound(entry)
-   local keys = GetEntryMatchKeys(entry)
+   local keys = ActionMatch.GetEntryKeys(entry)
    for k in pairs(keys) do
       if self.boundKeys[k] then
          return true
@@ -789,7 +802,7 @@ function EditPaletteMixin:UpdateTabVisuals()
 end
 
 function EditPaletteMixin:ShowEntryTooltip(entry)
-   local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
+   local infoFrame = self.infoFrame or CrossHotbarBindingInfoFrame
    local tooltip = infoFrame and infoFrame.ActionTooltip
    if not tooltip then return end
 
@@ -865,7 +878,7 @@ end
 
 function EditPaletteMixin:RebuildGrid()
    local tab = TABS[self.tabIndex] or TABS[1]
-   local collector = COLLECTORS[tab.id]
+   local collector = Collectors[tab.id]
    self.items = collector and collector() or {}
    self:RefreshBoundActions()
 
@@ -875,8 +888,10 @@ function EditPaletteMixin:RebuildGrid()
       local cell = self:AcquireCell(i)
       local row = math.floor((i - 1) / COLS)
       local col = (i - 1) % COLS
+      local x = GRID_PAD_X + col * CELL_STEP
+      local y = -(GRID_PAD_Y + row * CELL_STEP)
       cell:ClearAllPoints()
-      cell:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", GRID_PAD_X + col * CELL_STEP, -(GRID_PAD_Y + row * CELL_STEP))
+      cell:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", x, y)
       cell.paletteIdx = i
       cell.Icon:SetTexture(entry.icon or 134400)
 
@@ -1000,7 +1015,7 @@ function EditPaletteMixin:SetOpen(open, silent)
    if self.isOpen == open then return end
 
    self.isOpen = open
-   local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
+   local infoFrame = self.infoFrame or CrossHotbarBindingInfoFrame
    if infoFrame then
       infoFrame:SetPaletteExpanded(open)
    end
