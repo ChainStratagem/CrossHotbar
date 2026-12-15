@@ -177,8 +177,8 @@ function GamePadSyncMixin:IsConsolePortActive()
 end
 
 function GamePadSyncMixin:IsConsolePortCursorShown()
-   return (ConsolePortCursor and ConsolePortCursor:IsShown())
-      or (ConsolePortConfig and ConsolePortConfig:IsShown())
+   return (ConsolePortCursor and ConsolePortCursor.IsShown and ConsolePortCursor:IsShown())
+      or (ConsolePortConfig and ConsolePortConfig.IsShown and ConsolePortConfig:IsShown())
       or false
 end
 
@@ -252,6 +252,11 @@ function GamePadSyncMixin:InitConsolePortSync()
          if loadedName == "ConsolePort_Cursor" or loadedName == "ConsolePort_Config" then
             self:HookConsolePortFrames()
             self:UpdateActionBarFocusedState()
+            -- Defer a frame in case ConsolePort builds the frame in its own ADDON_LOADED.
+            C_Timer.After(0, function()
+               self:HookConsolePortFrames()
+               self:UpdateActionBarFocusedState()
+            end)
          end
       end)
       self.cpEventFrame = ef

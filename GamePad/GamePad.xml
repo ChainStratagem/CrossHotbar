@@ -11,7 +11,7 @@
   <Frame name="CrossHotbarEditInfoTemplate" virtual="true">
     <Layers>
       <Layer level="ARTWORK">
-        <FontString name="$parentTitleText" parentKey="TitleText" inherits="GameFontNormalLarge2" text="DEFAULT_TITLE">
+        <FontString parentKey="TitleText" inherits="GameFontNormalLarge2" text="DEFAULT_TITLE">
           <Anchors>
             <Anchor point="CENTER"/>
           </Anchors>
@@ -188,7 +188,7 @@
 
         <Layers>
           <Layer level="ARTWORK">
-            <FontString name="$parentText" parentKey="text" inherits="GameFontHighlight" justifyH="CENTER" justifyV="TOP">
+            <FontString parentKey="text" inherits="GameFontHighlight" justifyH="CENTER" justifyV="TOP">
               <Size x="300" y="0"/>
               <Anchors>
                 <Anchor point="TOP" x="0" y="-22"/>

@@ -131,14 +131,24 @@ local function CheckForeverContracts(T, ctx)
    end
 end
 
-local function CheckConsolePortContracts(T, ctx, gp)
+local function CheckConsolePortContracts(T, ctx, gp, opts)
    if not gp or not gp:IsConsolePortPresent() then
       T.Skip(ctx, "ConsolePort contracts", "ConsolePort not loaded")
       return
    end
 
    T.CheckFrame(ctx, "ConsolePortCursor", ConsolePortCursor, { "HookScript", "IsShown" }, true)
-   T.CheckFrame(ctx, "ConsolePortConfig", ConsolePortConfig, { "HookScript", "IsShown" }, true)
+
+   -- ConsolePort_Config builds the real ConsolePortConfig frame lazily when CP settings open.
+   if ConsolePortConfig and ConsolePortConfig.HookScript then
+      T.CheckFrame(ctx, "ConsolePortConfig", ConsolePortConfig, { "HookScript", "IsShown" })
+   else
+      T.Skip(
+         ctx,
+         "ConsolePortConfig",
+         "ConsolePort_Config frame not instantiated yet (open CP config to verify)"
+      )
+   end
 
    T.CheckAny(ctx, "ConsolePort ignore API", {
       {
@@ -161,10 +171,10 @@ local function CheckConsolePortContracts(T, ctx, gp)
 end
 -- end: RunGamePadSyncTests helpers
 
-local function RunGamePadSyncTests(T, ctx)
+local function RunGamePadSyncTests(T, ctx, opts)
    local gp = CheckInternalWiring(T, ctx)
    CheckForeverContracts(T, ctx)
-   CheckConsolePortContracts(T, ctx, gp)
+   CheckConsolePortContracts(T, ctx, gp, opts)
 end
 
 Tests:Register(
