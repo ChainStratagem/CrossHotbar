@@ -1,22 +1,21 @@
 # CrossHotbar Changelog
 
-## Crosshotbar-1.0.34-release
-* Improved Settings navigation and Actions tab readability.
-   * Settings now opens on Presets first (About moved to the last tab).
-   * D-Pad Left/Right switches pages from the About tab.
-   * Highlighted modifiers in blue, labeled pass-through slots as MODIFIER,
-     and dimmed unavailable NONE slots with menu tooltips.
-* Hotbar refactor and trigger/expanded state cleanup.
-   * Streamlined trigger and modifier handling during hotbar transitions.
-   * Fixed HOLDEXPANDED when pressed while holding a trigger or bound to a
-     hotbar slot so it releases cleanly in any order.
-
 ## Crosshotbar-1.0.33-release
 * Added TOGGLEQUESTLOG action binding under Interface & Menus.
    * Opens the windowed world map and quest log together.
 * Updated Blizzard_Gamepad_Preset to bind FACEL (Square/X) to TOGGLEQUESTLOG.
    * TOGGLEWORLDMAP appears to expose a Blizzard Gamepad Mode focus bug.
    * TOGGLEQUESTLOG avoids this and better matches the Radial wheel map.
+   * Saved presets must be updated manually if you want this change.
+* Improved Settings navigation and Actions tab readability.
+   * Settings now opens on Presets first (About moved to the last tab).
+   * D-Pad Left/Right switches pages from the About tab.
+   * Highlighted modifiers in blue and labeled pass-through slots MODIFIER.
+   * Dimmed unavailable NONE slots with tooltips explaining why.
+* Fixed HOLDEXPANDED when used with a trigger or bound to a hotbar slot.
+   * Now releases cleanly regardless of button release order.
+* Fixed Loot Roll Need button navigation in WoW Forever.
+* Refined active cluster highlight sizing to reduce overlap.
 
 ## Crosshotbar-1.0.32-release
 * Added basic controller navigation for core Blizzard prompt windows.
