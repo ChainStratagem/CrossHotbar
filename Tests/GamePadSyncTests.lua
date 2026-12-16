@@ -77,7 +77,7 @@ local function CheckInternalWiring(T, ctx)
 end
 
 local function CheckForeverContracts(T, ctx)
-   if WOW_PROJECT_ID ~= WOW_PROJECT_CAMELOT then
+   if not addon:IsForever() then
       T.Skip(ctx, "Forever (Camelot) GamepadMode contracts", "not running on Camelot")
       return
    end

@@ -84,6 +84,7 @@ function HotbarMixin:SetupHotbar()
    elseif self.Type == "RHotbar" then expType = 2 end
    self:SetAttribute("expType", expType)
    self:SetAttribute("expAlwaysVisible", false)
+   self:SetAttribute("isPossess", false)
 
    self:AddActionBar()
    self:AddBindingFunc()
@@ -91,6 +92,10 @@ function HotbarMixin:SetupHotbar()
    self:AddCondLayoutHandler()
    self:AddVisibilityHandler()
    self:AddModHandler()
+
+   if addon.ActionSlots then
+      addon.ActionSlots.ApplyBarAttributes(self)
+   end
 
    local pageindex = self:GetAttribute("pageindex")
    local pageprefix = self:GetAttribute("pageprefix")
@@ -199,16 +204,37 @@ function HotbarMixin:AddPageHandler()
       local condOut = self:GetAttribute("condOut")
       local condStart = (condCluster - 1) * 4 + 1
       local condEnd = condStart + 3
+      local isPossess = self:GetAttribute("isPossess")
       for i = 1, 12 do
          local b = self:GetFrameRef("ActionButton" .. i)
          if b then
-            local slot
+            local targetPage, logicalIdx
             if condCluster > 0 and condPage > 0 and i >= condStart and i <= condEnd then
-               slot = (condPage - 1) * 12 + 9 + (i - condStart)
+               targetPage = condPage
+               logicalIdx = 9 + (i - condStart)
             elseif condOut and i >= 9 then
-               slot = (basePage - 1) * 12 + i
+               targetPage = basePage
+               logicalIdx = i
             else
-               slot = (page - 1) * 12 + i
+               targetPage = page
+               logicalIdx = i
+            end
+            local slot
+            if slotMain and not isPossess then
+               if logicalIdx <= 8 then
+                  local m = slotMain[targetPage]
+                  if m then
+                     slot = m + slotOff[logicalIdx]
+                  end
+               else
+                  local e = slotExp[targetPage]
+                  if e then
+                     slot = e + (logicalIdx - 9)
+                  end
+               end
+            end
+            if not slot then
+               slot = (targetPage - 1) * 12 + logicalIdx
             end
             b:SetAttribute("action", slot)
          end
@@ -239,6 +265,7 @@ function HotbarMixin:AddPageHandler()
       end
 
       self:SetAttribute('actionpage', newstate)
+      self:SetAttribute('isPossess', isPossess)
       self:RunAttribute("UpdateButtonActions")
 
       local numPage = tonumber(newstate) or 0
@@ -569,6 +596,9 @@ function HotbarMixin:ApplyConfig()
 
    self:SetAttribute('pageprefix', pageprefix)
    self:SetAttribute('pageindex', pageindex)
+   if addon.ActionSlots then
+      addon.ActionSlots.ApplyBarAttributes(self)
+   end
 
    local curPage = tonumber(self:GetAttribute("actionpage")) or 0
    if curPage == pageindex then

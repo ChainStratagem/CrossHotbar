@@ -369,7 +369,7 @@ addon.Defaults_DB = {
    }
 }
 
-if WOW_PROJECT_CAMELOT and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
+if addon:IsForever() then
    table.insert(addon.Defaults_DB.Presets, 2, {
       Mutable = false,
       Name = "Blizzard_Gamepad_Preset",
@@ -421,7 +421,7 @@ if WOW_PROJECT_CAMELOT and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
          GPTouchCursor = "DEFAULT"
       },
       Interface = {
-         ActionBarHide = "HIDEALL",
+         ActionBarHide = "HIDEGAMEPAD",
          VehicleBarHide = "HIDEALL",
          BlizzardUIEnable = true,
          BlizzardUIAutoFocus = true,

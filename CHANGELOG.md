@@ -1,6 +1,15 @@
 # CrossHotbar Changelog
 
 ## Crosshotbar-1.0.33-release
+* Added Action Bar Slots option under Hotbar settings.
+   * Switch between Auto, Keyboard Action Slots, and Gamepad Action Slots.
+   * Gamepad Action Slots keeps keyboard bars untouched without a reload.
+   * Both slot types use 12-slot paging and stay aligned if disabled.
+   * Gamepad slots align buttons 1-8 and stances with native Gamepad bars.
+   * Existing installs stay on Keyboard slots; new Forever installs use Auto.
+* Added Hide Gamepad ActionBar option under Interface settings (Forever).
+   * Hides Blizzard's Gamepad bars while leaving keyboard bars untouched.
+   * Blizzard_Gamepad_Preset now defaults to Hide Gamepad ActionBar.
 * Added TOGGLEQUESTLOG action binding under Interface & Menus.
    * Opens the windowed world map and quest log together.
 * Updated Blizzard_Gamepad_Preset to bind FACEL (Square/X) to TOGGLEQUESTLOG.

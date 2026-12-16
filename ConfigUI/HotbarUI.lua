@@ -220,11 +220,69 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
       "TOPLEFT", lrpageSub, "TOPRIGHT", 0, 0
    )
 
+   local ActionSlots = addon.ActionSlots
+   local SlotBankDropDown
+   local condAnchor = RLPageDropDown
+   local condAnchorX = -(DropDownWidth + cfgUI.DropDownSpacing / 2)
+   if ActionSlots and ActionSlots.IsGamepadPoolAvailable() then
+      local function SlotBankGenerator(owner, rootDescription)
+         for _, data in ipairs(addon.HotbarSlotBanks) do
+            if locale:GetText(data.cat) ~= "" then
+               rootDescription:CreateTitle(locale:GetText(data.cat))
+            end
+            for _, val in ipairs(data.values) do
+               local radio = rootDescription:CreateRadio(
+                  locale.HOTBAR_SLOT_BANK_LABELS[val],
+                  function(v) return ActionSlots.GetMode() == v end,
+                  function(v)
+                     local curBank = ActionSlots.GetEffectiveBank()
+                     local nextBank = ActionSlots.GetEffectiveBank(v)
+                     if nextBank ~= curBank
+                        and ActionSlots.CountPopulatedActions(nextBank, config.Hotbar) == 0
+                     then
+                        SlotBankDropDown:GenerateMenu()
+                        local msg = (nextBank == ActionSlots.BANK_GAMEPAD)
+                           and locale.HOTBAR_SLOT_BANK_CONFIRM_GP
+                           or locale.HOTBAR_SLOT_BANK_CONFIRM_MKB
+                        addon.CoreUI:ConfirmDialog(msg, function()
+                           ActionSlots.SetMode(v)
+                        end, locale.COMMON_SWITCH)
+                     else
+                        ActionSlots.SetMode(v)
+                     end
+                  end,
+                  val
+               )
+               local tiptext = locale:GetToolTip(data.cat, val)
+               if tiptext ~= nil then
+                  radio:SetTooltip(function(tooltip, elementDescription)
+                     local label = elementDescription
+                        and elementDescription.text or locale.HOTBAR_SLOT_BANK_LABELS[val]
+                     GameTooltip_SetTitle(tooltip, label)
+                     GameTooltip_AddNormalLine(tooltip, tiptext)
+                  end)
+               end
+            end
+         end
+      end
+
+      _, SlotBankDropDown = cfgUI:CreateLabeledDropdown(
+         configFrame, locale.HOTBAR_SLOT_BANK_LABEL, DropDownWidth,
+         locale.HOTBAR_SLOT_BANK_DEFAULT, locale.HOTBAR_SLOT_BANK_TOOLTIP,
+         SlotBankGenerator,
+         "TOPLEFT", LRPageDropDown, "BOTTOMLEFT",
+         -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
+      )
+
+      condAnchor = SlotBankDropDown
+      condAnchorX = -cfgUI.DropDownSpacing / 2
+   end
+
    -- Conditionals section
    local condHeader = cfgUI:CreateSectionHeader(
       configFrame, locale.HOTBAR_SECTION_CONDITIONALS, DropDownWidth,
-      "TOPLEFT", RLPageDropDown, "BOTTOMLEFT",
-      -(DropDownWidth + cfgUI.DropDownSpacing / 2), -cfgUI.ConfigSpacing
+      "TOPLEFT", condAnchor, "BOTTOMLEFT",
+      condAnchorX, -cfgUI.ConfigSpacing
    )
 
    local _, lhotbareditbox = cfgUI:CreateLabeledEditBox(
@@ -267,6 +325,9 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
    nav:AddRow(CondLayoutDropDown, WXHBSizeDropDown)
    nav:AddRow(LPageDropDown, RPageDropDown)
    nav:AddRow(LRPageDropDown, RLPageDropDown)
+   if SlotBankDropDown then
+      nav:AddRow(SlotBankDropDown)
+   end
    nav:AddRow(lhotbareditbox)
    nav:AddRow(rhotbareditbox)
    nav:AddRow(lrhotbareditbox)
@@ -279,6 +340,9 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
       CondLayoutDropDown:GenerateMenu()
       WXHBSizeDropDown:GenerateMenu()
       DDAADropDown:GenerateMenu()
+      if SlotBankDropDown then
+         SlotBankDropDown:GenerateMenu()
+      end
       LPageDropDown:GenerateMenu()
       RPageDropDown:GenerateMenu()
       LRPageDropDown:GenerateMenu()

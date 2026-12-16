@@ -494,6 +494,9 @@ local function GetHotbarButtonSlot(button)
    local page = tonumber(button:GetAttribute("actionpage"))
    local idx = button.slotIndex or tonumber(button:GetAttribute("slotIndex"))
    if page and idx then
+      if addon.ActionSlots and addon.ActionSlots.ResolveSlot then
+         return addon.ActionSlots.ResolveSlot(page, idx)
+      end
       return idx + ((page - 1) * 12)
    end
    return nil
@@ -578,7 +581,11 @@ end
 
 function EditPaletteMixin:RefreshBoundActions()
    wipe(self.boundKeys)
-   for slot = 1, MAX_ACTION_SLOTS do
+   local firstSlot, lastSlot = 1, MAX_ACTION_SLOTS
+   if addon.ActionSlots and addon.ActionSlots.GetActiveSlotRange then
+      firstSlot, lastSlot = addon.ActionSlots.GetActiveSlotRange()
+   end
+   for slot = firstSlot, lastSlot do
       ActionMatch.AddSlotKeys(slot, self.boundKeys)
    end
 end

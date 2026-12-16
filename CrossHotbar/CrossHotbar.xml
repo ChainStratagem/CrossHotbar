@@ -1,6 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
   <Script file="HotbarButton.lua"/>
   <Script file="HotbarCluster.lua"/>
+  <Script file="ActionSlots.lua"/>
   <Script file="Hotbar.lua"/>
   <Script file="BlizzardBars.lua"/>
   <Script file="QuickPanel.lua"/>
@@ -38,6 +39,7 @@
       <Attribute name="condCluster" type="number" value="0"/>
       <Attribute name="condPage" type="number" value="0"/>
       <Attribute name="condOut" type="boolean" value="false"/>
+      <Attribute name="isPossess" type="boolean" value="false"/>
     </Attributes>
     <Scripts>
       <OnLoad method="OnLoad" inherit="append"/>

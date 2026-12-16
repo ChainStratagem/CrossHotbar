@@ -67,7 +67,9 @@ function BlizzardBarsMixin:HideActionBars(hide)
       for _, barname in ipairs(mainbarnames) do
          self:HideActionBar(_G[barname])
       end
+   end
 
+   if hide == "HIDEALL" or hide == "HIDEMAIN" or hide == "HIDEGAMEPAD" then
       local gamepadnames = {
          "GamepadMainActionBarFrame",
       -- "GamepadPersistentInputLegend",

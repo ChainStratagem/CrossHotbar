@@ -331,14 +331,14 @@ end
 
 local confirmPopup = nil
 
-function CoreUI:ConfirmDialog(message, onConfirm)
+function CoreUI:ConfirmDialog(message, onConfirm, confirmText)
    self:CloseActiveMenus()
 
    if not confirmPopup then
       local dlg = CreateFrame(
          "Frame", ADDON .. "ConfirmDialogFrame", UIParent, "CrossHotbarDialogTemplate"
       )
-      dlg:SetSize(300, 120)
+      dlg:SetSize(340, 120)
       dlg:SetPoint("CENTER")
       dlg:SetFrameStrata("FULLSCREEN_DIALOG")
       CoreUI:RegisterModal(dlg, true)
@@ -422,6 +422,8 @@ function CoreUI:ConfirmDialog(message, onConfirm)
    end
 
    confirmPopup.msgText:SetText(message)
+   confirmPopup.yesBtn:SetText(confirmText or locale.COMMON_DELETE)
+   confirmPopup:SetHeight(math.max(120, confirmPopup.msgText:GetStringHeight() + 72))
    confirmPopup.onConfirm = onConfirm
    confirmPopup.col = 2
    confirmPopup:UpdateFocus()

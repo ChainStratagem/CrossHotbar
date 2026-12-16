@@ -26,7 +26,7 @@ local Context9Actions = {
    GAMEPADRIGHTTARGETMODIFIER = true
 }
 
-if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
+if addon:IsForever() then
    local GamepadModeActions = {
       {"OPENRADIAL", true},
       {"TOGGLEUIFOCUS", true},
@@ -97,7 +97,7 @@ function GamePadSyncMixin:ConfigSyncBindings()
       ClearOverrideBindings(self.SyncBindingsFrame)
       self.SyncBindingsFrame:SetAttribute("hasBindings", false)
       self.SyncBindingsFrame:SetAttribute("editCancelKey", config.PadActions.FACER.BIND or "")
-      if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT and GAMEPAD_FACE_RIGHT then
+      if addon:IsForever() and GAMEPAD_FACE_RIGHT then
          self.SyncBindingsFrame:SetAttribute("editCancelButton", "InputFunctionBindingButton_" .. GAMEPAD_FACE_RIGHT)
       else
          self.SyncBindingsFrame:SetAttribute("editCancelButton", "")
@@ -127,7 +127,7 @@ function GamePadSyncMixin:ConfigNativeBarResync()
 
    local pageUnit = GamepadMainActionBarFrame and GamepadMainActionBarFrame.PageUnit
    local pageButton = pageUnit and pageUnit.PageTracker and pageUnit.PageTracker.ChangePageButton
-   local enable = (WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
+   local enable = addon:IsForever()
       and config.Interface and (config.Interface.ActionBarHide == "NOHIDE")
       and (pageButton ~= nil)
 
@@ -157,7 +157,7 @@ end
 -- END WORKAROUND: Forever (Camelot) Native Center Bar Trigger-Release Resync
 
 function GamePadSyncMixin:IsBlizzardGamepadUIActive()
-   return WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+   return addon:IsForever()
       and InputUtil and InputUtil.IsGamepadUIEnabled
       and InputUtil.IsGamepadUIEnabled()
       and true or false
@@ -354,7 +354,7 @@ end
 -- Hidden diagnostic (invoked via "/chb test sync") to check if Blizzard has
 -- fixed Forever's Context-9 ClearOverrideBindings / rebind bug on future builds.
 function GamePadSyncMixin:TestContext9Bug()
-   if WOW_PROJECT_ID ~= WOW_PROJECT_CAMELOT then
+   if not addon:IsForever() then
       print("CrossHotbar: Context-9 sync test only applies to WoW Forever.")
       return
    end
@@ -430,7 +430,7 @@ function GamePadSyncMixin:AddSyncHandlers()
    self:CreateSyncBindingsFrame()
    self:AddCombatFocusHandler()
 
-   local hasBlizzardSync = WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+   local hasBlizzardSync = addon:IsForever()
       and GamepadSharedUtility
       and GamepadMainActionBarFrame
       and GamepadMainActionBarFrame.UpdateActionBarFocusedState

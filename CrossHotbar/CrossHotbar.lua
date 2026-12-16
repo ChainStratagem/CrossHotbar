@@ -27,10 +27,13 @@ addon:ActionListAdd("HotbarActions", "CATEGORY_HOTBAR_ACTIONS", ActionList, "NON
 ActionList = addon:ActionListToTable(ActionList)
 
 local ActionBarHideList = {
-   {"HIDEMAIN", true},
    {"HIDEALL", true},
-   {"NOHIDE", true}
+   {"HIDEMAIN", true},
 }
+if addon:IsForever() then
+   table.insert(ActionBarHideList, {"HIDEGAMEPAD", true})
+end
+table.insert(ActionBarHideList, {"NOHIDE", true})
 
 addon:ActionListAdd("ActionBarHides", "CATEGORY_ACTIONBAR_HIDES", ActionBarHideList)
 
@@ -178,6 +181,10 @@ function CrossHotbarMixin:SetupCrosshotbar()
    end
 
    self:SetupPageStatus()
+
+   if addon.ActionSlots then
+      addon.ActionSlots.InitTransitions()
+   end
 
    if CrossHotbarQuickPanel then
       CrossHotbarQuickPanel:Init(self)
