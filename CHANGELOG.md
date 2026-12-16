@@ -1,5 +1,16 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.34-release
+* Improved Settings navigation and Actions tab readability.
+   * Settings now opens on Presets first (About moved to the last tab).
+   * D-Pad Left/Right switches pages from the About tab.
+   * Highlighted modifiers in blue, labeled pass-through slots as MODIFIER,
+     and dimmed unavailable NONE slots with menu tooltips.
+* Hotbar refactor and trigger/expanded state cleanup.
+   * Streamlined trigger and modifier handling during hotbar transitions.
+   * Fixed HOLDEXPANDED when pressed while holding a trigger or bound to a
+     hotbar slot so it releases cleanly in any order.
+
 ## Crosshotbar-1.0.33-release
 * Added TOGGLEQUESTLOG action binding under Interface & Menus.
    * Opens the windowed world map and quest log together.

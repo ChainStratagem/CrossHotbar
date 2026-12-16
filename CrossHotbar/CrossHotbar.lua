@@ -4,6 +4,10 @@ local locale = addon.Locale
 
 local GamePadModifierList = addon.GamePadModifierList
 
+-------------------------------------------------------------------------------
+-- Config Option Lists & Set Mapping
+-------------------------------------------------------------------------------
+
 local ActionList = {
    {"HOTBARBTN1", true},
    {"HOTBARBTN2", true},
@@ -29,7 +33,6 @@ local ActionBarHideList = {
 }
 
 addon:ActionListAdd("ActionBarHides", "CATEGORY_ACTIONBAR_HIDES", ActionBarHideList)
-ActionBarHideList = addon:ActionListToTable(ActionBarHideList)
 
 local VehicleHideList = {
    {"HIDEALL", true},
@@ -37,7 +40,6 @@ local VehicleHideList = {
 }
 
 addon:ActionListAdd("VehicleBarHides", "CATEGORY_VEHICLEBAR_HIDES", VehicleHideList)
-VehicleHideList = addon:ActionListToTable(VehicleHideList)
 
 local NUM_SETS = 7
 
@@ -50,6 +52,13 @@ local PAGE_PAIRS = {
    { 13, 14 },
 }
 
+-------------------------------------------------------------------------------
+-- CrossHotbar Setup & Lifecycle
+-------------------------------------------------------------------------------
+
+CrossHotbarMixin = {}
+
+-- begin: BuildSetMap helpers
 local function FormatPairUsageTag(lInfo, rInfo)
    local lKind = lInfo and lInfo.kind or "OPEN"
    local rKind = rInfo and rInfo.kind or "OPEN"
@@ -92,8 +101,7 @@ local function GetPairBucket(lInfo, rInfo)
       return 4
    end
 end
-
-CrossHotbarMixin = {}
+-- end: BuildSetMap helpers
 
 function CrossHotbarMixin:BuildSetMap()
    local roles = addon:GetActionPageRoles(config.Hotbar)
@@ -148,25 +156,13 @@ function CrossHotbarMixin:SetupCrosshotbar()
    self:HideActionBars(config.Interface.ActionBarHide)
    self:HideVehicleElements(config.Interface.VehicleBarHide)
    
-   self.LHotbar = { WXHBLHotbar1 }
-   self.RHotbar = { WXHBRHotbar1 }
-   self.MHotbar = { WXHBLRHotbar1, WXHBRLHotbar1 }
-   
-   SecureHandlerSetFrameRef(self, 'Hotbar1', WXHBLHotbar1)
-   SecureHandlerSetFrameRef(self, 'Hotbar2', WXHBRHotbar1)
-   SecureHandlerSetFrameRef(self, 'Hotbar3', WXHBLRHotbar1)
-   SecureHandlerSetFrameRef(self, 'Hotbar4', WXHBRLHotbar1)
+   self.Hotbars = { self.LHotbar, self.RHotbar, self.LRHotbar, self.RLHotbar }
 
-   SecureHandlerSetFrameRef(WXHBLHotbar1, 'Crosshotbar', self)
-   SecureHandlerSetFrameRef(WXHBRHotbar1, 'Crosshotbar', self)
+   SecureHandlerSetFrameRef(self.LHotbar, 'Crosshotbar', self)
+   SecureHandlerSetFrameRef(self.RHotbar, 'Crosshotbar', self)
 
-   for k,hotbar in pairs(self.LHotbar) do
-      hotbar:SetupHotbar()
-   end
-   for k,hotbar in pairs(self.RHotbar) do
-      hotbar:SetupHotbar()
-   end
-   for k,hotbar in pairs(self.MHotbar) do
+   for i, hotbar in ipairs(self.Hotbars) do
+      SecureHandlerSetFrameRef(self, 'Hotbar' .. i, hotbar)
       hotbar:SetupHotbar()
    end
 
@@ -192,18 +188,17 @@ function CrossHotbarMixin:SetupCrosshotbar()
 end
 
 function CrossHotbarMixin:RegisterHotbarButtons(RegisterFunc)
-   WXHBLHotbar1:RegisterHotbarButtons(RegisterFunc)
-   WXHBRHotbar1:RegisterHotbarButtons(RegisterFunc)
-   WXHBLRHotbar1:RegisterHotbarButtons(RegisterFunc)
-   WXHBRLHotbar1:RegisterHotbarButtons(RegisterFunc)
+   for _, hotbar in ipairs(self.Hotbars) do
+      hotbar:RegisterHotbarButtons(RegisterFunc)
+   end
 end
 
 function CrossHotbarMixin:ApplyConfig()
    local bindings = {}
    local nbindings = #GamePadModifierList + 1
-   for action,value in pairs(ActionList) do
+   for action in pairs(ActionList) do
       bindings[action] = {}
-      for i = 1,nbindings do
+      for i = 1, nbindings do
          table.insert(bindings[action], {"", ""})
       end
    end
@@ -235,8 +230,8 @@ function CrossHotbarMixin:ApplyConfig()
          HOTBARBTN11 = bindings["HOTBARBTN3"],
          HOTBARBTN12 = bindings["HOTBARBTN4"],
       }
-      WXHBLHotbar1:AddOverrideKeyBindings(bindings, frontExpBindings)
-      WXHBRHotbar1:AddOverrideKeyBindings(bindings, frontExpBindings)
+      self.LHotbar:AddOverrideKeyBindings(bindings, frontExpBindings)
+      self.RHotbar:AddOverrideKeyBindings(bindings, frontExpBindings)
 
       local backBindings = {}
       for action, list in pairs(bindings) do
@@ -255,8 +250,8 @@ function CrossHotbarMixin:ApplyConfig()
          HOTBARBTN11 = bindings["HOTBARBTN7"],
          HOTBARBTN12 = bindings["HOTBARBTN8"],
       }
-      WXHBLRHotbar1:AddOverrideKeyBindings(backBindings, backExpBindings)
-      WXHBRLHotbar1:AddOverrideKeyBindings(backBindings, backExpBindings)
+      self.LRHotbar:AddOverrideKeyBindings(backBindings, backExpBindings)
+      self.RLHotbar:AddOverrideKeyBindings(backBindings, backExpBindings)
    else
       -- In 4-button WXHB mode, keep the default layer [1] of HOTBARBTN1..4
       -- across all modifier indices (matching legacy 4-button behavior).
@@ -268,10 +263,10 @@ function CrossHotbarMixin:ApplyConfig()
          end
          exp4Bindings["HOTBARBTN" .. (8 + k)] = list
       end
-      WXHBLHotbar1:AddOverrideKeyBindings(bindings, exp4Bindings)
-      WXHBRHotbar1:AddOverrideKeyBindings(bindings, exp4Bindings)
-      WXHBLRHotbar1:AddOverrideKeyBindings(bindings, exp4Bindings)
-      WXHBRLHotbar1:AddOverrideKeyBindings(bindings, exp4Bindings)
+      self.LHotbar:AddOverrideKeyBindings(bindings, exp4Bindings)
+      self.RHotbar:AddOverrideKeyBindings(bindings, exp4Bindings)
+      self.LRHotbar:AddOverrideKeyBindings(bindings, exp4Bindings)
+      self.RLHotbar:AddOverrideKeyBindings(bindings, exp4Bindings)
    end
 
    self:BuildSetMap()
@@ -280,15 +275,9 @@ function CrossHotbarMixin:ApplyConfig()
       and addon.HotbarCondLayoutClusterMap[config.Hotbar.CondLayoutType]) or 0
    self:SetAttribute("condLayoutCluster", condCluster)
 
-   for k,hotbar in pairs(self.LHotbar) do
+   for _, hotbar in ipairs(self.Hotbars) do
       hotbar:ApplyConfig()
    end
-   for k,hotbar in pairs(self.RHotbar) do
-      hotbar:ApplyConfig()
-   end
-   for k,hotbar in pairs(self.MHotbar) do
-      hotbar:ApplyConfig()
-   end 
 
    local activeset = self:GetAttribute("activeset")
    if not activeset then
@@ -310,21 +299,25 @@ function CrossHotbarMixin:ApplyConfig()
       self:ShowGrid(true, true)
    end
 
-   if self.appliedActionBarHide ~= nil and config.Interface.ActionBarHide ~= self.appliedActionBarHide then
+   if self.appliedActionBarHide ~= nil
+      and config.Interface.ActionBarHide ~= self.appliedActionBarHide
+   then
       self.appliedActionBarHide = config.Interface.ActionBarHide
       addon.Events:TriggerEvent("RELOAD_REQUIRED")
    end
-   if self.appliedVehicleBarHide ~= nil and config.Interface.VehicleBarHide ~= self.appliedVehicleBarHide then
+   if self.appliedVehicleBarHide ~= nil
+      and config.Interface.VehicleBarHide ~= self.appliedVehicleBarHide
+   then
       self.appliedVehicleBarHide = config.Interface.VehicleBarHide
       addon.Events:TriggerEvent("RELOAD_REQUIRED")
    end
 end
 
 function CrossHotbarMixin:OnLoad()
+   self:SetAttribute("hotbarModifier", 0)
    self:AddTriggerHandler()
    self:AddShoulderHandler()
    self:AddPaddleHandler()
-   self:AddExpandHandler()
    self:AddCondLayoutHandler()
    self:AddPageHandler()
    
@@ -401,23 +394,32 @@ function CrossHotbarMixin:OnEvent(event, ...)
    end
 end
 
+-------------------------------------------------------------------------------
+-- Secure Handlers
+-------------------------------------------------------------------------------
+
 function CrossHotbarMixin:AddTriggerHandler()
-   self:SetAttribute('_onstate-trigger', [[
-      self:SetAttribute("triggerstate", newstate)
-      local expanded = self:GetAttribute("expanded")
+   self:SetAttribute('SetTriggerState', [[
+      local triggerstate, expanded = ...
+      self:SetAttribute("triggerstate", triggerstate)
+      self:SetAttribute("expanded", expanded)
 
       local state = 0
-      if newstate == 6 or newstate == 2 then state = 1 end
-      if newstate == 7 or newstate == 1 then state = 2 end
-      if newstate == 3 then state = 3 end
-      if newstate == 5 then state = 4 end
+      if triggerstate == 6 or triggerstate == 2 then
+         state = 1
+      elseif triggerstate == 7 or triggerstate == 1 then
+         state = 2
+      elseif triggerstate == 3 then
+         state = 3
+      elseif triggerstate == 5 then
+         state = 4
+      end
 
       for i = 1, 4 do
-         local hotbar = self:GetFrameRef('Hotbar'..i)
-         hotbar:SetAttribute("state-hotbar-expanded", expanded)
-         hotbar:SetAttribute("state-hotbar-visibility", state)
+         local hotbar = self:GetFrameRef('Hotbar' .. i)
+         hotbar:RunAttribute("SetTriggerState", state, expanded)
       end
-  ]])
+   ]])
 end
 
 function CrossHotbarMixin:AddShoulderHandler()
@@ -425,12 +427,15 @@ function CrossHotbarMixin:AddShoulderHandler()
       local index = 0
       if newstate == 6 or newstate == 3 or newstate == 2 then
          index = 1
-      end
-      if newstate == 7 or newstate == 5 or newstate == 1 then
+      elseif newstate == 7 or newstate == 5 or newstate == 1 then
          index = 2
       end
+      if self:GetAttribute("hotbarModifier") == index then
+         return
+      end
+      self:SetAttribute("hotbarModifier", index)
       for i = 1, 4 do
-         local hotbar = self:GetFrameRef('Hotbar'..i)
+         local hotbar = self:GetFrameRef('Hotbar' .. i)
          hotbar:SetAttribute("state-hotbar-modifier", index)
       end
    ]])
@@ -441,28 +446,18 @@ function CrossHotbarMixin:AddPaddleHandler()
       local index = 0
       if newstate == 6 or newstate == 3 or newstate == 2 then
          index = 3
-      end
-      if newstate == 7 or newstate == 5 or newstate == 1 then
+      elseif newstate == 7 or newstate == 5 or newstate == 1 then
          index = 4
       end
+      if self:GetAttribute("hotbarModifier") == index then
+         return
+      end
+      self:SetAttribute("hotbarModifier", index)
       for i = 1, 4 do
-         local hotbar = self:GetFrameRef('Hotbar'..i)
+         local hotbar = self:GetFrameRef('Hotbar' .. i)
          hotbar:SetAttribute("state-hotbar-modifier", index)
       end
    ]])
-end
-
-function CrossHotbarMixin:AddExpandHandler()
-   self:SetAttribute('_onstate-expanded', [[
-      self:SetAttribute("expanded", newstate)
-  ]])
-   self:SetAttribute('update-expanded', [[
-      local expanded = self:GetAttribute("expanded")
-      for i = 1, 4 do
-         local hotbar = self:GetFrameRef('Hotbar'..i)
-         hotbar:SetAttribute("state-hotbar-expanded", expanded)
-      end
-  ]])
 end
 
 function CrossHotbarMixin:AddCondLayoutHandler()
@@ -527,6 +522,10 @@ function CrossHotbarMixin:AddPageHandler()
 end
 
 
+-------------------------------------------------------------------------------
+-- Grid, Layout & Scaling
+-------------------------------------------------------------------------------
+
 function CrossHotbarMixin:IsGridPinned()
    return self.editMode
       or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
@@ -551,26 +550,14 @@ function CrossHotbarMixin:ShowGrid(enable, pinButtons)
       else
          self:SetFrameStrata("MEDIUM")
       end
-      for k,hotbar in pairs(self.LHotbar) do            
+      for _, hotbar in ipairs(self.Hotbars) do
          hotbar:ShowGrid(enable, pinButtons)
       end
-      for k,hotbar in pairs(self.RHotbar) do        
-         hotbar:ShowGrid(enable, pinButtons)
-      end
-      for k,hotbar in pairs(self.MHotbar) do        
-         hotbar:ShowGrid(enable, pinButtons)
-      end
-   end                           
+   end
 end
 
 function CrossHotbarMixin:UpdateCrosshotbar()
-   for k,hotbar in pairs(self.LHotbar) do
-      hotbar:UpdateHotbar()
-   end
-   for k,hotbar in pairs(self.RHotbar) do
-      hotbar:UpdateHotbar()
-   end
-   for k,hotbar in pairs(self.MHotbar) do
+   for _, hotbar in ipairs(self.Hotbars) do
       hotbar:UpdateHotbar()
    end
    

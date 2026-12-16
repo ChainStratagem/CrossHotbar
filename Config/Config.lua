@@ -560,7 +560,7 @@ function addon:InitConfig(addonName)
          )
       end
 
-      addon.parentFrame = _G["Crosshotbar"]
+      addon.parentFrame = addon.Crosshotbar
       for _, callback in ipairs(addon.InitializeCallbacks) do
          callback()
       end

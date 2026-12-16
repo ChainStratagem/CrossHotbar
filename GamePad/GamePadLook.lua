@@ -206,7 +206,7 @@ end
 
 function GamePadLookMixin:CreateLookStatusFrame()
    self.MouseStatusFrame = CreateFrame("Frame")
-   self.MouseStatusFrame:SetPoint("CENTER", Crosshotbar, "TOP", 0 , 4)
+   self.MouseStatusFrame:SetPoint("CENTER", addon.Crosshotbar, "TOP", 0, 4)
    self.MouseStatusFrame.backgtex = self.MouseStatusFrame:CreateTexture(nil,"BACKGROUND")
    self.MouseStatusFrame.backgtex:SetAtlas("CircleMaskScalable", true)
    self.MouseStatusFrame.backgtex:SetVertexColor(0,0,0,1)

@@ -83,7 +83,7 @@ function ConfigUI:ClearLayout()
    for _, layout in ipairs(layoutInfo.layouts) do
       for _, system in ipairs(layout.systems) do
          if system.anchorInfo and system.anchorInfo.relativeTo then
-            if string.find(system.anchorInfo.relativeTo, "Crosshotbar") then
+            if string.find(string.lower(system.anchorInfo.relativeTo), "crosshotbar") then
                system.anchorInfo.relativeTo = UIParent:GetName()
                foundTaint = true
             end

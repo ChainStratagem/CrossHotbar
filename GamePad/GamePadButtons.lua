@@ -61,47 +61,45 @@ local SetButtonPairState = [[
    end
 ]]
 
+-- Expanded states (GamePad "expandedstate"):
+--   0 = OFF
+--   1 = LEFT       (double-tap L active, or armed while IDLE in dblclick == 2; clears on release)
+--   2 = RIGHT      (double-tap R active, or armed while IDLE in dblclick == 2; clears on release)
+--   3 = HOLD       (HOLDEXPANDED from Default ACTION; persists across IDLE until released)
+--   4 = LEFT_HOLD  (LEFTEXPANDED standalone held; blocks physical LeftTrigger input)
+--   5 = RIGHT_HOLD (RIGHTEXPANDED standalone held; blocks physical RightTrigger input)
+--   6 = TRIG_HOLD  (HOLDEXPANDED from TRIG/modifier layer; auto-clears on IDLE)
+-- Resolved values passed to Crosshotbar SetTriggerState: 0 = OFF, 1 = LEFT, 2 = RIGHT.
 local SetButtonExpanded = [[
    local button = ...
    local GamePad = self:GetFrameRef('GamePad')
-
-   if GamePad ~= nil then
-      local dblclick = GamePad:GetAttribute("wxhbdclk")
-      local state = GamePad:GetAttribute("triggerstate")
-
-      if dblclick == 1 then
-         if state == 4 then
-            if button == "LeftButton" then
-               GamePad:SetAttribute("state-expanded", 1)
-            end
-            if button == "RightButton" then
-               GamePad:SetAttribute("state-expanded", 2)
-            end
-         end
-      elseif dblclick == 2 then
-         if state == 6 or state == 7 then
-            GamePad:SetAttribute("state-trigger", 4)
-            if button == "LeftButton" then
-               GamePad:SetAttribute("state-expanded", 1)
-            end
-            if button == "RightButton" then
-               GamePad:SetAttribute("state-expanded", 2)
-            end
-
-            local Crosshotbar = self:GetFrameRef('Crosshotbar')
-            if Crosshotbar ~= nil then
-               Crosshotbar:RunAttribute("update-expanded")
-            end
-         else
-            local found, newstate = self:RunAttribute('CalculatePairState', false, state, button)
-            if found then
-               GamePad:SetAttribute("state-trigger", newstate)
-            else
-               GamePad:SetAttribute("state-trigger", 4)
-            end
-         end
-      end
+   if GamePad == nil then
+      return false
    end
+
+   local dblclick = GamePad:GetAttribute("wxhbdclk")
+   local state = GamePad:GetAttribute("triggerstate")
+   local side = (button == "LeftButton") and 1 or (button == "RightButton" and 2 or 0)
+   if side == 0 then
+      return false
+   end
+
+   if dblclick == 1 then
+      if state == 4 then
+         self:SetAttribute("event-ncount", 0)
+         GamePad:SetAttribute("state-expanded", side)
+      end
+      return false
+   elseif dblclick == 2 then
+      local expectedState = (side == 1) and 6 or 7
+      if state == expectedState and GamePad:GetAttribute("expandedstate") == 0 then
+         self:SetAttribute("event-ncount", 0)
+         GamePad:RunAttribute("ArmExpanded", side)
+         return true
+      end
+      return false
+   end
+   return false
 ]]
 -- end: Pair button snippets
 
@@ -218,8 +216,6 @@ function GamePadButtonsMixin:CreatePairButton(ButtonName)
    Button:Hide()
    
    SecureHandlerSetFrameRef(Button, 'GamePad', addon.GamePad)
-   SecureHandlerSetFrameRef(Button, 'Crosshotbar', addon.Crosshotbar)
-   
    SecureHandlerSetFrameRef(self, ButtonName, Button)
    return Button
 end
@@ -234,25 +230,26 @@ function GamePadButtonsMixin:CreateLeftTriggerButton()
       if GamePad ~= nil then
          local expandedstate = GamePad:GetAttribute("expandedstate")
          local dblclick = GamePad:GetAttribute("wxhbdclk")
+         local handled = false
 
-         if (down and dblclick == 1)  or (not down and dblclick == 2) then
+         if (down and dblclick == 1) or (not down and dblclick == 2) then
             if expandedstate ~= 4 then
                GamePad:RunAttribute("SetActionButton", "LeftTrigger")
             end
-        
+
             local ready = self:GetAttribute("event-ready")
             if ready == 0 then
-               self:RunAttribute("SetButtonExpanded", "LeftButton")
-            else 
+               handled = self:RunAttribute("SetButtonExpanded", "LeftButton")
+            elseif dblclick == 1 or expandedstate == 0 then
                self:SetAttribute("event-ncount", 2)
             end
          end
 
-         if expandedstate ~= 4 then
+         if not handled and expandedstate ~= 4 then
             self:RunAttribute("SetButtonPairState", "LeftButton", down, "trigger")
          end
-     end
-  ]])
+      end
+   ]])
 end
 
 function GamePadButtonsMixin:CreateRightTriggerButton()
@@ -265,22 +262,25 @@ function GamePadButtonsMixin:CreateRightTriggerButton()
       if GamePad ~= nil then
          local expandedstate = GamePad:GetAttribute("expandedstate")
          local dblclick = GamePad:GetAttribute("wxhbdclk")
+         local handled = false
+
          if (down and dblclick == 1) or (not down and dblclick == 2) then
             if expandedstate ~= 5 then
                GamePad:RunAttribute("SetActionButton", "RightTrigger")
             end
+
             local ready = self:GetAttribute("event-ready")
             if ready == 0 then
-               self:RunAttribute("SetButtonExpanded", "RightButton")
-            else
+               handled = self:RunAttribute("SetButtonExpanded", "RightButton")
+            elseif dblclick == 1 or expandedstate == 0 then
                self:SetAttribute("event-ncount", 2)
             end
-          end
+         end
 
-         if expandedstate ~= 5 then
+         if not handled and expandedstate ~= 5 then
             self:RunAttribute("SetButtonPairState", "RightButton", down, "trigger")
          end
-       end
+      end
    ]])
 end
 
@@ -458,6 +458,9 @@ function GamePadButtonsMixin:AddTriggerHandler()
             local hotbar_expanded = self:GetAttribute("expandedstate")
 
             if hotbar_expanded >= 3 then
+               if hotbar_expanded == 6 and newstate == 4 then
+                  self:SetAttribute("expandedstate", 0)
+               end
                hotbar_expanded = 0
                if (newstate == 6 or newstate == 3 or newstate == 2) then hotbar_expanded = 1 end
                if (newstate == 7 or newstate == 5 or newstate == 1) then hotbar_expanded = 2 end
@@ -469,8 +472,7 @@ function GamePadButtonsMixin:AddTriggerHandler()
                end
             end
 
-            Crosshotbar:SetAttribute("state-expanded", hotbar_expanded)
-            Crosshotbar:SetAttribute("state-trigger", newstate)
+            Crosshotbar:RunAttribute("SetTriggerState", newstate, hotbar_expanded)
          end
       end
    ]])
@@ -518,9 +520,20 @@ function GamePadButtonsMixin:AddExpandedHandler()
    self:SetAttribute("expandedstate", 0)
    self:SetAttribute("_onstate-expanded", [[
       self:SetAttribute("expandedstate", newstate)
-      local Crosshotbar = self:GetFrameRef('Crosshotbar')
-      if Crosshotbar ~= nil then
-         Crosshotbar:SetAttribute("state-expanded", newstate)
+   ]])
+   self:SetAttribute("ArmExpanded", [[
+      local side = ...
+      self:SetAttribute("triggerstate", 4)
+      self:SetAttribute("expandedstate", side)
+      self:RunAttribute("UpdateModifierName", "trigger")
+
+      local focus = self:GetAttribute("FocusState")
+      if focus then
+         self:RunAttribute("UpdateModuleBindings")
+         local Crosshotbar = self:GetFrameRef('Crosshotbar')
+         if Crosshotbar ~= nil then
+            Crosshotbar:RunAttribute("SetTriggerState", 4, side)
+         end
       end
    ]])
 end
@@ -533,10 +546,13 @@ function GamePadButtonsMixin:AddRefreshButtonState()
       local expandedstate = self:GetAttribute("expandedstate")
 
       self:SetAttribute("lastModName", nil)
-      self:SetAttribute("state-trigger", triggerstate)
+      if triggerstate == 4 and (expandedstate == 1 or expandedstate == 2) then
+         self:RunAttribute("ArmExpanded", expandedstate)
+      else
+         self:SetAttribute("state-trigger", triggerstate)
+      end
       self:SetAttribute("state-shoulder", shoulderstate)
       self:SetAttribute("state-paddle", paddlestate)
-      self:SetAttribute("state-expanded", expandedstate)
    ]])
 end
 
@@ -544,10 +560,10 @@ function GamePadButtonsMixin:AddResetButtonState()
    self:SetAttribute("ResetButtonState", [[
       self:SetAttribute("lastModName", nil)
       self:SetAttribute("Mouseover", false)
+      self:SetAttribute("state-expanded", 0)
       self:SetAttribute("state-trigger", 4)
       self:SetAttribute("state-shoulder", 4)
       self:SetAttribute("state-paddle", 4)
-      self:SetAttribute("state-expanded", 0)
    ]])
 end
 

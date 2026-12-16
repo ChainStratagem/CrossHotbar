@@ -77,12 +77,38 @@ local TAB_SPECS = {
    { text = locale.ACTION_TAB_PPADR,   prefix = "PPADR", tip = locale.ACTION_TAB_PPADR_TOOLTIP },
 }
 
+local COLOR_MODIFIER = "|cff80d0ff"
+local COLOR_MUTED    = "|cff808080"
+
+local MODIFIER_ACTIONS = {
+   LEFTHOTBAR    = true,
+   RIGHTHOTBAR   = true,
+   LEFTSHOULDER  = true,
+   RIGHTSHOULDER = true,
+   LEFTPADDLE    = true,
+   RIGHTPADDLE   = true,
+}
+
+local LAYER_MODIFIER_ACTIONS = {
+   LEFTSHOULDER  = true,
+   RIGHTSHOULDER = true,
+   LEFTPADDLE    = true,
+   RIGHTPADDLE   = true,
+}
+
+local MODIFIER_TAB_ACTION = {
+   SPADL = "LEFTSHOULDER",
+   SPADR = "RIGHTSHOULDER",
+   PPADL = "LEFTPADDLE",
+   PPADR = "RIGHTPADDLE",
+}
+
 local function ActionsAvailable(button, prefix, ActionType)
    if prefix .. ActionType ~= "ACTION" then
-      if prefix == button then
+      local act = config.PadActions[button]["ACTION"]
+      if prefix ~= "" and MODIFIER_TAB_ACTION[prefix] == act then
          return false
       end
-      local act = config.PadActions[button]["ACTION"]
       if act == "LEFTHOTBAR" or act == "RIGHTHOTBAR" or
          act == "HOLDEXPANDED" or act == "LEFTEXPANDED" or
          act == "RIGHTEXPANDED" then
@@ -90,6 +116,35 @@ local function ActionsAvailable(button, prefix, ActionType)
       end
    end
    return true
+end
+
+local function FormatActionLabel(button, prefix, keySuffix, value)
+   if not ActionsAvailable(button, prefix, keySuffix) then
+      return COLOR_MUTED .. "NONE|r"
+   end
+   if prefix == "" and keySuffix == "TRIGACTION" and value == "NONE" then
+      local baseAction = config.PadActions[button].ACTION
+      if LAYER_MODIFIER_ACTIONS[baseAction] then
+         return COLOR_MODIFIER .. "MODIFIER|r"
+      end
+   end
+   if MODIFIER_ACTIONS[value] then
+      return COLOR_MODIFIER .. value .. "|r"
+   end
+   return value
+end
+
+local function GetSlotTooltip(button, prefix, keySuffix, value)
+   if not ActionsAvailable(button, prefix, keySuffix) then
+      return locale.ACTION_INACTIVE_SLOT_TOOLTIP
+   end
+   if prefix == "" and keySuffix == "TRIGACTION" and value == "NONE" then
+      local baseAction = config.PadActions[button].ACTION
+      if LAYER_MODIFIER_ACTIONS[baseAction] then
+         return locale.ACTION_MODIFIER_PASSTHROUGH_TOOLTIP
+      end
+   end
+   return nil
 end
 
 local ActionUI = {
@@ -517,10 +572,12 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
                end
             end
             for _, action in ipairs(data.values) do
+               local label = FormatActionLabel(button, prefix, keySuffix, action)
                local radio = rootDescription:CreateRadio(
-                  action, isSel, setSel, { button, action }
+                  label, isSel, setSel, { button, action }
                )
-               local tiptext = locale:GetToolTip(data.cat, action)
+               local tiptext = GetSlotTooltip(button, prefix, keySuffix, action)
+                  or locale:GetToolTip(data.cat, action)
                if tiptext ~= nil then
                   radio:SetTooltipText(tiptext)
                end
@@ -538,7 +595,9 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
          )
          ActionDropDown:SetDefaultText("NONE")
          ActionDropDown:SetSelectedTextGetter(function()
-            return config.PadActions[button][self.currentPrefix .. "ACTION"]
+            local prefix = self.currentPrefix
+            local val = config.PadActions[button][prefix .. "ACTION"]
+            return FormatActionLabel(button, prefix, "ACTION", val)
          end)
          ActionDropDown:SetPoint("TOP", actionanchor, "BOTTOM", 0, 0)
          ActionDropDown:SetSize(DropDownWidth - cfgUI.DropDownSpacing, 32)
@@ -553,7 +612,9 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
          )
          HotbarActionDropDown:SetDefaultText("NONE")
          HotbarActionDropDown:SetSelectedTextGetter(function()
-            return config.PadActions[button][self.currentPrefix .. "TRIGACTION"]
+            local prefix = self.currentPrefix
+            local val = config.PadActions[button][prefix .. "TRIGACTION"]
+            return FormatActionLabel(button, prefix, "TRIGACTION", val)
          end)
          HotbarActionDropDown:SetPoint("TOP", hotbaranchor, "BOTTOM", 0, 0)
          HotbarActionDropDown:SetSize(

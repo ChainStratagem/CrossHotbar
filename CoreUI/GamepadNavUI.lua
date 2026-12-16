@@ -92,6 +92,7 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
    function nav:UpdateHighlight()
       if #grid == 0 then
          highlight:Hide()
+         GameTooltip:Hide()
          return
       end
       navRow = math.max(1, math.min(#grid, navRow))
@@ -243,7 +244,18 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
          end
       end
 
-      if #grid == 0 then return end
+      if #grid == 0 then
+         if onCyclePage then
+            if CoreUI:IsPadBind(button, "DPADR", "PADDRIGHT") then
+               heldDir = nil
+               onCyclePage(1)
+            elseif CoreUI:IsPadBind(button, "DPADL", "PADDLEFT") then
+               heldDir = nil
+               onCyclePage(-1)
+            end
+         end
+         return
+      end
 
       if CoreUI:IsPadBind(button, "DPADD", "PADDDOWN") then
          StepDirection("DPADD")
@@ -287,6 +299,7 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
    panelFrame:HookScript("OnHide", function()
       heldDir = nil
       highlight:Hide()
+      GameTooltip:Hide()
       CoreUI:CloseActiveMenus()
    end)
 

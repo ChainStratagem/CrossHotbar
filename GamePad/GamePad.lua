@@ -345,7 +345,7 @@ local InitGamePad = function()
    addon.GamePad = GamePad
    
    GamePad:SetFrameStrata("BACKGROUND")
-   GamePad:SetPoint("TOP", parent:GetName(), "LEFT", 0, 0)
+   GamePad:SetPoint("TOP", parent, "LEFT", 0, 0)
    GamePad:HookScript("OnEvent", GamePad.OnEvent)
    GamePad:Hide()
    GamePad:OnLoad()

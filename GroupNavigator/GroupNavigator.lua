@@ -950,7 +950,7 @@ local InitGroupNavigator = function()
    addon.SoftTargetFrame = SoftTargetFrame
    
    GroupNavigator:SetFrameStrata("BACKGROUND")
-   GroupNavigator:SetPoint("TOP", parent:GetName(), "LEFT", 0, 0)
+   GroupNavigator:SetPoint("TOP", parent, "LEFT", 0, 0)
    GroupNavigator:Hide()
 
    GroupNavigator:SetAttribute("*type1", "macro")
