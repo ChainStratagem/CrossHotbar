@@ -520,12 +520,11 @@ function addon:InitConfig(addonName)
 
       local isNewDB = (CrossHotbar_DB == nil)
       if isNewDB then
-         local defaultSlotBank = addon:IsForever() and "AUTO" or "MKB"
          CrossHotbar_DB = {
             Version = "v1.0.0",
             ActivePreset = 1,
             ActiveSet = 1,
-            ActionSlotBank = defaultSlotBank,
+            ActionSlotBank = "AUTO",
             Presets = {}
          }
       elseif CrossHotbar_DB.ActionSlotBank == nil then
