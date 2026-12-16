@@ -26,6 +26,8 @@
 * Fixed HOLDEXPANDED when used with a trigger or bound to a hotbar slot.
    * Now releases cleanly regardless of button release order.
 * Fixed Loot Roll Need button navigation in WoW Forever.
+* Fixed ConsolePort menu, loot, and keyboard focus handling.
+   * Yields action bar focus for ConsolePort menus, loot, and virtual keyboard.
 * Refined active cluster highlight sizing to reduce overlap.
 
 ## Crosshotbar-1.0.32-release

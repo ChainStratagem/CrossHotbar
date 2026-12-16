@@ -176,10 +176,41 @@ function GamePadSyncMixin:IsConsolePortActive()
       and true or false
 end
 
+-- ConsolePort modal/menu/cursor frames that should yield CrossHotbar focus
+-- while shown. Keep gameplay/combat overlays (RaidCursor, UtilityToggle,
+-- TargetRing, PetRing, TempAbilityFrame) out of this list.
+local CONSOLEPORT_FOCUS_FRAMES = {
+   "ConsolePortCursor",
+   "ConsolePortSecureCursor",
+   "ConsolePortConfig",
+   "ConsolePortUnitMenu",
+   "ConsolePortItemMenu",
+   "ConsolePortSpellMenu",
+   "ConsolePortQuickMenu",
+   "ConsolePortMenu",
+   "ConsolePortMenuRing",
+   "ConsolePortKeyboard",
+   "ConsolePortLootFrame",
+}
+
+local CONSOLEPORT_ADDONS = {
+   ConsolePort_Cursor = true,
+   ConsolePort_Config = true,
+   ConsolePort_Menu = true,
+   ConsolePort_Keyboard = true,
+   ConsolePort_World = true,
+}
+
+GamePadSyncMixin.ConsolePortFocusFrames = CONSOLEPORT_FOCUS_FRAMES
+
 function GamePadSyncMixin:IsConsolePortCursorShown()
-   return (ConsolePortCursor and ConsolePortCursor.IsShown and ConsolePortCursor:IsShown())
-      or (ConsolePortConfig and ConsolePortConfig.IsShown and ConsolePortConfig:IsShown())
-      or false
+   for _, frameName in ipairs(CONSOLEPORT_FOCUS_FRAMES) do
+      local frame = _G[frameName]
+      if frame and frame.IsShown and frame:IsShown() then
+         return true
+      end
+   end
+   return false
 end
 
 -- Returns true when an external gamepad UI navigation backend (Forever's
@@ -230,8 +261,9 @@ function GamePadSyncMixin:HookConsolePortFrames()
       frame:HookScript("OnHide", onChanged)
    end
 
-   HookFrame(ConsolePortCursor)
-   HookFrame(ConsolePortConfig)
+   for _, frameName in ipairs(CONSOLEPORT_FOCUS_FRAMES) do
+      HookFrame(_G[frameName])
+   end
 
    -- Keep ConsolePort's UI cursor off CrossHotbar's Edit Mode, Edit Palette,
    -- and Quick Panel frames so opening them doesn't trigger ConsolePortCursor.
@@ -244,12 +276,12 @@ end
 function GamePadSyncMixin:InitConsolePortSync()
    self:HookConsolePortFrames()
 
-   -- ConsolePort_Cursor and ConsolePort_Config can load on demand after login.
+   -- ConsolePort modules can load on demand after login.
    if not self.cpEventFrame then
       local ef = CreateFrame("Frame")
       ef:RegisterEvent("ADDON_LOADED")
       ef:SetScript("OnEvent", function(_, _, loadedName)
-         if loadedName == "ConsolePort_Cursor" or loadedName == "ConsolePort_Config" then
+         if CONSOLEPORT_ADDONS[loadedName] then
             self:HookConsolePortFrames()
             self:UpdateActionBarFocusedState()
             -- Defer a frame in case ConsolePort builds the frame in its own ADDON_LOADED.

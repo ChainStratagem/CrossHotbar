@@ -137,17 +137,29 @@ local function CheckConsolePortContracts(T, ctx, gp, opts)
       return
    end
 
-   T.CheckFrame(ctx, "ConsolePortCursor", ConsolePortCursor, { "HookScript", "IsShown" }, true)
+   local focusFrames = gp.ConsolePortFocusFrames
+   if not focusFrames or #focusFrames == 0 then
+      T.Fail(ctx, "GamePad.ConsolePortFocusFrames", "table missing or empty")
+      return
+   end
 
-   -- ConsolePort_Config builds the real ConsolePortConfig frame lazily when CP settings open.
-   if ConsolePortConfig and ConsolePortConfig.HookScript then
-      T.CheckFrame(ctx, "ConsolePortConfig", ConsolePortConfig, { "HookScript", "IsShown" })
-   else
-      T.Skip(
-         ctx,
-         "ConsolePortConfig",
-         "ConsolePort_Config frame not instantiated yet (open CP config to verify)"
-      )
+   for _, frameName in ipairs(focusFrames) do
+      local frame = _G[frameName]
+      local ok = false
+      if frameName == "ConsolePortCursor" then
+         ok = T.CheckFrame(ctx, frameName, frame, { "HookScript", "IsShown" }, true)
+      elseif frame and frame.HookScript then
+         ok = T.CheckFrame(ctx, frameName, frame, { "HookScript", "IsShown" })
+      else
+         T.Skip(ctx, frameName, "frame not loaded/instantiated yet")
+      end
+      if ok and gp.syncBackend == "CONSOLEPORT" then
+         if gp.cpHookedFrames and gp.cpHookedFrames[frame] then
+            T.Pass(ctx, frameName .. " hooked")
+         else
+            T.Warn(ctx, frameName .. " hooked", "frame exists but is not hooked yet")
+         end
+      end
    end
 
    T.CheckAny(ctx, "ConsolePort ignore API", {
