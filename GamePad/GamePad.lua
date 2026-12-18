@@ -21,9 +21,11 @@ addon.GamePadMixin = {
    -- GamePadLookMixin
    MouseLookEnabled = true,
    GamePadLookEnabled = true,
-   GamePadLookHold = false,   
+   GamePadLookHold = false,
    GamePadMouseMode = false,
    GamePadCursorEnabled = false,
+   CameraLookOff = false,
+   GamePadClickCached = false,
    MouseLookState = false,
    MouseStatusFrame = nil,
    GamePadLeftClickCache = "PADLTRIGGER",
@@ -106,6 +108,7 @@ function GamePadMixin:OnEvent(event, ...)
       self:UpdateActionBarFocusedState()
    elseif event == 'PLAYER_REGEN_DISABLED' then
       self:UpdateActionBarFocusedState(true)
+      self:SyncClickCVars(true, false)
       self:EditMode(false)
    elseif event == 'CURRENT_SPELL_CAST_CHANGED' then
       self:OnSpellTarget()
@@ -122,6 +125,7 @@ function GamePadMixin:ApplyConfig()
 end
 
 function GamePadMixin:ConfigGamePad()
+   self.configuringGamePad = true
    self.EnableSounds = false
    self.MouseLookEnabled = config.GamePad.MouseLook
    self.GamePadLookEnabled = config.GamePad.GamePadLook
@@ -204,6 +208,7 @@ function GamePadMixin:ConfigGamePad()
    if self.GamePadLookEnabled then
       self:SetGamePadMouse(self.GamePadMouseMode)
    end
+   self.configuringGamePad = false
    self.EnableSounds = true
 end
 

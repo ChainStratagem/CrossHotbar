@@ -11,6 +11,7 @@ local REQUIRED_SYNC_METHODS = {
    "ConfigSyncBindings",
    "ConfigNativeBarResync",
    "UpdateActionBarFocusedState",
+   "SyncClickCVars",
    "IsBlizzardGamepadUIActive",
    "IsConsolePortPresent",
    "IsConsolePortActive",
@@ -18,6 +19,8 @@ local REQUIRED_SYNC_METHODS = {
    "SetEditSyncActive",
    "ApplyGamepadModeBindings",
    "IsGamePadActive",
+   "IsGamePadCursorActive",
+   "ApplyGamePadCursorControl",
 }
 
 local FOREVER_EDIT_HOOKS = {

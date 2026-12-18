@@ -111,6 +111,13 @@ function GamePadSyncMixin:ConfigSyncBindings()
       end
    end
    self:ConfigNativeBarResync()
+   if self.syncBackend == "CONSOLEPORT" then
+      C_Timer.After(0, function()
+         if self:IsGamePadActive() then
+            self:SyncClickCVars(true, false)
+         end
+      end)
+   end
 end
 
 -------------------------------------------------------------------------------
@@ -273,14 +280,65 @@ function GamePadSyncMixin:HookConsolePortFrames()
    IgnoreFrameInConsolePort(CrossHotbarQuickPanel)
 end
 
+function GamePadSyncMixin:SyncClickCVars(hasFocus, modalOpen)
+   if self.syncBackend ~= "CONSOLEPORT" or not self.GamePadLookEnabled then
+      return
+   end
+   if self.configuringGamePad or self.GamePadMouseMode
+      or self.GamePadLookHold or SpellIsTargeting() then
+      return
+   end
+
+   if hasFocus then
+      local lc = GetCVar("GamePadCursorLeftClick")
+      local rc = GetCVar("GamePadCursorRightClick")
+      if lc and lc ~= "" and lc ~= "NONE" then
+         self.extLeftClick = lc
+         SetCVar("GamePadCursorLeftClick", "NONE")
+      end
+      if rc and rc ~= "" and rc ~= "NONE" then
+         self.extRightClick = rc
+         SetCVar("GamePadCursorRightClick", "NONE")
+      end
+   elseif not modalOpen then
+      if self.extLeftClick and self.extLeftClick ~= "" and self.extLeftClick ~= "NONE" then
+         SetCVar("GamePadCursorLeftClick", self.extLeftClick)
+      end
+      if self.extRightClick and self.extRightClick ~= "" and self.extRightClick ~= "NONE" then
+         SetCVar("GamePadCursorRightClick", self.extRightClick)
+      end
+   end
+end
+
 function GamePadSyncMixin:InitConsolePortSync()
    self:HookConsolePortFrames()
 
-   -- ConsolePort modules can load on demand after login.
+   -- Defer after login in case ConsolePort applies click CVars after ConfigGamePad.
+   local function syncClicks()
+      if self.syncBackend == "CONSOLEPORT" and self:IsGamePadActive() then
+         self:SyncClickCVars(true, false)
+      end
+   end
+   C_Timer.After(0, syncClicks)
+   C_Timer.After(1, syncClicks)
+
+   -- ConsolePort modules can load on demand after login, and ConsolePort may
+   -- apply click CVars asynchronously after reload or binding updates.
    if not self.cpEventFrame then
       local ef = CreateFrame("Frame")
       ef:RegisterEvent("ADDON_LOADED")
-      ef:SetScript("OnEvent", function(_, _, loadedName)
+      ef:RegisterEvent("CVAR_UPDATE")
+      ef:SetScript("OnEvent", function(_, event, arg1, arg2)
+         if event == "CVAR_UPDATE" then
+            if (arg1 == "GamePadCursorLeftClick" or arg1 == "GamePadCursorRightClick")
+               and arg2 and arg2 ~= "" and arg2 ~= "NONE"
+               and self.syncBackend == "CONSOLEPORT"
+               and self:IsGamePadActive() then
+               self:SyncClickCVars(true, false)
+            end
+            return
+         end
+         local loadedName = arg1
          if CONSOLEPORT_ADDONS[loadedName] then
             self:HookConsolePortFrames()
             self:UpdateActionBarFocusedState()
@@ -546,6 +604,7 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
          ]])
          self:SetAttribute("FocusState", false)
       end
+      self:SyncClickCVars(focus and not modalOpen, modalOpen)
       addon.Events:TriggerEvent("FOCUS_CHANGED", (focus and not modalOpen) and true or false)
    end
 end
