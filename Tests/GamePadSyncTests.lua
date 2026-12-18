@@ -11,7 +11,7 @@ local REQUIRED_SYNC_METHODS = {
    "ConfigSyncBindings",
    "ConfigNativeBarResync",
    "UpdateActionBarFocusedState",
-   "SyncClickCVars",
+   "SyncGamePadCVars",
    "IsBlizzardGamepadUIActive",
    "IsConsolePortPresent",
    "IsConsolePortActive",

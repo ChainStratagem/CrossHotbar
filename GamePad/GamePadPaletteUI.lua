@@ -12,6 +12,9 @@ local GRID_PAD_X = 6
 local GRID_PAD_Y = 6
 local TAB_GAP = 4
 local DEFAULT_TABBAR_WIDTH = 480
+local REPEAT_DELAY = 0.50
+local REPEAT_RATE_X = 0.08
+local REPEAT_RATE_Y = 0.18
 
 local RANDOM_FAVORITE_MOUNT_SPELL_ID = 150544
 local MAX_FALLBACK_MOUNTS = 64
@@ -938,6 +941,7 @@ function EditPaletteMixin:RebuildGrid()
 end
 
 function EditPaletteMixin:SelectTab(idx)
+   self:StopMoveRepeat()
    self.tabIndex = ((idx - 1) % #TABS) + 1
    if self.isOpen then
       if addon.GamePad and addon.GamePad.GPPlaySound then
@@ -981,7 +985,56 @@ function EditPaletteMixin:Move(dx, dy)
    self:UpdateFocus()
 end
 
+function EditPaletteMixin:StopMoveRepeat(dx, dy)
+   if dx ~= nil and dy ~= nil then
+      if self.repeatDX ~= dx or self.repeatDY ~= dy then
+         return
+      end
+   end
+   if self.repeatTimer then
+      self.repeatTimer:Cancel()
+      self.repeatTimer = nil
+   end
+   self.repeatDX = nil
+   self.repeatDY = nil
+end
+
+function EditPaletteMixin:StartMoveRepeat(dx, dy)
+   self:StopMoveRepeat()
+   if not self.isOpen or InCombatLockdown() or #self.items == 0 then
+      return
+   end
+   self.repeatDX = dx
+   self.repeatDY = dy
+   local function canRepeat()
+      if not self.isOpen or not self:IsVisible() or InCombatLockdown() then
+         return false
+      end
+      if addon.GamePad and (addon.GamePad:GetAttribute("modname") or "") ~= "" then
+         return false
+      end
+      return true
+   end
+   self.repeatTimer = C_Timer.NewTimer(REPEAT_DELAY, function()
+      self.repeatTimer = nil
+      if not canRepeat() then
+         self:StopMoveRepeat()
+         return
+      end
+      self:Move(dx, dy)
+      local rate = (dy ~= 0) and REPEAT_RATE_Y or REPEAT_RATE_X
+      self.repeatTimer = C_Timer.NewTicker(rate, function()
+         if not canRepeat() then
+            self:StopMoveRepeat()
+            return
+         end
+         self:Move(dx, dy)
+      end)
+   end)
+end
+
 function EditPaletteMixin:PickFocused()
+   self:StopMoveRepeat()
    if not self.isOpen or InCombatLockdown() then return end
    local entry = self.items[self.focusIndex]
    if not entry or not addon.GamePad then return end
@@ -1039,6 +1092,7 @@ function EditPaletteMixin:SetOpen(open, silent)
          addon.GamePad:GPPlaySound(1115)
       end
    else
+      self:StopMoveRepeat()
       self:UnregisterAllEvents()
       self:HideBarFlashes()
       self:Hide()

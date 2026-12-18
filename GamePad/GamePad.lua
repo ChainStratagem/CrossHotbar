@@ -108,7 +108,7 @@ function GamePadMixin:OnEvent(event, ...)
       self:UpdateActionBarFocusedState()
    elseif event == 'PLAYER_REGEN_DISABLED' then
       self:UpdateActionBarFocusedState(true)
-      self:SyncClickCVars(true, false)
+      self:SyncGamePadCVars(true, false)
       self:EditMode(false)
    elseif event == 'CURRENT_SPELL_CAST_CHANGED' then
       self:OnSpellTarget()

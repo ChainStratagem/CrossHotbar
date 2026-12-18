@@ -85,22 +85,34 @@ function GamePadEditMixin:CreateEditCancelFrame()
    paletteActionBtn:Hide()
    self.EditPaletteActionButton = paletteActionBtn
 
-   local paletteDirBtn = CreateFrame("Button", ADDON .. "EditPaletteDirButton", self)
-   paletteDirBtn:RegisterForClicks("AnyDown")
-   paletteDirBtn:SetScript("OnClick", function(_, mouseBtn)
-      if not addon.EditPalette then return end
-      if mouseBtn == "Button4" then
-         addon.EditPalette:Move(0, -1)
-      elseif mouseBtn == "Button5" then
-         addon.EditPalette:Move(0, 1)
-      elseif mouseBtn == "LeftButton" then
-         addon.EditPalette:Move(-1, 0)
-      elseif mouseBtn == "RightButton" then
-         addon.EditPalette:Move(1, 0)
-      end
-   end)
-   paletteDirBtn:Hide()
-   self.EditPaletteDirButton = paletteDirBtn
+   -- Use a dedicated Button per direction so rocking across two D-Pad directions
+   -- cannot share a single Button's pushed state and drop an AnyUp release event.
+   local function CreatePaletteDirButton(suffix, dx, dy)
+      local btn = CreateFrame("Button", ADDON .. "EditPalette" .. suffix .. "Button", self)
+      btn:RegisterForClicks("AnyDown", "AnyUp")
+      btn:SetScript("OnClick", function(_, _, down)
+         if not addon.EditPalette then return end
+         if down then
+            addon.EditPalette:Move(dx, dy)
+            addon.EditPalette:StartMoveRepeat(dx, dy)
+         else
+            addon.EditPalette:StopMoveRepeat(dx, dy)
+         end
+      end)
+      btn:Hide()
+      return btn
+   end
+
+   local paletteUpBtn    = CreatePaletteDirButton("Up",     0, -1)
+   local paletteDownBtn  = CreatePaletteDirButton("Down",   0,  1)
+   local paletteLeftBtn  = CreatePaletteDirButton("Left",  -1,  0)
+   local paletteRightBtn = CreatePaletteDirButton("Right",  1,  0)
+   self.EditPaletteDirButtons = {
+      up = paletteUpBtn,
+      down = paletteDownBtn,
+      left = paletteLeftBtn,
+      right = paletteRightBtn,
+   }
 
    local frame = CreateFrame("Frame", ADDON .. "EditCancelBindingsFrame", self, "SecureHandlerStateTemplate")
    frame:SetAttribute("active", false)
@@ -118,7 +130,10 @@ function GamePadEditMixin:CreateEditCancelFrame()
    frame:SetAttribute("cancelButton", cancelBtn:GetName())
    frame:SetAttribute("toggleButton", toggleBtn:GetName())
    frame:SetAttribute("paletteActionButton", paletteActionBtn:GetName())
-   frame:SetAttribute("paletteDirButton", paletteDirBtn:GetName())
+   frame:SetAttribute("paletteUpButton",     paletteUpBtn:GetName())
+   frame:SetAttribute("paletteDownButton",   paletteDownBtn:GetName())
+   frame:SetAttribute("paletteLeftButton",   paletteLeftBtn:GetName())
+   frame:SetAttribute("paletteRightButton",  paletteRightBtn:GetName())
    frame:SetAttribute("SetActionBindings", [[
       local modname = ...
       local active = self:GetAttribute("active")
@@ -144,7 +159,10 @@ function GamePadEditMixin:CreateEditCancelFrame()
             end
             if self:GetAttribute("paletteOpen") then
                local actionBtn = self:GetAttribute("paletteActionButton")
-               local dirBtn = self:GetAttribute("paletteDirButton")
+               local upBtn     = self:GetAttribute("paletteUpButton")
+               local downBtn   = self:GetAttribute("paletteDownButton")
+               local leftBtn   = self:GetAttribute("paletteLeftButton")
+               local rightBtn  = self:GetAttribute("paletteRightButton")
                local pickKey = self:GetAttribute("pickKey")
                local tabKey = self:GetAttribute("tabKey")
                local upKey = self:GetAttribute("upKey")
@@ -155,12 +173,10 @@ function GamePadEditMixin:CreateEditCancelFrame()
                   if pickKey and pickKey ~= "" then self:SetBindingClick(true, pickKey, actionBtn, "LeftButton");  bound = true end
                   if tabKey  and tabKey  ~= "" then self:SetBindingClick(true, tabKey,  actionBtn, "RightButton"); bound = true end
                end
-               if dirBtn and dirBtn ~= "" then
-                  if upKey    and upKey    ~= "" then self:SetBindingClick(true, upKey,    dirBtn, "Button4");     bound = true end
-                  if downKey  and downKey  ~= "" then self:SetBindingClick(true, downKey,  dirBtn, "Button5");     bound = true end
-                  if leftKey  and leftKey  ~= "" then self:SetBindingClick(true, leftKey,  dirBtn, "LeftButton");  bound = true end
-                  if rightKey and rightKey ~= "" then self:SetBindingClick(true, rightKey, dirBtn, "RightButton"); bound = true end
-               end
+               if upKey    and upKey    ~= "" and upBtn    and upBtn    ~= "" then self:SetBindingClick(true, upKey,    upBtn,    "LeftButton"); bound = true end
+               if downKey  and downKey  ~= "" and downBtn  and downBtn  ~= "" then self:SetBindingClick(true, downKey,  downBtn,  "LeftButton"); bound = true end
+               if leftKey  and leftKey  ~= "" and leftBtn  and leftBtn  ~= "" then self:SetBindingClick(true, leftKey,  leftBtn,  "LeftButton"); bound = true end
+               if rightKey and rightKey ~= "" and rightBtn and rightBtn ~= "" then self:SetBindingClick(true, rightKey, rightBtn, "LeftButton"); bound = true end
             end
          end
          self:SetAttribute("hasBindings", bound)

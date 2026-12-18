@@ -23,12 +23,14 @@
    * D-Pad Left/Right switches pages from the About tab.
    * Highlighted modifiers in blue and labeled pass-through slots MODIFIER.
    * Dimmed unavailable NONE slots with tooltips explaining why.
+* Added hold-to-repeat D-Pad navigation in the Hotbar Edit Mode Action Picker.
 * Fixed HOLDEXPANDED when used with a trigger or bound to a hotbar slot.
    * Now releases cleanly regardless of button release order.
 * Fixed Loot Roll Need button navigation in WoW Forever.
+* Fixed raid highlight attaching to hidden Blizzard frames over raid addons.
 * Improved ConsolePort focus and camera look compatibility.
    * Yields focus for ConsolePort menus, loot, and virtual keyboard overlays.
-   * Stops ConsolePort mouse clicks from unlocking camera look during play.
+   * Isolates ConsolePort mouse clicks and Shift/Ctrl/Alt modifiers in play.
    * Fixed CAMERALOOKHOLD inverting if cursor state changes externally.
 * Refined active cluster highlight sizing to reduce overlap.
 
