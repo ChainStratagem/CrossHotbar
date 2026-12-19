@@ -23,7 +23,7 @@
    * D-Pad Left/Right switches pages from the About tab.
    * Highlighted modifiers in blue and labeled pass-through slots MODIFIER.
    * Dimmed unavailable NONE slots with tooltips explaining why.
-* Added hold-to-repeat D-Pad navigation in the Hotbar Edit Mode Action Picker.
+* Added hold-to-repeat D-Pad navigation in the Hotbar Edit Mode Action Palette.
 * Fixed HOLDEXPANDED when used with a trigger or bound to a hotbar slot.
    * Now releases cleanly regardless of button release order.
 * Fixed Loot Roll Need button navigation in WoW Forever.
