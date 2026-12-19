@@ -44,7 +44,7 @@
 * Added ConsolePort detection and basic focus handling.
    * Yields action bar focus while ConsolePort cursor or config is open.
    * Blizzard's Gamepad Mode takes priority when both are present.
-* Added a built-in Action Picker to Hotbar Edit Mode.
+* Added a built-in Action Palette to Hotbar Edit Mode.
    * Browse and assign Spells, Items, Macros, Equipment Sets, and Mounts.
 * Added Blizzard_Gamepad_Preset for Blizzard's Gamepad Mode (Forever).
    * Uses Soft-Target Interact, Radial Menu, and Blizzard UI Focus.
