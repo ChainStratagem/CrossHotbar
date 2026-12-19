@@ -216,6 +216,18 @@ function GroupNavigatorMixin:updateRoster(allowSlowFallback)
    end
 end
 
+-- Verify a frame is actually rendered on screen (rejects Blizzard raid frames
+-- hidden via tiny scale, e.g. Grid2 setting scale=0.001, where IsVisible() stays true).
+local function IsFrameVisibleOnScreen(frame)
+   if not frame or not frame:IsVisible() then
+      return false
+   end
+   local w = frame:GetWidth() or 0
+   local h = frame:GetHeight() or 0
+   local s = frame:GetEffectiveScale() or 1
+   return (w * s) >= 2 and (h * s) >= 2
+end
+
 function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
    if InCombatLockdown() then return end
 
@@ -287,7 +299,7 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
    end
 
    -- 1. Blizzard flush raid/party container
-   if not isSolo and CompactRaidFrameContainer and CompactRaidFrameContainer:IsVisible()
+   if not isSolo and IsFrameVisibleOnScreen(CompactRaidFrameContainer)
       and CompactRaidFrameContainer.groupMode == "flush"
       and CompactRaidFrameContainer.flowFrames then
       local maxPerLine = CompactRaidFrameContainer.flowMaxPerLine or 5
@@ -295,7 +307,7 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
       local max_i, max_j = 0, 0
       for _, frame in ipairs(CompactRaidFrameContainer.flowFrames) do
          if frame and frame.GetAttribute and (frame.unit or frame:GetAttribute("unit")) then
-            if frame:IsVisible() then
+            if IsFrameVisibleOnScreen(frame) then
                hasUnits = true
             end
             if max_i < i then max_i = i end
@@ -322,14 +334,14 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
    if not hasUnits then
       if inRaid then
          local raidGroupPrefixes = {
-            {"CompactRaidGroup", "Member"},
             {"Grid2LayoutHeader", "UnitButton"},
             {"ElvUF_Raid1Group", "UnitButton"},
             {"ElvUF_Raid2Group", "UnitButton"},
             {"ElvUF_Raid3Group", "UnitButton"},
             {"ERFGroupHeader", "UnitButton"},
             {"DandersRaidGroup", "HeaderUnitButton"},
-            {"CellRaidFrameHeader", "UnitButton"}
+            {"CellRaidFrameHeader", "UnitButton"},
+            {"CompactRaidGroup", "Member"}
          }
 
          for _, prefix in ipairs(raidGroupPrefixes) do
@@ -337,7 +349,7 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
             for i = 1, 8 do
                for j = 1, 5 do
                   local frame = _G[prefix[1] .. i .. prefix[2] .. j]
-                  if frame and frame:IsVisible() and frame:GetAttribute("unit") then
+                  if IsFrameVisibleOnScreen(frame) and frame:GetAttribute("unit") then
                      foundVisible = true
                      break
                   end
@@ -376,7 +388,7 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
                   local frame = _G[prefix .. idx]
                   if frame then
                      local left, top = frame:GetLeft(), frame:GetTop()
-                     if frame:IsVisible() and frame:GetAttribute("unit") and left and top then
+                     if IsFrameVisibleOnScreen(frame) and frame:GetAttribute("unit") and left and top then
                         table.insert(visibleCandidates, {
                            frame = frame,
                            x = math.floor(left + 0.5),
@@ -426,7 +438,7 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
             for _, prefix in ipairs(partyPrefixes) do
                for j = 1, 5 do
                   local frame = _G[prefix .. j]
-                  if frame and frame:IsVisible() and frame:GetAttribute("unit") then
+                  if IsFrameVisibleOnScreen(frame) and frame:GetAttribute("unit") then
                      chosenPrefix = prefix
                      break
                   end
@@ -434,10 +446,10 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
                if chosenPrefix then break end
             end
 
-            if not chosenPrefix and PartyFrame and PartyFrame:IsVisible() then
+            if not chosenPrefix and IsFrameVisibleOnScreen(PartyFrame) then
                for j = 1, 4 do
                   local memberFrame = PartyFrame["MemberFrame" .. j]
-                  if memberFrame and memberFrame:IsVisible() and memberFrame:GetAttribute("unit") then
+                  if IsFrameVisibleOnScreen(memberFrame) and memberFrame:GetAttribute("unit") then
                      usePartyFrame = true
                      break
                   end
@@ -502,7 +514,7 @@ function GroupNavigatorMixin:AddUnitFrameRefs(allowSlowFallback)
       local function CheckFallbackFrame(frame)
          if not frame or seenFrames[frame] then return end
          seenFrames[frame] = true
-         if not frame.GetAttribute or not frame:IsVisible() then return end
+         if not frame.GetAttribute or not IsFrameVisibleOnScreen(frame) then return end
 
          local unit = frame:GetAttribute("unit")
          if not unit or not (unit == "player" or unit:match("^party%d+$") or unit:match("^raid%d+$")) then
@@ -950,7 +962,7 @@ local InitGroupNavigator = function()
    addon.SoftTargetFrame = SoftTargetFrame
    
    GroupNavigator:SetFrameStrata("BACKGROUND")
-   GroupNavigator:SetPoint("TOP", parent:GetName(), "LEFT", 0, 0)
+   GroupNavigator:SetPoint("TOP", parent, "LEFT", 0, 0)
    GroupNavigator:Hide()
 
    GroupNavigator:SetAttribute("*type1", "macro")

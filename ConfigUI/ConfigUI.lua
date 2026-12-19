@@ -83,7 +83,7 @@ function ConfigUI:ClearLayout()
    for _, layout in ipairs(layoutInfo.layouts) do
       for _, system in ipairs(layout.systems) do
          if system.anchorInfo and system.anchorInfo.relativeTo then
-            if string.find(system.anchorInfo.relativeTo, "Crosshotbar") then
+            if string.find(string.lower(system.anchorInfo.relativeTo), "crosshotbar") then
                system.anchorInfo.relativeTo = UIParent:GetName()
                foundTaint = true
             end
@@ -240,12 +240,14 @@ function ConfigUI:CreateFrame()
    )
 
    addon:AddInitCallback(GenerateClosure(self.OnConfigInit, self))
+   addon.Events:RegisterCallback("RELOAD_REQUIRED", self.MarkReloadRequired, self)
 
-   self.ConfigFrame:SetScript("OnShow", function()
-      if CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown() then
-         CrossHotbarQuickPanel:Hide()
-      end
+   self.ConfigFrame:SetScript("OnShow", function(frame)
+      addon.Events:TriggerEvent("MODAL_VISIBILITY_CHANGED", frame, true)
       self:SelectPage(self.activePageIndex or 1)
+   end)
+   self.ConfigFrame:SetScript("OnHide", function(frame)
+      addon.Events:TriggerEvent("MODAL_VISIBILITY_CHANGED", frame, false)
    end)
 
    self.category, self.layout = Settings.RegisterCanvasLayoutCategory(
@@ -271,11 +273,18 @@ function ConfigUI:CreateFrame()
          print(locale.CHAT_COMBAT_SETTINGS_BLOCKED)
          return
       end
-      if msg == "clear layout" then
+      local cmd = msg and msg:match("^%s*(.-)%s*$") or ""
+      if cmd == "clear layout" then
          self:ClearLayout()
-      elseif msg == "test sync" then
+      elseif cmd == "test sync" then
          if addon.GamePad and addon.GamePad.TestContext9Bug then
             addon.GamePad:TestContext9Bug()
+         end
+      elseif cmd == "test" or cmd:sub(1, 5) == "test " then
+         if addon.Tests and addon.Tests.Run then
+            addon.Tests:Run(cmd:sub(6))
+         else
+            print("CrossHotbar: Dev test suite is not loaded in release builds.")
          end
       else
          Settings.OpenToCategory(self.category:GetID())

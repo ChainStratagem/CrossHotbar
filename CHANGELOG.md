@@ -1,5 +1,39 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.33-release
+* Added Action Bar Slots option under Hotbar settings.
+   * Switch between Auto, Keyboard Action Slots, and Gamepad Action Slots.
+   * Applies globally across presets and switches without a reload.
+   * Use Gamepad Action Slots to keep separate bars for controller vs. KB/M.
+   * Both slot types use 12-slot paging and stay aligned if disabled.
+   * Gamepad slots align buttons 1-8 and stances with native Gamepad bars.
+   * Auto matches Blizzard's UI mode to keep spell/item slotted status in sync.
+   * Existing installs stay on Keyboard; new installs default to Auto.
+* Added Hide Gamepad ActionBar option under Interface settings.
+   * Hides Blizzard's Gamepad bars while leaving keyboard bars untouched.
+   * Blizzard_Gamepad_Preset now defaults to Hide Gamepad ActionBar.
+* Added TOGGLEQUESTLOG action binding under Interface & Menus.
+   * Opens the windowed world map and quest log together.
+* Updated Blizzard_Gamepad_Preset to bind FACEL (Square/X) to TOGGLEQUESTLOG.
+   * TOGGLEWORLDMAP appears to expose a Blizzard Gamepad Mode focus bug.
+   * TOGGLEQUESTLOG avoids this and better matches the Radial wheel map.
+   * Saved presets must be updated manually if you want this change.
+* Improved Settings navigation and Actions tab readability.
+   * Settings now opens on Presets first (About moved to the last tab).
+   * D-Pad Left/Right switches pages from the About tab.
+   * Highlighted modifiers in blue and labeled pass-through slots MODIFIER.
+   * Dimmed unavailable NONE slots with tooltips explaining why.
+* Added hold-to-repeat D-Pad navigation in the Hotbar Edit Mode Action Palette.
+* Fixed HOLDEXPANDED when used with a trigger or bound to a hotbar slot.
+   * Now releases cleanly regardless of button release order.
+* Fixed Loot Roll Need button navigation in WoW Forever.
+* Fixed raid highlight attaching to hidden Blizzard frames over raid addons.
+* Improved ConsolePort focus and camera look compatibility.
+   * Yields focus for ConsolePort menus, loot, and virtual keyboard overlays.
+   * Isolates ConsolePort mouse clicks and Shift/Ctrl/Alt modifiers in play.
+   * Fixed CAMERALOOKHOLD inverting if cursor state changes externally.
+* Refined active cluster highlight sizing to reduce overlap.
+
 ## Crosshotbar-1.0.32-release
 * Added basic controller navigation for core Blizzard prompt windows.
    * Covers Popups, Loot, Loot Rolls, Quest/Gossip, Flight Maps, and Movies.

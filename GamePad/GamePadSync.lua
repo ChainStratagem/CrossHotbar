@@ -26,7 +26,7 @@ local Context9Actions = {
    GAMEPADRIGHTTARGETMODIFIER = true
 }
 
-if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
+if addon:IsForever() then
    local GamepadModeActions = {
       {"OPENRADIAL", true},
       {"TOGGLEUIFOCUS", true},
@@ -97,7 +97,7 @@ function GamePadSyncMixin:ConfigSyncBindings()
       ClearOverrideBindings(self.SyncBindingsFrame)
       self.SyncBindingsFrame:SetAttribute("hasBindings", false)
       self.SyncBindingsFrame:SetAttribute("editCancelKey", config.PadActions.FACER.BIND or "")
-      if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT and GAMEPAD_FACE_RIGHT then
+      if addon:IsForever() and GAMEPAD_FACE_RIGHT then
          self.SyncBindingsFrame:SetAttribute("editCancelButton", "InputFunctionBindingButton_" .. GAMEPAD_FACE_RIGHT)
       else
          self.SyncBindingsFrame:SetAttribute("editCancelButton", "")
@@ -111,6 +111,13 @@ function GamePadSyncMixin:ConfigSyncBindings()
       end
    end
    self:ConfigNativeBarResync()
+   if self.syncBackend == "CONSOLEPORT" then
+      C_Timer.After(0, function()
+         if self:IsGamePadActive() then
+            self:SyncGamePadCVars(true, false)
+         end
+      end)
+   end
 end
 
 -------------------------------------------------------------------------------
@@ -127,7 +134,7 @@ function GamePadSyncMixin:ConfigNativeBarResync()
 
    local pageUnit = GamepadMainActionBarFrame and GamepadMainActionBarFrame.PageUnit
    local pageButton = pageUnit and pageUnit.PageTracker and pageUnit.PageTracker.ChangePageButton
-   local enable = (WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
+   local enable = addon:IsForever()
       and config.Interface and (config.Interface.ActionBarHide == "NOHIDE")
       and (pageButton ~= nil)
 
@@ -157,7 +164,7 @@ end
 -- END WORKAROUND: Forever (Camelot) Native Center Bar Trigger-Release Resync
 
 function GamePadSyncMixin:IsBlizzardGamepadUIActive()
-   return WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+   return addon:IsForever()
       and InputUtil and InputUtil.IsGamepadUIEnabled
       and InputUtil.IsGamepadUIEnabled()
       and true or false
@@ -176,10 +183,41 @@ function GamePadSyncMixin:IsConsolePortActive()
       and true or false
 end
 
+-- ConsolePort modal/menu/cursor frames that should yield CrossHotbar focus
+-- while shown. Keep gameplay/combat overlays (RaidCursor, UtilityToggle,
+-- TargetRing, PetRing, TempAbilityFrame) out of this list.
+local CONSOLEPORT_FOCUS_FRAMES = {
+   "ConsolePortCursor",
+   "ConsolePortSecureCursor",
+   "ConsolePortConfig",
+   "ConsolePortUnitMenu",
+   "ConsolePortItemMenu",
+   "ConsolePortSpellMenu",
+   "ConsolePortQuickMenu",
+   "ConsolePortMenu",
+   "ConsolePortMenuRing",
+   "ConsolePortKeyboard",
+   "ConsolePortLootFrame",
+}
+
+local CONSOLEPORT_ADDONS = {
+   ConsolePort_Cursor = true,
+   ConsolePort_Config = true,
+   ConsolePort_Menu = true,
+   ConsolePort_Keyboard = true,
+   ConsolePort_World = true,
+}
+
+GamePadSyncMixin.ConsolePortFocusFrames = CONSOLEPORT_FOCUS_FRAMES
+
 function GamePadSyncMixin:IsConsolePortCursorShown()
-   return (ConsolePortCursor and ConsolePortCursor:IsShown())
-      or (ConsolePortConfig and ConsolePortConfig:IsShown())
-      or false
+   for _, frameName in ipairs(CONSOLEPORT_FOCUS_FRAMES) do
+      local frame = _G[frameName]
+      if frame and frame.IsShown and frame:IsShown() then
+         return true
+      end
+   end
+   return false
 end
 
 -- Returns true when an external gamepad UI navigation backend (Forever's
@@ -230,28 +268,121 @@ function GamePadSyncMixin:HookConsolePortFrames()
       frame:HookScript("OnHide", onChanged)
    end
 
-   HookFrame(ConsolePortCursor)
-   HookFrame(ConsolePortConfig)
+   for _, frameName in ipairs(CONSOLEPORT_FOCUS_FRAMES) do
+      HookFrame(_G[frameName])
+   end
 
    -- Keep ConsolePort's UI cursor off CrossHotbar's Edit Mode, Edit Palette,
    -- and Quick Panel frames so opening them doesn't trigger ConsolePortCursor.
-   IgnoreFrameInConsolePort(WXHBCrosshotbarBindingInfoFrame)
-   IgnoreFrameInConsolePort(WXHBCrosshotbarBindingDialogFrame)
+   IgnoreFrameInConsolePort(CrossHotbarBindingInfoFrame)
+   IgnoreFrameInConsolePort(CrossHotbarBindingDialogFrame)
    IgnoreFrameInConsolePort(CrossHotbarEditPaletteContainer)
    IgnoreFrameInConsolePort(CrossHotbarQuickPanel)
+end
+
+local GAMEPAD_MODIFIER_CVARS = {
+   { cvar = "GamePadEmulateShift", configKey = "GPShift", saveKey = "extShift" },
+   { cvar = "GamePadEmulateCtrl",  configKey = "GPCtrl",  saveKey = "extCtrl" },
+   { cvar = "GamePadEmulateAlt",   configKey = "GPAlt",   saveKey = "extAlt" },
+}
+
+local GAMEPAD_CLICK_CVARS = {
+   { cvar = "GamePadCursorLeftClick",  saveKey = "extLeftClick" },
+   { cvar = "GamePadCursorRightClick", saveKey = "extRightClick" },
+}
+
+local SYNCED_GAMEPAD_CVAR_SET = {
+   GamePadEmulateShift = true,
+   GamePadEmulateCtrl = true,
+   GamePadEmulateAlt = true,
+   GamePadCursorLeftClick = true,
+   GamePadCursorRightClick = true,
+}
+
+local function SyncCVarList(self, list, hasFocus, modalOpen)
+   if hasFocus then
+      for _, entry in ipairs(list) do
+         local target = (entry.configKey and self.GamePadEnabled
+            and config.GamePad and config.GamePad[entry.configKey]) or "NONE"
+         if target == "" then target = "NONE" end
+         local cur = GetCVar(entry.cvar)
+         if cur and cur ~= "" and cur ~= target then
+            self[entry.saveKey] = cur
+            SetCVar(entry.cvar, target)
+         end
+      end
+   elseif not modalOpen then
+      for _, entry in ipairs(list) do
+         local saved = self[entry.saveKey]
+         if saved and saved ~= "" and saved ~= "NONE" then
+            if GetCVar(entry.cvar) ~= saved then
+               SetCVar(entry.cvar, saved)
+            end
+         end
+      end
+   end
+end
+
+function GamePadSyncMixin:SyncGamePadCVars(hasFocus, modalOpen)
+   if self.syncBackend ~= "CONSOLEPORT" or self.configuringGamePad then
+      return
+   end
+
+   SyncCVarList(self, GAMEPAD_MODIFIER_CVARS, hasFocus, modalOpen)
+
+   if not self.GamePadLookEnabled or self.GamePadMouseMode
+      or self.GamePadLookHold or SpellIsTargeting() then
+      return
+   end
+
+   SyncCVarList(self, GAMEPAD_CLICK_CVARS, hasFocus, modalOpen)
+   if hasFocus and not self.CameraLookOff and self.ApplyGamePadCursorControl then
+      self:ApplyGamePadCursorControl(false)
+   end
 end
 
 function GamePadSyncMixin:InitConsolePortSync()
    self:HookConsolePortFrames()
 
-   -- ConsolePort_Cursor and ConsolePort_Config can load on demand after login.
+   -- Defer after login/zone-in in case ConsolePort applies click/modifier CVars late.
+   local function syncCVars()
+      if self.syncBackend == "CONSOLEPORT" and self:IsGamePadActive() then
+         self:SyncGamePadCVars(true, false)
+      end
+   end
+   C_Timer.After(0, syncCVars)
+   C_Timer.After(1, syncCVars)
+
+   -- ConsolePort modules can load on demand after login, and ConsolePort may
+   -- apply click/modifier CVars asynchronously after reload, zoning, or config changes.
    if not self.cpEventFrame then
       local ef = CreateFrame("Frame")
       ef:RegisterEvent("ADDON_LOADED")
-      ef:SetScript("OnEvent", function(_, _, loadedName)
-         if loadedName == "ConsolePort_Cursor" or loadedName == "ConsolePort_Config" then
+      ef:RegisterEvent("CVAR_UPDATE")
+      ef:RegisterEvent("PLAYER_ENTERING_WORLD")
+      ef:SetScript("OnEvent", function(_, event, arg1)
+         if event == "CVAR_UPDATE" then
+            if SYNCED_GAMEPAD_CVAR_SET[arg1]
+               and self.syncBackend == "CONSOLEPORT"
+               and self:IsGamePadActive() then
+               self:SyncGamePadCVars(true, false)
+            end
+            return
+         elseif event == "PLAYER_ENTERING_WORLD" then
+            syncCVars()
+            C_Timer.After(0, syncCVars)
+            C_Timer.After(1, syncCVars)
+            return
+         end
+         local loadedName = arg1
+         if CONSOLEPORT_ADDONS[loadedName] then
             self:HookConsolePortFrames()
             self:UpdateActionBarFocusedState()
+            -- Defer a frame in case ConsolePort builds the frame in its own ADDON_LOADED.
+            C_Timer.After(0, function()
+               self:HookConsolePortFrames()
+               self:UpdateActionBarFocusedState()
+            end)
          end
       end)
       self.cpEventFrame = ef
@@ -338,8 +469,8 @@ function GamePadSyncMixin:ApplyGamepadModeBindings(newBindings)
    end
 
    if self.GamepadModeBindingsInit then
-      if needsReload and addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
-         addon.ConfigUI:MarkReloadRequired()
+      if needsReload then
+         addon.Events:TriggerEvent("RELOAD_REQUIRED")
       end
    else
       self.GamepadModeBindingsInit = true
@@ -349,7 +480,7 @@ end
 -- Hidden diagnostic (invoked via "/chb test sync") to check if Blizzard has
 -- fixed Forever's Context-9 ClearOverrideBindings / rebind bug on future builds.
 function GamePadSyncMixin:TestContext9Bug()
-   if WOW_PROJECT_ID ~= WOW_PROJECT_CAMELOT then
+   if not addon:IsForever() then
       print("CrossHotbar: Context-9 sync test only applies to WoW Forever.")
       return
    end
@@ -425,7 +556,7 @@ function GamePadSyncMixin:AddSyncHandlers()
    self:CreateSyncBindingsFrame()
    self:AddCombatFocusHandler()
 
-   local hasBlizzardSync = WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+   local hasBlizzardSync = addon:IsForever()
       and GamepadSharedUtility
       and GamepadMainActionBarFrame
       and GamepadMainActionBarFrame.UpdateActionBarFocusedState
@@ -467,7 +598,7 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
          focus = force
       end
       
-      local modalOpen = (WXHBCrosshotbarBindingDialogFrame and WXHBCrosshotbarBindingDialogFrame:IsShown())
+      local modalOpen = (CrossHotbarBindingDialogFrame and CrossHotbarBindingDialogFrame:IsShown())
          or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
 
       if self.syncBackend == "BLIZZARD" then
@@ -509,6 +640,8 @@ function GamePadSyncMixin:UpdateActionBarFocusedState(force)
          ]])
          self:SetAttribute("FocusState", false)
       end
+      self:SyncGamePadCVars(focus and not modalOpen, modalOpen)
+      addon.Events:TriggerEvent("FOCUS_CHANGED", (focus and not modalOpen) and true or false)
    end
 end
 

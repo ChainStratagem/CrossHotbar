@@ -11,6 +11,7 @@ addon:ActionListAdd("GamePadActions", "CATEGORY_ACTIONS", Actions, "NONE")
 
 local InterfaceActions = {
    {"TOGGLEWORLDMAP", true},
+   {"TOGGLEQUESTLOG", true},
    {"TOGGLEGAMEMENU", true},
    {"OPENALLBAGS", true},
    {"NAMEPLATES", true},
@@ -111,15 +112,21 @@ addon:ActionListAdd("GamePadActions", "CATEGORY_CROSSHOTBAR", CrossHotbarModifie
 addon:ActionListAdd("GamePadModifierActions", "CATEGORY_CROSSHOTBAR", CrossHotbarModifierActions, "NONE")
 addon:ActionListAdd("GamePadModifiers", "CATEGORY_CROSSHOTBAR", CrossHotbarModifierActions, "NONE")
 
+-- See GamePadButtons.lua for the full "expandedstate" value table (0..6).
 local ExpandedModifierActions = {
    {"HOLDEXPANDED", [[local down = ...
       local GamePad = self:GetFrameRef('GamePad')
       if GamePad ~= nil then
          local expanded = 0
-         if down == true then expanded = 3 end
+         if down == true then
+            local isTrigOnly = (self:GetAttribute("ACTION") ~= self:GetAttribute("ACTIVE"))
+            expanded = isTrigOnly and 6 or 3
+         end
          local triggerstate = GamePad:GetAttribute("triggerstate")
          local expandedstate = GamePad:GetAttribute("expandedstate")
-         if (expandedstate == 0 and triggerstate == 4) or expandedstate == 3 then
+         if (expandedstate == 0 and down == true and triggerstate ~= 3 and triggerstate ~= 5)
+            or expandedstate == 3 or expandedstate == 6
+         then
             if triggerstate == 4 then
                GamePad:SetAttribute("state-expanded", expanded)
             else

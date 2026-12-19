@@ -67,7 +67,9 @@ function BlizzardBarsMixin:HideActionBars(hide)
       for _, barname in ipairs(mainbarnames) do
          self:HideActionBar(_G[barname])
       end
+   end
 
+   if hide == "HIDEALL" or hide == "HIDEMAIN" or hide == "HIDEGAMEPAD" then
       local gamepadnames = {
          "GamepadMainActionBarFrame",
       -- "GamepadPersistentInputLegend",
@@ -96,6 +98,7 @@ function BlizzardBarsMixin:HideActionBars(hide)
    end
 end
 
+-- begin: HideGamepadBar helpers
 local function ApplyHideGamepadBar(gamepadbar)
    if GamepadMode and gamepadbar then
       if not InCombatLockdown() or not gamepadbar:IsProtected() then
@@ -117,6 +120,7 @@ local function ApplyHideGamepadBar(gamepadbar)
       gamepadbar:UnregisterEvent("UNIT_PET")
    end
 end
+-- end: HideGamepadBar helpers
 
 function BlizzardBarsMixin:HideGamepadBar(gamepadbar)
    if GamepadMode and gamepadbar then
@@ -129,7 +133,10 @@ function BlizzardBarsMixin:HideGamepadBar(gamepadbar)
                ApplyHideGamepadBar(gamepadbar)
             end)
          end
-         if InputUtil and InputUtil.RegisterForInterfaceTransitions and InputUtil.RegisterGamepadInit then
+         if InputUtil
+            and InputUtil.RegisterForInterfaceTransitions
+            and InputUtil.RegisterGamepadInit
+         then
             InputUtil.RegisterForInterfaceTransitions(owner)
             InputUtil.RegisterGamepadInit(owner, function()
                RunNextFrame(function()
@@ -141,31 +148,34 @@ function BlizzardBarsMixin:HideGamepadBar(gamepadbar)
    end
 end
 
+-- begin: HideVehicleElements helpers
+local function ShouldVehicleButtonBeShown()
+   if not CanExitVehicle then
+      return UnitOnTaxi("player")
+   end
+   return CanExitVehicle()
+end
+
+local function UpdateVehicleLeaveButton()
+   if ShouldVehicleButtonBeShown() then
+      MainMenuBarVehicleLeaveButton:Show()
+      MainMenuBarVehicleLeaveButton:Enable()
+   else
+      MainMenuBarVehicleLeaveButton:SetHighlightTexture(
+         [[Interface\Buttons\ButtonHilight-Square]], "ADD"
+      )
+      MainMenuBarVehicleLeaveButton:UnlockHighlight()
+      MainMenuBarVehicleLeaveButton:Hide()
+   end
+end
+-- end: HideVehicleElements helpers
+
 function BlizzardBarsMixin:HideVehicleElements(hide)
    if "HIDEALL" == hide then
       OverrideActionBar:Hide()
       OverrideActionBar:SetParent(addon.UIHider)
 
-      local function ShouldVehicleButtonBeShown()
-         if not CanExitVehicle then
-            return UnitOnTaxi("player")
-         else
-            return CanExitVehicle()
-         end
-      end
-
-      function MainMenuBarVehicleLeaveButton_Update()
-         if ShouldVehicleButtonBeShown() then
-            MainMenuBarVehicleLeaveButton:Show()
-            MainMenuBarVehicleLeaveButton:Enable()
-         else
-            MainMenuBarVehicleLeaveButton:SetHighlightTexture([[Interface\Buttons\ButtonHilight-Square]], "ADD")
-            MainMenuBarVehicleLeaveButton:UnlockHighlight()
-            MainMenuBarVehicleLeaveButton:Hide()
-         end
-      end
-
-      hooksecurefunc(MainMenuBarVehicleLeaveButton, "Update", MainMenuBarVehicleLeaveButton_Update)
+      hooksecurefunc(MainMenuBarVehicleLeaveButton, "Update", UpdateVehicleLeaveButton)
 
       -- remove EditMode hooks
       MainMenuBarVehicleLeaveButton.ClearAllPoints = nil

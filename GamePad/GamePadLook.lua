@@ -4,16 +4,18 @@ local config = addon.Config
 addon.GamePadLookMixin = {
    MouseLookEnabled = true,
    GamePadLookEnabled = true,
-   GamePadLookHold = false,   
+   GamePadLookHold = false,
    GamePadMouseMode = false,
    GamePadCursorEnabled = false,
+   CameraLookOff = false,
+   GamePadClickCached = false,
    MouseLookState = false,
    MouseStatusFrame = nil,
    GamePadLeftClickCache = "PADLTRIGGER",
    GamePadRightClickCache = "PADRTRIGGER",
    SpellTargetConfirmButton = "PAD1",
    SpellTargetCancelButton = "PAD3",
-   SpellTargetingStarted = false,   
+   SpellTargetingStarted = false,
    SpellTargetingUpdate = false
 }
 
@@ -28,22 +30,36 @@ function GamePadLookMixin:SetMouseLook(enable)
    end
 end
    
+function GamePadLookMixin:IsGamePadCursorActive()
+   if IsGamePadCursorControlEnabled then
+      return IsGamePadCursorControlEnabled() and true or false
+   end
+   return self.GamePadCursorEnabled and true or false
+end
+
 function GamePadLookMixin:CanAutoSetGamePadCursorControl(enable)
-   if self.GamePadAutoEnable == 1 and
-      not self.GamePadMouseMode then
-      return CanAutoSetGamePadCursorControl(enable)
+   local cursorActive = self:IsGamePadCursorActive()
+   return (enable and true or false) ~= cursorActive
+end
+
+function GamePadLookMixin:ApplyGamePadCursorControl(enable)
+   local target = enable and true or false
+   if self:CanAutoSetGamePadCursorControl(target) then
+      SetGamePadCursorControl(target)
    else
-      if enable == self.GamePadCursorEnabled then
-         return false
-      else
-         return true
+      local cursorActive = self:IsGamePadCursorActive()
+      if self.GamePadCursorEnabled ~= cursorActive then
+         self:SetGamePadCursorControl(cursorActive)
       end
    end
 end
 
 function GamePadLookMixin:SetGamePadCursorControl(enable)
-   self.GamePadCursorEnabled = enable
-   if enable then
+   self.GamePadCursorEnabled = enable and true or false
+   if not self.MouseStatusFrame or (not self.GamePadLookEnabled and not self.GamePadEnabled) then
+      return
+   end
+   if self.GamePadCursorEnabled then
       if self.GamePadMouseMode then
          self.MouseStatusFrame.pointtex:Hide()
          self.MouseStatusFrame.mousetex:Show()
@@ -66,47 +82,42 @@ function GamePadLookMixin:ToggleCameraLook()
 end
 
 function GamePadLookMixin:HoldCameraLook(isheld)
+   local held = isheld and true or false
+   local baseCursor = (self.GamePadMouseMode or self.CameraLookOff) and true or false
+   local wantCursor = held and (not baseCursor) or baseCursor
    if self.MouseLookEnabled then
-      if IsMouselooking() then
-         self:SetMouseLook(false)
-      else
-         self:SetMouseLook(true)
-      end
+      self:SetMouseLook(not wantCursor)
    end
    if self.GamePadLookEnabled then
-      if isheld then self.GamePadLookHold = isheld end      
-      if not SpellIsTargeting() and not self.GamePadMouseMode then   
-         if isheld then   
-            self.GamePadLeftClickCache = GetCVar('GamePadCursorLeftClick')
-            self.GamePadRightClickCache = GetCVar('GamePadCursorRightClick')
+      if held then self.GamePadLookHold = true end
+      if not SpellIsTargeting() and not self.GamePadMouseMode then
+         if held then
+            if not self.GamePadClickCached then
+               self.GamePadLeftClickCache = GetCVar('GamePadCursorLeftClick')
+               self.GamePadRightClickCache = GetCVar('GamePadCursorRightClick')
+               self.GamePadClickCached = true
+            end
             SetCVar('GamePadCursorLeftClick', 'NONE')
             SetCVar('GamePadCursorRightClick', 'NONE')
-         else
+         elseif self.GamePadClickCached then
             SetCVar('GamePadCursorLeftClick', self.GamePadLeftClickCache)
-            SetCVar('GamePadCursorRightClick', self.GamePadRightClickCache) 
+            SetCVar('GamePadCursorRightClick', self.GamePadRightClickCache)
+            self.GamePadClickCached = false
          end
       end
-      if self:CanAutoSetGamePadCursorControl(true) then
-         SetGamePadCursorControl(true)
-      elseif self:CanAutoSetGamePadCursorControl(false) then
-         SetGamePadCursorControl(false)
-      end
-      if not isheld then self.GamePadLookHold = isheld end
+      self:ApplyGamePadCursorControl(wantCursor)
+      if not held then self.GamePadLookHold = false end
    end
 end
 
 function GamePadLookMixin:SetCameraLook(enable)
+   local cursorOn = enable and true or false
+   self.CameraLookOff = cursorOn
    if self.MouseLookEnabled then
-     if enable then
-         self:SetMouseLook(false)
-      else
-         self:SetMouseLook(true)
-      end
+      self:SetMouseLook(not cursorOn)
    end
    if self.GamePadLookEnabled then
-      if self:CanAutoSetGamePadCursorControl(enable) then
-         SetGamePadCursorControl(enable)
-      end
+      self:ApplyGamePadCursorControl(cursorOn)
    end
 end
 
@@ -115,6 +126,8 @@ function GamePadLookMixin:SetGamePadMouse(enable)
       if enable == nil then
          enable = not self.GamePadMouseMode
       end
+      self.CameraLookOff = false
+      self.GamePadClickCached = false
       if self.MouseLookEnabled then
          if enable then
             self:SetMouseLook(false)
@@ -124,21 +137,21 @@ function GamePadLookMixin:SetGamePadMouse(enable)
       end
       if self.GamePadLookEnabled then
          if enable then
+            self.GamePadMouseMode = true
             SetCVar('GamePadCursorAutoEnable', 0)
             SetCVar('GamePadCursorAutoDisableSticks', 0)
             SetCVar('GamePadCursorAutoDisableJump', 0)
             SetCVar('GamePadCursorLeftClick', self.GamePadLeftClick)
             SetCVar('GamePadCursorRightClick', self.GamePadRightClick)
-            self.GamePadMouseMode = true
             SetGamePadCursorControl(true)
             self:GPPlaySound(100)
          else
+            self.GamePadMouseMode = false
             SetCVar('GamePadCursorAutoEnable', self.GamePadAutoEnable)
             SetCVar('GamePadCursorAutoDisableSticks', self.GamePadAutoDisableSticks)
             SetCVar('GamePadCursorAutoDisableJump', self.GamePadAutoDisableJump)
             SetCVar('GamePadCursorLeftClick', 'NONE')
             SetCVar('GamePadCursorRightClick', 'NONE')
-            self.GamePadMouseMode = false
             SetGamePadCursorControl(false)
             self:GPPlaySound(100)
          end
@@ -161,9 +174,10 @@ function GamePadLookMixin:OnSpellTarget()
          if config.GamePad.GPCenterEmu == 0 then
             SetCVar('GamePadCursorCenteredEmulation', true)
          end
-         if not self.GamePadLookHold then
+         if not self.GamePadLookHold and not self.GamePadClickCached then
             self.GamePadLeftClickCache = GetCVar('GamePadCursorLeftClick')
             self.GamePadRightClickCache = GetCVar('GamePadCursorRightClick')
+            self.GamePadClickCached = true
          end
          SetCVar('GamePadCursorLeftClick', self.SpellTargetConfirmButton)
          SetCVar('GamePadCursorRightClick', self.SpellTargetCancelButton)
@@ -172,7 +186,7 @@ function GamePadLookMixin:OnSpellTarget()
          end
       end
    elseif self.SpellTargetingStarted then
-      if self.GamePadLookEnabled and not self.GamePadMouseMode then                    
+      if self.GamePadLookEnabled and not self.GamePadMouseMode then
          local function togglecvar()
             -- Abort if a new ground-targeted spell started before release.
             if SpellIsTargeting() then return end
@@ -182,8 +196,11 @@ function GamePadLookMixin:OnSpellTarget()
             -- on cvar changes.
             if not IsMouseButtonDown() then
                if not self.GamePadLookHold then
-                  SetCVar('GamePadCursorLeftClick', self.GamePadLeftClickCache)
-                  SetCVar('GamePadCursorRightClick', self.GamePadRightClickCache)
+                  if self.GamePadClickCached then
+                     SetCVar('GamePadCursorLeftClick', self.GamePadLeftClickCache)
+                     SetCVar('GamePadCursorRightClick', self.GamePadRightClickCache)
+                     self.GamePadClickCached = false
+                  end
                   if GetCVar('GamePadCursorForTargeting') == "1" then
                      SetGamePadCursorControl(false)
                   end
@@ -206,7 +223,7 @@ end
 
 function GamePadLookMixin:CreateLookStatusFrame()
    self.MouseStatusFrame = CreateFrame("Frame")
-   self.MouseStatusFrame:SetPoint("CENTER", Crosshotbar, "TOP", 0 , 4)
+   self.MouseStatusFrame:SetPoint("CENTER", addon.Crosshotbar, "TOP", 0, 4)
    self.MouseStatusFrame.backgtex = self.MouseStatusFrame:CreateTexture(nil,"BACKGROUND")
    self.MouseStatusFrame.backgtex:SetAtlas("CircleMaskScalable", true)
    self.MouseStatusFrame.backgtex:SetVertexColor(0,0,0,1)
@@ -281,8 +298,8 @@ function GamePadLookMixin:CreateLookUpdateHooks()
    self.MouseOnUpdateFrame:SetScript("OnUpdate", self.MouseOnUpdateFrame.onUpdate)
    self.MouseOnUpdateFrame:Hide()
 
-   if addon.GamePad.GamePadEnabled then
-      hooksecurefunc('SetGamePadCursorControl',  GenerateClosure(self.SetGamePadCursorControl, self))
+   if SetGamePadCursorControl then
+      hooksecurefunc('SetGamePadCursorControl', GenerateClosure(self.SetGamePadCursorControl, self))
    end
 
    local syncMenus = GenerateClosure(self.UpdateMouseLookForMenus, self)
@@ -294,6 +311,7 @@ function GamePadLookMixin:CreateLookUpdateHooks()
       SettingsPanel:HookScript("OnShow", syncMenus)
       SettingsPanel:HookScript("OnHide", syncMenus)
    end
+   addon.Events:RegisterCallback("MODAL_VISIBILITY_CHANGED", self.UpdateMouseLookForMenus, self)
 end
 
 function GamePadLookMixin:AddMovieLookHandlers()

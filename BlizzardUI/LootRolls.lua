@@ -26,6 +26,8 @@ end
 local function GetRollButton(rollFrame, key)
    if not rollFrame then return nil end
    if rollFrame[key] then return rollFrame[key] end
+   local container = rollFrame.LootButtonContainer
+   if container and container[key] then return container[key] end
    local name = rollFrame.GetName and rollFrame:GetName()
    if name and _G[name .. key] then
       return _G[name .. key]
@@ -88,7 +90,9 @@ BlizzardUI:RegisterAdapter({
          canTransmog = cTmog and true or false
       end
 
+      -- Retail uses NeedButton; Classic / Forever use RollButton.
       local needBtn = GetRollButton(rollFrame, "NeedButton")
+         or GetRollButton(rollFrame, "RollButton")
       local greedBtn = GetRollButton(rollFrame, "GreedButton")
       local transmogBtn = GetRollButton(rollFrame, "TransmogButton")
       local disenchantBtn = GetRollButton(rollFrame, "DisenchantButton")

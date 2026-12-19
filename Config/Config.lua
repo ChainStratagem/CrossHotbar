@@ -10,6 +10,17 @@ addon.ApplyCallbacks = {}
 addon.InitializeCallbacks = {}
 addon.BindingModules = {}
 
+local Events = CreateFromMixins(CallbackRegistryMixin)
+Events:OnLoad()
+Events:GenerateCallbackEvents({
+   "PAGE_CHANGED",
+   "FOCUS_CHANGED",
+   "EDIT_MODE_CHANGED",
+   "RELOAD_REQUIRED",
+   "MODAL_VISIBILITY_CHANGED",
+})
+addon.Events = Events
+
 addon.GamePadButtonList = {
    "FACER",
    "FACEU",
@@ -513,8 +524,12 @@ function addon:InitConfig(addonName)
             Version = "v1.0.0",
             ActivePreset = 1,
             ActiveSet = 1,
+            ActionSlotBank = "AUTO",
             Presets = {}
          }
+      elseif CrossHotbar_DB.ActionSlotBank == nil then
+         -- Preserve existing users' MKB slot assignments on upgrade.
+         CrossHotbar_DB.ActionSlotBank = "MKB"
       end
 
       -- Order matters: ensure Presets exists -> reconcile & clamp ActivePreset ->
@@ -549,7 +564,7 @@ function addon:InitConfig(addonName)
          )
       end
 
-      addon.parentFrame = _G["Crosshotbar"]
+      addon.parentFrame = addon.Crosshotbar
       for _, callback in ipairs(addon.InitializeCallbacks) do
          callback()
       end

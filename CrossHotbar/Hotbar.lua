@@ -1,12 +1,17 @@
 local ADDON, addon = ...
 local config = addon.Config
+local HotbarButton = addon.HotbarButton
+local HotbarCluster = addon.HotbarCluster
+
+-------------------------------------------------------------------------------
+-- Hotbar Config Option Lists
+-------------------------------------------------------------------------------
 
 local HKEYList = {
    {"_SHP", true},
    {"_LTR", true},
 }
 addon:ActionListAdd("HotbarHKEYTypes", "CATEGORY_HOTBAR_KEY", HKEYList)
-HKEYList = addon:ActionListToTable(HKEYList)
 
 local WXHBList = {
    {"HIDE", true},
@@ -14,21 +19,18 @@ local WXHBList = {
    {"SHOW", true}
 }
 addon:ActionListAdd("HotbarWXHBTypes", "CATEGORY_HOTBAR_WXHB", WXHBList)
-WXHBList = addon:ActionListToTable(WXHBList)
 
 local WXHBSizeList = {
    {"4BTN", true},
    {"8BTN", true},
 }
 addon:ActionListAdd("HotbarWXHBSizeTypes", "CATEGORY_HOTBAR_WXHB_SIZE", WXHBSizeList)
-WXHBSizeList = addon:ActionListToTable(WXHBSizeList)
 
 local DDAAList = {
    {"DADA", true},
    {"DDAA", true},
 }
 addon:ActionListAdd("HotbarDDAATypes", "CATEGORY_HOTBAR_DDAA", DDAAList)
-DDAAList = addon:ActionListToTable(DDAAList)
 
 local CondLayoutList = {
    {"EXPANDED", 0},
@@ -36,138 +38,27 @@ local CondLayoutList = {
    {"DPAD", 2}
 }
 addon:ActionListAdd("HotbarCondLayoutTypes", "CATEGORY_HOTBAR_COND_LAYOUT", CondLayoutList)
-CondLayoutList = addon:ActionListToTable(CondLayoutList)
-addon.HotbarCondLayoutClusterMap = CondLayoutList
+addon.HotbarCondLayoutClusterMap = addon:ActionListToTable(CondLayoutList)
 
-local DIAMOND_OFFSETS = {
-   {  1.0,  0.0  }, -- 1: Right
-   {  0.0,  0.60 }, -- 2: Top
-   {  0.0, -0.60 }, -- 3: Bottom
-   { -1.0,  0.0  }, -- 4: Left
-}
+local CROSSHOTBAR_SHOW_GRID_REASON = 256
 
-local RANGEDOT_OFFSETS = {
-   {  0.25,  0.0  }, -- 1: Right
-   {  0.0,   0.25 }, -- 2: Top
-   {  0.0,  -0.25 }, -- 3: Bottom
-   { -0.25,  0.0  }, -- 4: Left
-}
+-------------------------------------------------------------------------------
+-- Hotbar Mixin Setup & Structure
+-------------------------------------------------------------------------------
 
-local CLUSTER_SLOTS = {
-   OUTER_L     = { -5.35, 0.0 },
-   INNER_L     = { -1.85, 0.0 },
-   INNER_R     = {  1.85, 0.0 },
-   OUTER_R     = {  5.35, 0.0 },
-   EXP_OUTER_L = { -7.10, 2.50 },
-   EXP_INNER_L = { -3.60, 2.50 },
-   EXP_INNER_R = {  3.60, 2.50 },
-   EXP_OUTER_R = {  7.10, 2.50 },
-}
-
-local ClusterLayout = {
-   ["DADA"] = {
-      Padding  = 0.0,
-      LHotbar  = { "INNER_L", "OUTER_L", "EXP_OUTER_L" },
-      RHotbar  = { "OUTER_R", "INNER_R", "EXP_OUTER_R" },
-      LRHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_L" },
-      RLHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_R" },
-   },
-   ["DDAA"] = {
-      Padding  = 0.0,
-      LHotbar  = { "INNER_R", "OUTER_L", "EXP_OUTER_L" },
-      RHotbar  = { "OUTER_R", "INNER_L", "EXP_OUTER_R" },
-      LRHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_L" },
-      RLHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_R" },
-   },
-   ["DADA_8BTN"] = {
-      Padding  = 0.0,
-      LHotbar  = { "INNER_L", "OUTER_L", "EXP_INNER_L" },
-      RHotbar  = { "OUTER_R", "INNER_R", "EXP_OUTER_R" },
-      LRHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_L" },
-      RLHotbar = { "INNER_R", "INNER_L", "EXP_INNER_R" },
-   },
-   ["DDAA_8BTN"] = {
-      Padding  = 0.0,
-      LHotbar  = { "INNER_R", "OUTER_L", "EXP_INNER_L" },
-      RHotbar  = { "OUTER_R", "INNER_L", "EXP_OUTER_R" },
-      LRHotbar = { "INNER_R", "INNER_L", "EXP_OUTER_L" },
-      RLHotbar = { "INNER_R", "INNER_L", "EXP_INNER_R" },
-   },
-}
-
-local ThemeManager = {
-   MasqueCallbacks = {}
-}
-
-function ThemeManager:MasqueCallback(masqueGroup, option, value)
-   if masqueGroup and masqueGroup.Group and
-      self.MasqueCallbacks[masqueGroup.Group] then
-      for _,callback in ipairs(self.MasqueCallbacks[masqueGroup.Group]) do
-         callback()
-      end
-   end
-end
-
-function ThemeManager:addButtons(buttons , groupName, callback)
-   local Masque, MSQ_Version = LibStub('Masque', true)
-   if Masque then
-      local masqueGroup = Masque:Group(ADDON, groupName)      
-      if masqueGroup then
-         for i, button in ipairs(buttons) do
-            masqueGroup:AddButton(button, nil, "Action")
-         end        
-         
-         if self.MasqueCallbacks[groupName] == nil then
-            self.MasqueCallbacks[groupName] = {}
-         end
-         
-         table.insert(self.MasqueCallbacks[groupName], callback) 
-         masqueGroup:RegisterCallback(self.MasqueCallback, self)
-      end
-   end
-end
-
-hooksecurefunc("ActionButton_UpdateRangeIndicator", function(button, checksRange, inRange)
-   if button.chHotKey then
-      if button.chHotKey:GetText() == RANGE_INDICATOR then      
-         button.chHotKey:Hide()
-      end
-   end
-
-   if button.chRangeOverlay then
-      if checksRange and not inRange then
-         button.chRangeOverlay:Show()
-      elseif button.chRangeOverlay then
-         button.chRangeOverlay:Hide()
-      end
-   end
-      
-   if button.chRangeDot then
-      if checksRange then
-         button.chRangeDot:Show()
-         if inRange == false then
-            button.chRangeDot:SetVertexColor(1.0, 0.1, 0.1)
-         else
-            button.chRangeDot:SetVertexColor(0.6, 0.6, 0.6)
-         end
-      else
-         button.chRangeDot:Hide()
-      end
-   end
-end)
+local defaultLayout = HotbarCluster.GetLayout("DADA")
 
 HotbarMixin = {
-   Padding = ClusterLayout["DADA"].Padding,
-   LHotbar = ClusterLayout["DADA"].LHotbar,
-   RHotbar = ClusterLayout["DADA"].RHotbar,
-   RLHotbar = ClusterLayout["DADA"].RLHotbar,
-   LRHotbar = ClusterLayout["DADA"].LRHotbar,
+   Padding = defaultLayout.Padding,
+   LHotbar = defaultLayout.LHotbar,
+   RHotbar = defaultLayout.RHotbar,
+   RLHotbar = defaultLayout.RLHotbar,
+   LRHotbar = defaultLayout.LRHotbar,
    PulseEnabled = false
 }
 
 function HotbarMixin:SetHotbarLayout(layouttype, wxhbsize)
-   local key = (wxhbsize == "8BTN") and ((layouttype or "DADA") .. "_8BTN") or layouttype
-   local layout = ClusterLayout[key] or ClusterLayout[layouttype] or ClusterLayout["DADA"]
+   local layout = HotbarCluster.GetLayout(layouttype, wxhbsize)
    self.Padding = layout.Padding
    self.LHotbar = layout.LHotbar
    self.RHotbar = layout.RHotbar
@@ -181,7 +72,7 @@ function HotbarMixin:OnLoad()
    self:RegisterEvent("GAME_PAD_ACTIVE_CHANGED")
 end
 
-function HotbarMixin:SetupHotbar()   
+function HotbarMixin:SetupHotbar()
    self.Anchors = {}
    self.Clusters = {}
    self.Highlights = {}
@@ -193,178 +84,71 @@ function HotbarMixin:SetupHotbar()
    elseif self.Type == "RHotbar" then expType = 2 end
    self:SetAttribute("expType", expType)
    self:SetAttribute("expAlwaysVisible", false)
+   self:SetAttribute("isPossess", false)
+
    self:AddActionBar()
    self:AddBindingFunc()
    self:AddPageHandler()
    self:AddCondLayoutHandler()
    self:AddVisibilityHandler()
    self:AddModHandler()
-   self:AddExpandHandler()
-   
+
+   if addon.ActionSlots then
+      addon.ActionSlots.ApplyBarAttributes(self)
+   end
+
    local pageindex = self:GetAttribute("pageindex")
    local pageprefix = self:GetAttribute("pageprefix")
-   
+
    UnregisterStateDriver(self, 'page')
    RegisterStateDriver(self, 'page', pageprefix .. pageindex)
 end
-      
+
 function HotbarMixin:AddActionBar()
    self.Buttons = {}
-   self.BtnPrefix = self:GetName() .. "Button"
-   
+   local barName = self:GetName()
+   if not self.BtnPrefix or self.BtnPrefix == "" then
+      self.BtnPrefix = (barName or ("WXHB" .. (self.Type or "Hotbar"))) .. "Button"
+   end
+
    for c = 1, 3 do
-      local anchor = CreateFrame("Frame", self:GetName() .. "Anchor" .. c, self)
-      anchor:SetSize(1, 1)
-      self.Anchors[c] = anchor
-
-      local cluster = CreateFrame("Frame", self:GetName() .. "Cluster" .. c, anchor, "SecureHandlerBaseTemplate")
-      cluster:SetPoint("CENTER", anchor, "CENTER", 0, 0)
+      local cluster = HotbarCluster.Create(self, c, self.BtnPrefix)
+      self.Anchors[c] = cluster.anchor
       self.Clusters[c] = cluster
+      self.Highlights[c] = cluster.highlight
       SecureHandlerSetFrameRef(self, "Cluster" .. c, cluster)
-
-      local highlight = CreateFrame("Frame", self:GetName() .. "Highlight" .. c, cluster, "SecureHandlerBaseTemplate")
-      local tex = highlight:CreateTexture(nil, "BACKGROUND")
-      tex:SetAllPoints()
-      tex:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Textures\\ClusterGlow.tga")
-      tex:SetVertexColor(0.94, 0.91, 0.78, 0.68)
-      highlight:SetFrameStrata("LOW")
-      highlight:SetPoint("CENTER", cluster, "CENTER", 0, 0)
-      highlight:SetFrameLevel(0)
-      highlight:SetAlpha(0.0)
-      self.Highlights[c] = highlight
 
       for k = 1, 4 do
          local i = (c - 1) * 4 + k
-         self.Buttons[i] = CreateFrame("CheckButton", self.BtnPrefix .. i, cluster, "ActionBarButtonTemplate, SecureActionButtonTemplate")
-         
-         self.Buttons[i]:SetID(0)
-         self.Buttons[i].slotIndex = i
-         self.Buttons[i]:SetAttribute("slotIndex", i)
-         self.Buttons[i]:SetAttribute("action", i)
-         self.Buttons[i]:SetAttributeNoHandler("actions", i)
-         self.Buttons[i]:SetAttribute("checkmouseovercast", true)
-         self.Buttons[i]:SetAttribute("useOnKeyDown", true)
-         -- Set attribute to tell Consoleport not to manage hotkey text.
-         self.Buttons[i]:SetAttribute("ignoregamepadhotkey", true)
-
-         local parentOverlay = self.Buttons[i].HotKey:GetParent()
-         -- Custom range indicator
-         self.Buttons[i].chRangeDot = parentOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
-         self.Buttons[i].chRangeDot:SetText(RANGE_INDICATOR)
-         self.Buttons[i].chRangeDot:SetSize(self.Buttons[i]:GetWidth(), 16)
-         self.Buttons[i].chRangeDot:SetPoint("TOPLEFT", self.Buttons[i], "TOPLEFT")
-         self.Buttons[i].chRangeDot:SetJustifyH("CENTER")
-         self.Buttons[i].chRangeDot:Hide()
-         -- Custom range overlay
-         self.Buttons[i].chRangeOverlay = self.Buttons[i]:CreateTexture(nil, "ARTWORK", nil, 1)
-         self.Buttons[i].chRangeOverlay:SetAllPoints(self.Buttons[i].icon)
-         self.Buttons[i].chRangeOverlay:SetColorTexture(0, 0, 0, 0.5)
-         if self.Buttons[i].IconMask then
-            self.Buttons[i].chRangeOverlay:AddMaskTexture(self.Buttons[i].IconMask)
-         end
-         self.Buttons[i].chRangeOverlay:Hide()
-         
-         -- Custom hotkey
-         self.Buttons[i].chHotKey = parentOverlay:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
-         self.Buttons[i].chHotKey:SetText(RANGE_INDICATOR)
-         self.Buttons[i].chHotKey:SetSize(self.Buttons[i]:GetWidth(), 16)
-         self.Buttons[i].chHotKey:SetPoint("CENTER", cluster, "CENTER")
-         self.Buttons[i].chHotKey:SetJustifyH("CENTER")
-         self.Buttons[i].chHotKey:SetJustifyV("MIDDLE")
-         self.Buttons[i].chHotKey:SetDrawLayer("OVERLAY", 6)
-         self.Buttons[i].chHotKey:Hide()
-
-         -- "Hide" native hotkey
-         self.Buttons[i].HotKey:SetAlpha(0)
-               
-         self.Buttons[i].Name:ClearAllPoints()
-         self.Buttons[i].Name:SetPoint("TOP", self.Buttons[i], "TOP", 0, -5)
-         self.Buttons[i].Name:SetJustifyV("TOP")
-         self.Buttons[i].Name:SetDrawLayer("OVERLAY", 1)
-         
-         -- Run click notifiers
-         SecureHandlerWrapScript(self.Buttons[i], "OnClick", self.Buttons[i], [[
-            if self:GetAttribute("ClickNotifier") ~= nil then
-               self:RunAttribute("ClickNotifier", down)
-            end
-         ]])
-         
-         -- Block action for drag and drop, and resolve CAMERALOOKHOLD mouseover casting.
-         SecureHandlerWrapScript(self.Buttons[i], "PreClick", self.Buttons[i], [[
-            if down and IsShiftKeyDown() and self:IsUnderMouse(false) then
-               self:SetAttribute("type", nil)
-            elseif self:GetAttribute("type") == nil then
-               self:SetAttribute("type", "action")
-            end
-
-            local unit = nil
-            if down then
-               local GamePad = self:GetFrameRef('GamePadButtons')
-               if GamePad and GamePad:GetAttribute("Mouseover") and UnitExists("mouseover") then
-                  local slot = self:GetAttribute("action")
-                  if not slot then
-                     local page = self:GetAttribute("actionpage")
-                     local idx = self:GetAttribute("slotIndex")
-                     if page and idx then
-                        slot = idx + ((page - 1) * 12)
-                     end
-                  end
-                  if slot then
-                     local actionType, id = GetActionInfo(slot)
-                     local helpful, harmful = false, false
-                     if actionType == "spell" and id then
-                        helpful = IsSpellHelpful(id)
-                        harmful = IsSpellHarmful(id)
-                     elseif actionType == "item" and id then
-                        helpful = IsHelpfulItem(id)
-                        harmful = IsHarmfulItem(id)
-                     end
-                     if (helpful and PlayerCanAssist("mouseover")) or (harmful and PlayerCanAttack("mouseover")) then
-                        unit = "mouseover"
-                     end
-                  end
-               end
-            end
-            self:SetAttribute("unit", unit)
-
-            if self:GetAttribute("PreClickNotifier") ~= nil then
-               self:RunAttribute("PreClickNotifier", down)
-            end
-         ]])
+         self.Buttons[i] = cluster.buttons[k]
       end
    end
-   
-   for i,button in ipairs(self.Buttons) do
-      SecureHandlerSetFrameRef(self, 'ActionButton'..i, button)
+
+   for i, button in ipairs(self.Buttons) do
+      SecureHandlerSetFrameRef(self, 'ActionButton' .. i, button)
    end
    SecureHandlerSetFrameRef(self, 'ActionBar', self)
 end
 
 function HotbarMixin:RegisterHotbarButtons(RegisterFunc)
-   for i,button in ipairs(self.Buttons) do
+   for _, button in ipairs(self.Buttons) do
       RegisterFunc(button)
    end
 end
 
 function HotbarMixin:AddOverrideKeyBindings(ConfigBindings, ExpBindings)
-   for i,button in ipairs(self.Buttons) do
+   for i, button in ipairs(self.Buttons) do
       local index = button.slotIndex or i
-      local list = ConfigBindings["HOTBARBTN"..index]
-      for j, key in ipairs(list) do
-         button:SetAttribute('over_key'..j, key[1])
-         button:SetAttribute('over_hotkey'..j, key[2])
-      end
-      if ExpBindings and ExpBindings["HOTBARBTN"..index] then
-         for j, key in ipairs(ExpBindings["HOTBARBTN"..index]) do
-            button:SetAttribute('exp_key'..j, key[1])
-            button:SetAttribute('exp_hotkey'..j, key[2])
-         end
-      end
-      button:SetAttribute("numbindings", #list)
-      button.chHotKey:SetText(RANGE_INDICATOR)
-      button.chHotKey:Hide()
+      local keyName = "HOTBARBTN" .. index
+      local list = ConfigBindings[keyName]
+      local expList = ExpBindings and ExpBindings[keyName] or nil
+      HotbarButton.SetOverrideBindings(button, list, expList)
    end
 end
+
+-------------------------------------------------------------------------------
+-- Secure Handlers
+-------------------------------------------------------------------------------
 
 function HotbarMixin:AddBindingFunc()
    self:SetAttribute('SetHotbarBindings', [[
@@ -380,7 +164,7 @@ function HotbarMixin:AddBindingFunc()
       if mainActive then
          local mainExpanded = (expanded ~= 0 and activestate == expActive)
          for i = 1, 8 do
-            local b = self:GetFrameRef('ActionButton'..i)
+            local b = self:GetFrameRef('ActionButton' .. i)
             if b then
                b:ClearBindings()
                if not mainExpanded then
@@ -396,7 +180,7 @@ function HotbarMixin:AddBindingFunc()
       if expIsActive then
          local prefix = (expanded ~= 0) and 'exp_key' or 'over_key'
          for i = 9, 12 do
-            local b = self:GetFrameRef('ActionButton'..i)
+            local b = self:GetFrameRef('ActionButton' .. i)
             if b then
                b:ClearBindings()
                local key = b:GetAttribute(prefix .. modifier)
@@ -420,58 +204,80 @@ function HotbarMixin:AddPageHandler()
       local condOut = self:GetAttribute("condOut")
       local condStart = (condCluster - 1) * 4 + 1
       local condEnd = condStart + 3
+      local isPossess = self:GetAttribute("isPossess")
       for i = 1, 12 do
          local b = self:GetFrameRef("ActionButton" .. i)
          if b then
-            local slot
+            local targetPage, logicalIdx
             if condCluster > 0 and condPage > 0 and i >= condStart and i <= condEnd then
-               slot = (condPage - 1) * 12 + 9 + (i - condStart)
+               targetPage = condPage
+               logicalIdx = 9 + (i - condStart)
             elseif condOut and i >= 9 then
-               slot = (basePage - 1) * 12 + i
+               targetPage = basePage
+               logicalIdx = i
             else
-               slot = (page - 1) * 12 + i
+               targetPage = page
+               logicalIdx = i
+            end
+            local slot
+            if slotMain and not isPossess then
+               if logicalIdx <= 8 then
+                  local m = slotMain[targetPage]
+                  if m then
+                     slot = m + slotOff[logicalIdx]
+                  end
+               else
+                  local e = slotExp[targetPage]
+                  if e then
+                     slot = e + (logicalIdx - 9)
+                  end
+               end
+            end
+            if not slot then
+               slot = (targetPage - 1) * 12 + logicalIdx
             end
             b:SetAttribute("action", slot)
          end
       end
    ]])
    self:SetAttribute("_onstate-page", [[
-   local isPossess = (newstate == "possess" or newstate == "11")
-   if isPossess then
-      if HasVehicleActionBar() then
-         newstate = GetVehicleBarIndex()
-      elseif HasOverrideActionBar() then
-         newstate = GetOverrideBarIndex()
-      elseif HasTempShapeshiftActionBar() then
-         newstate = GetTempShapeshiftBarIndex()
-      elseif HasBonusActionBar() then
-         newstate = GetBonusBarIndex()
-      else
-         newstate = nil
+      local isPossess = (newstate == "possess" or newstate == "11")
+      if isPossess then
+         if HasVehicleActionBar() then
+            newstate = GetVehicleBarIndex()
+         elseif HasOverrideActionBar() then
+            newstate = GetOverrideBarIndex()
+         elseif HasTempShapeshiftActionBar() then
+            newstate = GetTempShapeshiftBarIndex()
+         elseif HasBonusActionBar() then
+            newstate = GetBonusBarIndex()
+         else
+            newstate = nil
+         end
+         if not newstate then
+            print("Unknown page state")
+            newstate = 12
+         end
       end
-      if not newstate then
-         print("Unknown page state")
-         newstate = 12
+      for i = 1, 12 do
+         local button = self:GetFrameRef('ActionButton' .. i)
+         button:SetAttribute('actionpage', newstate)
       end
-   end
-   for i = 1, 12 do
-      local button = self:GetFrameRef('ActionButton'..i)
-      button:SetAttribute('actionpage', newstate)
-   end
-   
-   self:SetAttribute('actionpage', newstate)
-   self:RunAttribute("UpdateButtonActions")
 
-   local numPage = tonumber(newstate) or 0
-   local basePage = tonumber(self:GetAttribute("pageindex")) or 0
-   local isShift = (not isPossess) and (numPage > 0) and (numPage ~= basePage)
-   self:SetAttribute("isConditionalShift", isShift)
-   self:SetAttribute("shiftedPage", isShift and numPage or 0)
+      self:SetAttribute('actionpage', newstate)
+      self:SetAttribute('isPossess', isPossess)
+      self:RunAttribute("UpdateButtonActions")
 
-   local chb = self:GetFrameRef("Crosshotbar")
-   if chb and chb:GetAttribute("UpdateCondLayout") then
-      chb:RunAttribute("UpdateCondLayout")
-   end
+      local numPage = tonumber(newstate) or 0
+      local basePage = tonumber(self:GetAttribute("pageindex")) or 0
+      local isShift = (not isPossess) and (numPage > 0) and (numPage ~= basePage)
+      self:SetAttribute("isConditionalShift", isShift)
+      self:SetAttribute("shiftedPage", isShift and numPage or 0)
+
+      local chb = self:GetFrameRef("Crosshotbar")
+      if chb and chb:GetAttribute("UpdateCondLayout") then
+         chb:RunAttribute("UpdateCondLayout")
+      end
    ]])
 end
 
@@ -492,70 +298,9 @@ function HotbarMixin:AddCondLayoutHandler()
    ]])
 end
 
-local function ClearButtonPushed(button)
-   if button.SetButtonState and button:GetButtonState() == "PUSHED" then
-      button:SetButtonState("NORMAL")
-   end
-   if button.PushedTexture then
-      button.PushedTexture:Hide()
-   end
-   local pt = button.GetPushedTexture and button:GetPushedTexture()
-   if pt and pt ~= button.PushedTexture then
-      pt:Hide()
-   end
-end
-
-function HotbarMixin:UpdateVisibility(mainVisible, expVisible, mainExpanded, expExpanded)
-   for i = 1, 8 do
-      local button = self.Buttons[i]
-      if mainVisible then
-         if mainExpanded == 1 then
-            button:SetAlpha(self.ExpandedAlpha2)
-            button.icon:SetDesaturated(self.DesatExpanded)
-            button.cooldown:SetDrawBling(false)
-            ClearButtonPushed(button)
-         else
-            button:SetAlpha(1.0)
-            button.icon:SetDesaturated(false)
-            button.cooldown:SetDrawBling(self.PulseEnabled)
-         end
-      else
-         button:SetAlpha(0)
-         button.cooldown:SetDrawBling(false)
-         ClearButtonPushed(button)
-      end
-   end
-
-   for i = 9, 12 do
-      local button = self.Buttons[i]
-      if expVisible then
-         if expExpanded == 1 then
-            button:SetAlpha(1.0)
-            button.cooldown:SetDrawBling(self.PulseEnabled)
-         else
-            button:SetAlpha(self.ExpandedAlpha1)
-            button.cooldown:SetDrawBling(self.ExpandedAlpha1 ~= 0)
-            ClearButtonPushed(button)
-         end
-      else
-         button:SetAlpha(0)
-         button.cooldown:SetDrawBling(false)
-         ClearButtonPushed(button)
-      end
-   end
-
-   if not mainVisible then
-      if self.Highlights[1] then self.Highlights[1]:SetAlpha(0.0) end
-      if self.Highlights[2] then self.Highlights[2]:SetAlpha(0.0) end
-   end
-   if not expVisible then
-      if self.Highlights[3] then self.Highlights[3]:SetAlpha(0.0) end
-   end
-end
-
 function HotbarMixin:AddVisibilityHandler()
    --[[
-      Changes for Midnight are removing the spell alert when hidding buttons.
+      Changes for Midnight are removing the spell alert when hiding buttons.
       To workaround this issue the following function will change the Alpha
       and MouseEnable to simulate a hide until a better solution is found.
    --]]
@@ -577,7 +322,7 @@ function HotbarMixin:AddVisibilityHandler()
             scale = (mainActive and mainExpanded == 0) and 1.10 or 0.90
          end
          for c = 1, 2 do
-            local cluster = self:GetFrameRef('Cluster'..c)
+            local cluster = self:GetFrameRef('Cluster' .. c)
             if cluster then
                cluster:SetScale(scale)
             end
@@ -595,7 +340,7 @@ function HotbarMixin:AddVisibilityHandler()
       self:CallMethod("UpdateVisibility", mainVisible, expVisible, mainExpanded, expanded)
 
       for i = 1, 8 do
-         local button = self:GetFrameRef('ActionButton'..i)
+         local button = self:GetFrameRef('ActionButton' .. i)
          if mainVisible then
             if mainExpanded == 1 then
                button:Disable()
@@ -610,7 +355,7 @@ function HotbarMixin:AddVisibilityHandler()
       end
 
       for i = 9, 12 do
-         local button = self:GetFrameRef('ActionButton'..i)
+         local button = self:GetFrameRef('ActionButton' .. i)
          if expVisible then
             if expShow then
                button:Enable()
@@ -627,7 +372,9 @@ function HotbarMixin:AddVisibilityHandler()
       self:SetAttribute('visibility', mainVisible)
       self:SetAttribute('expVisibility', expVisible)
    ]])
-   self:SetAttribute('_onstate-hotbar-visibility', [[
+
+   self:SetAttribute('SetTriggerState', [[
+      local newstate, rawExpanded, forceRefresh = ...
       local activestate = self:GetAttribute("activestate")
       local dimstate    = self:GetAttribute("dimstate")
       local idlestate   = self:GetAttribute("idlestate")
@@ -636,6 +383,19 @@ function HotbarMixin:AddVisibilityHandler()
       local expIdle     = self:GetAttribute("expIdle")
       local expAlways   = self:GetAttribute("expAlwaysVisible")
       local laststate   = self:GetAttribute("currentstate")
+      local prevVis     = self:GetAttribute("visibility")
+      local prevExpVis  = self:GetAttribute("expVisibility")
+      local prevExp     = self:GetAttribute("expanded") or 0
+
+      local enable = prevExp
+      if rawExpanded ~= nil then
+         local expType = self:GetAttribute("expType") or 0
+         enable = 0
+         if rawExpanded ~= 0 and (expType == 0 or rawExpanded == expType) then
+            enable = 1
+         end
+         self:SetAttribute("expanded", enable)
+      end
 
       self:SetAttribute("currentstate", newstate)
 
@@ -644,15 +404,26 @@ function HotbarMixin:AddVisibilityHandler()
       local expIsActive = (newstate == expActive)
       local expVisible  = expAlways or expIsActive or (newstate == expIdle) or (newstate == expDim)
 
-      if not mainActive and (laststate == activestate or laststate == 99) then
+      local wasMainActive = (laststate == activestate or laststate == 99)
+      local wasExpActive  = (laststate == expActive or laststate == 99)
+
+      if not forceRefresh and laststate ~= 99
+         and not mainVisible and not expVisible
+         and not prevVis and not prevExpVis
+         and not wasMainActive and not wasExpActive
+      then
+         return
+      end
+
+      if not mainActive and wasMainActive then
          for i = 1, 8 do
-            local b = self:GetFrameRef('ActionButton'..i)
+            local b = self:GetFrameRef('ActionButton' .. i)
             if b then b:ClearBindings() end
          end
       end
-      if not expIsActive and (laststate == expActive or laststate == 99) then
+      if not expIsActive and wasExpActive then
          for i = 9, 12 do
-            local b = self:GetFrameRef('ActionButton'..i)
+            local b = self:GetFrameRef('ActionButton' .. i)
             if b then b:ClearBindings() end
          end
       end
@@ -660,41 +431,56 @@ function HotbarMixin:AddVisibilityHandler()
       self:RunAttribute("SetVisibility", mainVisible, expVisible)
       if mainActive or expIsActive then
          self:RunAttribute("SetHotbarBindings")
-      else
+      elseif forceRefresh or wasMainActive or wasExpActive or (enable ~= prevExp) then
          self:CallMethod("UpdateHotkeys")
       end
+   ]])
+
+   self:SetAttribute('_onstate-hotbar-visibility', [[
+      self:RunAttribute("SetTriggerState", newstate, nil, true)
    ]])
 end
 
 function HotbarMixin:AddModHandler()
    self:SetAttribute('_onstate-hotbar-modifier', [[
-      self:SetAttribute("modifier", 1+newstate)
-      self:RunAttribute("SetHotbarBindings")
-   ]])
-end
-
-function HotbarMixin:AddExpandHandler()
-   self:SetAttribute('_onstate-hotbar-expanded', [[
-      local mainVisible = self:GetAttribute('visibility')
-      local expVisible  = self:GetAttribute('expVisibility')
-      local expType     = self:GetAttribute('expType') or 0
-
-      local enable = 0
-      if newstate ~= 0 then
-         if expType == 0 or newstate == expType then
-            enable = 1
-         end
+      local nextMod = 1 + newstate
+      if self:GetAttribute("modifier") == nextMod then
+         return
       end
-      self:SetAttribute("expanded", enable)
+      self:SetAttribute("modifier", nextMod)
 
-      if mainVisible or expVisible then
-         self:RunAttribute("SetVisibility", mainVisible, expVisible)
+      local currentstate = self:GetAttribute("currentstate") or 0
+      local activestate  = self:GetAttribute("activestate")
+      local expActive    = self:GetAttribute("expActive")
+      if currentstate ~= 0 and (currentstate == activestate or currentstate == expActive) then
+         self:RunAttribute("SetHotbarBindings")
       end
    ]])
 end
 
-local function RoundPixel(x)
-   return x >= 0 and math.floor(x + 0.5) or math.ceil(x - 0.5)
+-------------------------------------------------------------------------------
+-- Visuals, Layout & Config
+-------------------------------------------------------------------------------
+
+function HotbarMixin:UpdateVisibility(mainVisible, expVisible, mainExpanded, expExpanded)
+   local mainAlpha = (mainExpanded == 1) and self.ExpandedAlpha2 or 1.0
+   local mainBling = (mainExpanded ~= 1) and self.PulseEnabled or false
+   local mainClear = (mainExpanded == 1)
+   local mainDesat = (mainExpanded == 1) and self.DesatExpanded or false
+
+   for c = 1, 2 do
+      self.Clusters[c]:SetVisualState(mainVisible, mainAlpha, mainBling, mainClear, mainDesat)
+   end
+
+   local expAlpha = (expExpanded == 1) and 1.0 or self.ExpandedAlpha1
+   local expBling
+   if expExpanded == 1 then
+      expBling = self.PulseEnabled
+   else
+      expBling = (self.ExpandedAlpha1 ~= 0)
+   end
+   local expClear = (expExpanded ~= 1)
+   self.Clusters[3]:SetVisualState(expVisible, expAlpha, expBling, expClear, nil)
 end
 
 function HotbarMixin:UpdateHotbar()
@@ -719,44 +505,7 @@ function HotbarMixin:UpdateHotbar()
    self:SetSize(mxw * 12 - 4, mxh)
 
    for c = 1, 3 do
-      local slotPos = CLUSTER_SLOTS[slotKeys[c]]
-      local anchor  = self.Anchors[c]
-      local cluster = self.Clusters[c]
-      anchor:ClearAllPoints()
-      anchor:SetPoint("CENTER", self, "CENTER", RoundPixel(slotPos[1] * mxw), RoundPixel(slotPos[2] * mxh))
-
-      cluster:SetSize(RoundPixel(3.0 * mxw), RoundPixel(2.2 * mxh))
-      cluster:ClearAllPoints()
-      cluster:SetPoint("CENTER", anchor, "CENTER", 0, 0)
-
-      local highlight = self.Highlights[c]
-      if highlight then
-         highlight:SetSize(RoundPixel(4.35 * mxw), RoundPixel(3.25 * mxh))
-         highlight:SetFrameStrata("LOW")
-         highlight:ClearAllPoints()
-         highlight:SetPoint("CENTER", cluster, "CENTER", 0, 0)
-         highlight:SetFrameLevel(0)
-      end
-
-      for k = 1, 4 do
-         local i = (c - 1) * 4 + k
-         local button = self.Buttons[i]
-         local dOff = DIAMOND_OFFSETS[k]
-         local rOff = RANGEDOT_OFFSETS[k]
-
-         button:SetScale(1.0)
-         button:ClearAllPoints()
-         button:SetPoint("CENTER", cluster, "CENTER", RoundPixel(dOff[1] * mxw), RoundPixel(dOff[2] * mxh))
-
-         button.chHotKey:SetJustifyH("CENTER")
-         button.chHotKey:SetJustifyV("MIDDLE")
-         button.chHotKey:ClearAllPoints()
-         button.chHotKey:SetPoint("CENTER", cluster, "CENTER", RoundPixel(dOff[1] * mxw / 3), RoundPixel(dOff[2] * mxh / 3))
-
-         button.chRangeDot:SetJustifyH("CENTER")
-         button.chRangeDot:ClearAllPoints()
-         button.chRangeDot:SetPoint("CENTER", button, "CENTER", RoundPixel(rOff[1] * mxw), RoundPixel(rOff[2] * mxh))
-      end
+      self.Clusters[c]:UpdateLayout(self, slotKeys[c], mxw, mxh)
    end
 end
 
@@ -776,69 +525,29 @@ function HotbarMixin:UpdateHotkeys()
    local mainIsActive = mainVisible and currentstate ~= 0 and currentstate == activestate
    local expIsActive  = expVisible and currentstate ~= 0 and currentstate == expActive
    local mainExpanded = (expanded ~= 0 and activestate == expActive)
-   local highlights   = { false, false, false }
 
-   for i = 1, 8 do
-      local button = self.Buttons[i]
-      if mainIsActive and not mainExpanded then
-         local key = button:GetAttribute('over_hotkey' .. modifier)
-         if key and key ~= "" then
-            button.chHotKey:Show()
-            button.chHotKey:SetText(key)
-            if i < 5 then
-               highlights[1] = true
-            else
-               highlights[2] = true
-            end
-         else
-            button.chHotKey:Hide()
-            ClearButtonPushed(button)
-         end
-      else
-         button.chHotKey:Hide()
-         ClearButtonPushed(button)
-      end
+   local showMainKeys = mainIsActive and not mainExpanded
+   for c = 1, 2 do
+      self.Clusters[c]:UpdateHotkeys(showMainKeys, 'over_hotkey', modifier, 1.0)
    end
 
    local expPrefix = (expanded ~= 0) and 'exp_hotkey' or 'over_hotkey'
-   for i = 9, 12 do
-      local button = self.Buttons[i]
-      if expIsActive then
-         local key = button:GetAttribute(expPrefix .. modifier)
-         if key and key ~= "" then
-            button.chHotKey:Show()
-            button.chHotKey:SetText(key)
-            highlights[3] = true
-         else
-            button.chHotKey:Hide()
-            ClearButtonPushed(button)
-         end
-      else
-         button.chHotKey:Hide()
-         ClearButtonPushed(button)
-      end
-   end
-
-   for i = 1, 2 do
-      local highlight = self.Highlights[i]
-      if highlight then
-         highlight:SetAlpha((mainIsActive and highlights[i]) and 1.0 or 0.0)
-      end
-   end
-   if self.Highlights[3] then
-      if expIsActive and highlights[3] then
-         if expanded == 0 then
-            self.Highlights[3]:SetAlpha(self.ExpandedAlpha1 or 0.0)
-         else
-            self.Highlights[3]:SetAlpha(1.0)
-         end
-      else
-         self.Highlights[3]:SetAlpha(0.0)
-      end
-   end
+   local expHLAlpha = (expanded == 0) and (self.ExpandedAlpha1 or 0.0) or 1.0
+   self.Clusters[3]:UpdateHotkeys(expIsActive, expPrefix, modifier, expHLAlpha)
 end
 
-local CROSSHOTBAR_SHOW_GRID_REASON = 256
+-- begin: Expanded alpha helpers
+-- Used by: ShowGrid, ApplyConfig
+local EXPANDED_ALPHA_MAP = {
+   HIDE = 0.0,
+   FADE = 0.5,
+   SHOW = 1.0,
+}
+
+local function GetExpandedAlpha(wxhbType)
+   return EXPANDED_ALPHA_MAP[wxhbType] or 0.5
+end
+-- end: Expanded alpha helpers
 
 function HotbarMixin:ShowGrid(enable, pinButtons)
    local currentstate = self:GetAttribute("currentstate")
@@ -846,24 +555,11 @@ function HotbarMixin:ShowGrid(enable, pinButtons)
    if enable then
       self.ExpandedAlpha1 = 1.0
       self:SetAttribute("wxhbtype", "SHOW")
-      self:SetAttribute("state-hotbar-visibility", currentstate)
-      self:UpdateHotkeys()
    else
-      if config.Hotbar.WXHBType == "HIDE" then
-         self.ExpandedAlpha1 = 0.0
-      end
-
-      if config.Hotbar.WXHBType == "FADE" then
-         self.ExpandedAlpha1 = 0.5
-      end
-
-      if config.Hotbar.WXHBType == "SHOW" then
-         self.ExpandedAlpha1 = 1.0
-      end
+      self.ExpandedAlpha1 = GetExpandedAlpha(config.Hotbar.WXHBType)
       self:SetAttribute("wxhbtype", config.Hotbar.WXHBType)
-      self:SetAttribute("state-hotbar-visibility", currentstate)
-      self:UpdateHotkeys()
    end
+   self:SetAttribute("state-hotbar-visibility", currentstate)
 
    local showButtonGrid = (enable and pinButtons) and true or false
    if self.Buttons then
@@ -879,57 +575,16 @@ function HotbarMixin:OnEvent(event, ...)
    if event == "PLAYER_ENTERING_WORLD" then
       local isInitialLogin, isReloadingUi = ...
       if isInitialLogin or isReloadingUi then
-
-         --[[
-            Range overlay mask updates for Masque changes.
-            Cooldown pulse/bling is not hidden with SetAlpha
-            The following callbacks attempt to detect and handle
-            changes to button pulse enablement in a Masque group.
-         --]]
-         
-         local function handleMasqueUpdates()
-            self.PulseEnabled = false
-            local buttons = self.Buttons
-            for i, button in ipairs(buttons) do
-               local overlay = button and button.chRangeOverlay
-               if not overlay then return end
-
-               if overlay.GetNumMaskTextures then
-                  for i = overlay:GetNumMaskTextures(), 1, -1 do
-                     local oldMask = overlay:GetMaskTexture(i)
-                     if oldMask then
-                        overlay:RemoveMaskTexture(oldMask)
-                     end
-                  end
-               end
-
-               if button.icon and button.icon.GetNumMaskTextures then
-                  for i = 1, button.icon:GetNumMaskTextures() do
-                     local mask = button.icon:GetMaskTexture(i)
-                     if mask then
-                        overlay:AddMaskTexture(mask)
-                     end
-                  end
-               elseif button.IconMask then
-                  overlay:AddMaskTexture(button.IconMask)
-               end
-               
-               if button.cooldown ~= nil then
-                  if button.cooldown:GetDrawBling() then
-                     self.PulseEnabled = true
-                  end
-               end
-            end
-            local visibility = self:GetAttribute("visibility")
+         local function HandleMasqueUpdates()
+            self.PulseEnabled = HotbarButton.SyncMasqueMasks(self.Buttons)
          end
-         
-         ThemeManager:addButtons(self.Buttons, self.Type, handleMasqueUpdates)
-         handleMasqueUpdates()
+
+         HotbarButton.RegisterMasqueGroup(self.Buttons, self.Type, HandleMasqueUpdates)
+         HandleMasqueUpdates()
          -- Re-measure after Masque skins buttons in case button size changed.
          self:UpdateHotbar()
       end
-   elseif (event == "UPDATE_BINDINGS" or
-           event == "GAME_PAD_ACTIVE_CHANGED") then
+   elseif event == "UPDATE_BINDINGS" or event == "GAME_PAD_ACTIVE_CHANGED" then
       self:UpdateHotkeys()
    end
 end
@@ -938,9 +593,12 @@ function HotbarMixin:ApplyConfig()
    local pageprefix = config.Hotbar[string.gsub(self.Type, 'Hotbar', 'PagePrefix')]
    local pageindex = config.Hotbar[string.gsub(self.Type, 'Hotbar', 'PageIndex')]
    local currentstate = self:GetAttribute("currentstate")
-   
+
    self:SetAttribute('pageprefix', pageprefix)
    self:SetAttribute('pageindex', pageindex)
+   if addon.ActionSlots then
+      addon.ActionSlots.ApplyBarAttributes(self)
+   end
 
    local curPage = tonumber(self:GetAttribute("actionpage")) or 0
    if curPage == pageindex then
@@ -953,21 +611,8 @@ function HotbarMixin:ApplyConfig()
       end
    ]])
 
-   self:AddModHandler()
+   self.ExpandedAlpha1 = GetExpandedAlpha(config.Hotbar.WXHBType)
 
-   self.ExpandedAlpha1 = 0.5 
-   if config.Hotbar.WXHBType == "HIDE" then
-      self.ExpandedAlpha1 = 0.0
-   end
-
-   if config.Hotbar.WXHBType == "FADE" then
-      self.ExpandedAlpha1 = 0.5
-   end
-
-   if config.Hotbar.WXHBType == "SHOW" then
-      self.ExpandedAlpha1 = 1.0
-   end
-   
    local is8Btn = (config.Hotbar.WXHBSize == "8BTN")
    self:SetAttribute("expAlwaysVisible", is8Btn)
    if is8Btn and self.Type == "LRHotbar" then
@@ -993,5 +638,4 @@ function HotbarMixin:ApplyConfig()
    self:SetHotbarLayout(config.Hotbar.DDAAType, config.Hotbar.WXHBSize)
    self:SetAttribute("wxhbtype", config.Hotbar.WXHBType)
    self:SetAttribute("state-hotbar-visibility", currentstate)
-   self:UpdateHotkeys()
 end

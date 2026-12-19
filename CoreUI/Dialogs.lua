@@ -23,7 +23,9 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
    self:CloseActiveMenus()
 
    if not colorPickerPopup then
-      local cp = CreateFrame("Frame", ADDON .. "ColorPickerFrame", UIParent, "CrossHotbarTitledDialogTemplate")
+      local cp = CreateFrame(
+         "Frame", ADDON .. "ColorPickerFrame", UIParent, "CrossHotbarTitledDialogTemplate"
+      )
       cp:SetSize(280, 250)
       cp:SetPoint("CENTER")
       cp:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -31,7 +33,6 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
       cp.CloseButton:SetScript("OnClick", function()
          cp.cancelBtn:Click()
       end)
-      CoreUI:RegisterModal(cp, true)
 
       -- Live New vs Original swatch preview
       local newSwatch = cp:CreateTexture(nil, "ARTWORK")
@@ -309,6 +310,7 @@ function CoreUI:OpenColorPicker(initR, initG, initB, onChanged)
       cp:SetScript("OnHide", function(selfCp)
          selfCp.heldDir = nil
       end)
+      CoreUI:RegisterModal(cp, true)
 
       colorPickerPopup = cp
    end
@@ -329,12 +331,14 @@ end
 
 local confirmPopup = nil
 
-function CoreUI:ConfirmDialog(message, onConfirm)
+function CoreUI:ConfirmDialog(message, onConfirm, confirmText)
    self:CloseActiveMenus()
 
    if not confirmPopup then
-      local dlg = CreateFrame("Frame", ADDON .. "ConfirmDialogFrame", UIParent, "CrossHotbarDialogTemplate")
-      dlg:SetSize(300, 120)
+      local dlg = CreateFrame(
+         "Frame", ADDON .. "ConfirmDialogFrame", UIParent, "CrossHotbarDialogTemplate"
+      )
+      dlg:SetSize(340, 120)
       dlg:SetPoint("CENTER")
       dlg:SetFrameStrata("FULLSCREEN_DIALOG")
       CoreUI:RegisterModal(dlg, true)
@@ -418,6 +422,8 @@ function CoreUI:ConfirmDialog(message, onConfirm)
    end
 
    confirmPopup.msgText:SetText(message)
+   confirmPopup.yesBtn:SetText(confirmText or locale.COMMON_DELETE)
+   confirmPopup:SetHeight(math.max(120, confirmPopup.msgText:GetStringHeight() + 72))
    confirmPopup.onConfirm = onConfirm
    confirmPopup.col = 2
    confirmPopup:UpdateFocus()
@@ -434,12 +440,13 @@ function CoreUI:ShowReloadNotice()
    if InCombatLockdown() then return end
 
    if not reloadPopup then
-      local dlg = CreateFrame("Frame", ADDON .. "ReloadNoticeFrame", UIParent, "CrossHotbarDialogTemplate")
+      local dlg = CreateFrame(
+         "Frame", ADDON .. "ReloadNoticeFrame", UIParent, "CrossHotbarDialogTemplate"
+      )
       dlg:SetSize(360, 128)
       dlg:SetPoint("CENTER")
       dlg:SetFrameStrata("FULLSCREEN_DIALOG")
       tinsert(UISpecialFrames, dlg:GetName())
-      CoreUI:RegisterModal(dlg, false)
 
       local msgText = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
       msgText:SetPoint("TOPLEFT", 20, -20)
@@ -447,7 +454,9 @@ function CoreUI:ShowReloadNotice()
       msgText:SetJustifyH("CENTER")
       dlg.msgText = msgText
 
-      local okBtn = CreateFrame("Button", ADDON .. "ReloadNoticeOkayButton", dlg, "UIPanelButtonTemplate")
+      local okBtn = CreateFrame(
+         "Button", ADDON .. "ReloadNoticeOkayButton", dlg, "UIPanelButtonTemplate"
+      )
       okBtn:SetSize(100, 24)
       okBtn:SetPoint("BOTTOM", 0, 16)
       okBtn:SetText(locale.COMMON_OKAY)
@@ -479,7 +488,10 @@ function CoreUI:ShowReloadNotice()
 
       dlg:RegisterEvent("PLAYER_REGEN_ENABLED")
       dlg:HookScript("OnEvent", function(selfDlg, event)
-         if event == "PLAYER_REGEN_ENABLED" and selfDlg.pendingClearBindings and not selfDlg:IsShown() then
+         if event == "PLAYER_REGEN_ENABLED"
+            and selfDlg.pendingClearBindings
+            and not selfDlg:IsShown()
+         then
             selfDlg.pendingClearBindings = nil
             ClearOverrideBindings(selfDlg)
          end
@@ -487,9 +499,6 @@ function CoreUI:ShowReloadNotice()
 
       dlg:SetScript("OnShow", function(selfDlg)
          selfDlg.pendingClearBindings = nil
-         if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
-            addon.GamePad:UpdateMouseLookForMenus()
-         end
          if not InCombatLockdown() then
             selfDlg:SetPropagateKeyboardInput(false)
             local padActions = addon.Config and addon.Config.PadActions
@@ -509,11 +518,9 @@ function CoreUI:ShowReloadNotice()
             selfDlg.pendingClearBindings = nil
             ClearOverrideBindings(selfDlg)
          end
-         if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
-            addon.GamePad:UpdateMouseLookForMenus()
-         end
       end)
 
+      CoreUI:RegisterModal(dlg, false)
       reloadPopup = dlg
    end
 

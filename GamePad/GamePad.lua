@@ -21,9 +21,11 @@ addon.GamePadMixin = {
    -- GamePadLookMixin
    MouseLookEnabled = true,
    GamePadLookEnabled = true,
-   GamePadLookHold = false,   
+   GamePadLookHold = false,
    GamePadMouseMode = false,
    GamePadCursorEnabled = false,
+   CameraLookOff = false,
+   GamePadClickCached = false,
    MouseLookState = false,
    MouseStatusFrame = nil,
    GamePadLeftClickCache = "PADLTRIGGER",
@@ -106,6 +108,7 @@ function GamePadMixin:OnEvent(event, ...)
       self:UpdateActionBarFocusedState()
    elseif event == 'PLAYER_REGEN_DISABLED' then
       self:UpdateActionBarFocusedState(true)
+      self:SyncGamePadCVars(true, false)
       self:EditMode(false)
    elseif event == 'CURRENT_SPELL_CAST_CHANGED' then
       self:OnSpellTarget()
@@ -122,6 +125,7 @@ function GamePadMixin:ApplyConfig()
 end
 
 function GamePadMixin:ConfigGamePad()
+   self.configuringGamePad = true
    self.EnableSounds = false
    self.MouseLookEnabled = config.GamePad.MouseLook
    self.GamePadLookEnabled = config.GamePad.GamePadLook
@@ -132,9 +136,8 @@ function GamePadMixin:ConfigGamePad()
    elseif config.GamePad.CVSetup ~= self.appliedCVSetup then
       local wasEnabled = self.appliedCVSetup
       self.appliedCVSetup = config.GamePad.CVSetup
-      if wasEnabled and not config.GamePad.CVSetup
-         and addon.ConfigUI and addon.ConfigUI.MarkReloadRequired then
-         addon.ConfigUI:MarkReloadRequired()
+      if wasEnabled and not config.GamePad.CVSetup then
+         addon.Events:TriggerEvent("RELOAD_REQUIRED")
       end
    end
 
@@ -205,6 +208,7 @@ function GamePadMixin:ConfigGamePad()
    if self.GamePadLookEnabled then
       self:SetGamePadMouse(self.GamePadMouseMode)
    end
+   self.configuringGamePad = false
    self.EnableSounds = true
 end
 
@@ -289,7 +293,8 @@ function GamePadMixin:ConfigActions()
       elseif self.ModifierActions[ attributes["ACTION"] ] then
          if self[button.."Button"] ~= nil then
             self[button.."Button"]:SetAttribute("BINDING", attributes.BIND)
-            self[button.."Button"]:SetAttribute("ACTION", self.ModifierActions[ attributes["ACTION" ] ])
+            self[button.."Button"]:SetAttribute(
+               "ACTION", self.ModifierActions[ attributes["ACTION"] ])
          end
       end
 
@@ -297,13 +302,17 @@ function GamePadMixin:ConfigActions()
          if self.ModifierActions[ attributes[modifier .. "ACTION"] ] then
             if self[button.."Button"] ~= nil then
                self[button.."Button"]:SetAttribute(modifier .. "BINDING", attributes.BIND)
-               self[button.."Button"]:SetAttribute(modifier .. "ACTION", self.ModifierActions[ attributes[modifier .. "ACTION" ] ])
+               self[button.."Button"]:SetAttribute(
+                  modifier .. "ACTION",
+                  self.ModifierActions[ attributes[modifier .. "ACTION"] ])
             end
          end
          if self.ModifierActions[ attributes[modifier .. "TRIGACTION"] ] then
             if self[button.."Button"] ~= nil then
                self[button.."Button"]:SetAttribute(modifier .. "TRIGBINDING", attributes.BIND)
-               self[button.."Button"]:SetAttribute(modifier .. "TRIGACTION", self.ModifierActions[ attributes[modifier .. "TRIGACTION"] ])
+               self[button.."Button"]:SetAttribute(
+                  modifier .. "TRIGACTION",
+                  self.ModifierActions[ attributes[modifier .. "TRIGACTION"] ])
             end
          end
       end
@@ -311,7 +320,8 @@ function GamePadMixin:ConfigActions()
       if self.ModifierActions[attributes.TRIGACTION] then
          if self[button.."Button"] ~= nil then
             self[button.."Button"]:SetAttribute("TRIGBINDING", attributes.BIND)
-            self[button.."Button"]:SetAttribute("TRIGACTION", self.ModifierActions[attributes.TRIGACTION])
+            self[button.."Button"]:SetAttribute(
+               "TRIGACTION", self.ModifierActions[attributes.TRIGACTION])
          end
       end
       self:SetAttribute(button, attributes.BIND)
@@ -334,11 +344,13 @@ local InitGamePad = function()
    local parent = addon.parentFrame
    local GamePad = CreateFrame("Frame", ADDON .. "GamePadFrame",
                                       parent, "SecureHandlerStateTemplate" )
-   Mixin(GamePad, addon.GamePadMixin, addon.GamePadButtonsMixin, addon.GamePadLookMixin, addon.GamePadActionsMixin, addon.GamePadEditMixin, addon.GamePadSyncMixin)
+   Mixin(GamePad, addon.GamePadMixin, addon.GamePadButtonsMixin,
+         addon.GamePadLookMixin, addon.GamePadActionsMixin,
+         addon.GamePadEditMixin, addon.GamePadSyncMixin)
    addon.GamePad = GamePad
    
    GamePad:SetFrameStrata("BACKGROUND")
-   GamePad:SetPoint("TOP", parent:GetName(), "LEFT", 0, 0)
+   GamePad:SetPoint("TOP", parent, "LEFT", 0, 0)
    GamePad:HookScript("OnEvent", GamePad.OnEvent)
    GamePad:Hide()
    GamePad:OnLoad()

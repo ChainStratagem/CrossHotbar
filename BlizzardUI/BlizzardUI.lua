@@ -104,10 +104,8 @@ local function RequestBindingRefresh()
 end
 
 local function IsCrossHotbarModalOpen()
-   return (WXHBCrosshotbarBindingDialogFrame and WXHBCrosshotbarBindingDialogFrame:IsShown())
-      or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
+   return (CrossHotbarBindingDialogFrame and CrossHotbarBindingDialogFrame:IsShown())
       or (addon.ConfigUI and addon.ConfigUI.ConfigFrame and addon.ConfigUI.ConfigFrame:IsVisible())
-      or (CrossHotbarReloadNoticeFrame and CrossHotbarReloadNoticeFrame:IsShown())
       or (addon.CoreUI and addon.CoreUI.IsModalOpen and addon.CoreUI:IsModalOpen())
       or (addon.GamePad and addon.GamePad:GetAttribute("EditMode") and true or false)
       or false
@@ -923,29 +921,9 @@ function BlizzardUI:HookFrames()
    local onShowReset = function() self:ScheduleRefresh(true) end
    local onHideRefresh = function() self:ScheduleRefresh(false) end
 
-   if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState then
-      hooksecurefunc(addon.GamePad, "UpdateActionBarFocusedState", function()
-         self:ScheduleRefresh(false)
-      end)
-   end
-   if addon.GamePad and addon.GamePad.EditMode then
-      hooksecurefunc(addon.GamePad, "EditMode", function()
-         self:ScheduleRefresh(false)
-      end)
-   end
-
-   local modalFrames = {
-      WXHBCrosshotbarBindingDialogFrame,
-      CrossHotbarQuickPanel,
-      addon.ConfigUI and addon.ConfigUI.ConfigFrame,
-      CrossHotbarReloadNoticeFrame,
-   }
-   for _, mf in ipairs(modalFrames) do
-      if mf and mf.HookScript then
-         mf:HookScript("OnShow", onHideRefresh)
-         mf:HookScript("OnHide", onHideRefresh)
-      end
-   end
+   addon.Events:RegisterCallback("FOCUS_CHANGED", onHideRefresh, self)
+   addon.Events:RegisterCallback("EDIT_MODE_CHANGED", onHideRefresh, self)
+   addon.Events:RegisterCallback("MODAL_VISIBILITY_CHANGED", onHideRefresh, self)
 
    local eventFrame = CreateFrame("Frame", ADDON .. "BlizzardUIEventFrame", UIParent)
    eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")

@@ -1,10 +1,13 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+  <Script file="HotbarButton.lua"/>
+  <Script file="HotbarCluster.lua"/>
+  <Script file="ActionSlots.lua"/>
   <Script file="Hotbar.lua"/>
   <Script file="BlizzardBars.lua"/>
   <Script file="QuickPanel.lua"/>
   <Script file="CrossHotbar.lua"/>
 
-  <Frame name="WXHBHotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="HotbarMixin">
+  <Frame name="WXHBHotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" frameStrata="PARENT" hidden="true" mixin="HotbarMixin">
     <Size x="554" y="35"/>
     <KeyValues>
       <KeyValue key="BtnPrefix" value="" type="string"/>
@@ -24,11 +27,7 @@
       <Attribute name="expType" type="number" value="0"/>
       <Attribute name="expAlwaysVisible" type="boolean" value="false"/>
       <Attribute name="currentstate" type="number" value="99"/>
-      <Attribute name="triggerstate" type="number" value="4"/>
-      <Attribute name="shoulderstate" type="number" value="4"/>
-      <Attribute name="paddlestate" type="number" value="4"/>
       <Attribute name="modifier" type="number" value="1"/>
-      <Attribute name="numbindings" type="number" value="0"/>
       <Attribute name="expanded" type="number" value="0"/>
       <Attribute name="visibility" type="boolean" value="false"/>
       <Attribute name="expVisibility" type="boolean" value="false"/>
@@ -40,6 +39,7 @@
       <Attribute name="condCluster" type="number" value="0"/>
       <Attribute name="condPage" type="number" value="0"/>
       <Attribute name="condOut" type="boolean" value="false"/>
+      <Attribute name="isPossess" type="boolean" value="false"/>
     </Attributes>
     <Scripts>
       <OnLoad method="OnLoad" inherit="append"/>
@@ -47,11 +47,19 @@
     </Scripts>
   </Frame>
   
-  <Frame name="WXHBCrosshotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" parent="UIParent" frameStrata="PARENT" hidden="true" mixin="CrossHotbarMixin, CrossHotbarBlizzardBarsMixin, CrossHotbarPageStatusMixin">
+  <Frame name="WXHBCrosshotbarTemplate" virtual="true" inherits="SecureHandlerStateTemplate" frameStrata="PARENT" hidden="true" mixin="CrossHotbarMixin, CrossHotbarBlizzardBarsMixin, CrossHotbarPageStatusMixin">
     <Size x="610" y="105"/>
     <KeyValues>
       <KeyValue key="editMode" value="false" type="boolean"/>
     </KeyValues>
+    <Attributes>
+      <Attribute name="expanded" type="number" value="0"/>
+      <Attribute name="triggerstate" type="number" value="4"/>
+      <Attribute name="hotbarModifier" type="number" value="0"/>
+      <Attribute name="condLayoutCluster" type="number" value="0"/>
+      <Attribute name="activeset" type="number" value="1"/>
+      <Attribute name="numSets" type="number" value="7"/>
+    </Attributes>
     <Scripts>
       <OnLoad method="OnLoad" inherit="append"/>
       <OnEvent method="OnEvent" inherit="append"/>
@@ -218,71 +226,65 @@
     </Scripts>
   </Frame>
         
-  <Frame name="Crosshotbar" inherits="WXHBCrosshotbarTemplate" parent="WXHBCrossHotbarMover" frameStrata="PARENT" hidden="false">
+  <Frame name="WXHBCrossHotbar" inherits="WXHBCrosshotbarTemplate" parent="WXHBCrossHotbarMover" frameStrata="PARENT" hidden="false">
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <Attributes>
-      <Attribute name="expanded" type="number" value="0"/>
-      <Attribute name="triggerstate" type="number" value="4"/>
-      <Attribute name="shoulderstate" type="number" value="4"/>
-      <Attribute name="paddlestate" type="number" value="4"/>
-      <Attribute name="activeset" type="number" value="1"/>
-    </Attributes>
-  </Frame>
-  
-  <Frame name="WXHBLHotbar1" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="Type" value="LHotbar" type="string"/>
-    </KeyValues>
-    <Attributes>
-      <Attribute name="activestate" type="number" value="1"/>
-      <Attribute name="dimstate" type="number" value="2"/>
-      <Attribute name="idlestate" type="number" value="0"/>
-      <Attribute name="pageindex" type="number" value="2"/>
-      <Attribute name="pageprefix" type="string" value="[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;"/>
-    </Attributes>
-  </Frame>
+    <Frames>
+      <Frame name="WXHBLHotbar" parentKey="LHotbar" inherits="WXHBHotbarTemplate" frameStrata="PARENT" hidden="false">
+        <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
+        <KeyValues>
+          <KeyValue key="Type" value="LHotbar" type="string"/>
+        </KeyValues>
+        <Attributes>
+          <Attribute name="activestate" type="number" value="1"/>
+          <Attribute name="dimstate" type="number" value="2"/>
+          <Attribute name="idlestate" type="number" value="0"/>
+          <Attribute name="pageindex" type="number" value="2"/>
+          <Attribute name="pageprefix" type="string" value="[overridebar][possessbar][shapeshift][bonusbar:5]possess;[bonusbar:3]9;[bonusbar:1,stealth:1]8;[bonusbar:1]7;[bonusbar:4]10;"/>
+        </Attributes>
+      </Frame>
 
-  <Frame name="WXHBRHotbar1" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="Type" value="RHotbar" type="string"/>
-    </KeyValues>
-    <Attributes>
-      <Attribute name="activestate" type="number" value="2"/>
-      <Attribute name="dimstate" type="number" value="1"/>
-      <Attribute name="idlestate" type="number" value="0"/>
-      <Attribute name="pageindex" type="number" value="1"/>
-      <Attribute name="pageprefix" type="string" value=""/>
-    </Attributes>
-  </Frame>
+      <Frame name="WXHBRHotbar" parentKey="RHotbar" inherits="WXHBHotbarTemplate" frameStrata="PARENT" hidden="false">
+        <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
+        <KeyValues>
+          <KeyValue key="Type" value="RHotbar" type="string"/>
+        </KeyValues>
+        <Attributes>
+          <Attribute name="activestate" type="number" value="2"/>
+          <Attribute name="dimstate" type="number" value="1"/>
+          <Attribute name="idlestate" type="number" value="0"/>
+          <Attribute name="pageindex" type="number" value="1"/>
+          <Attribute name="pageprefix" type="string" value=""/>
+        </Attributes>
+      </Frame>
 
-  <Frame name="WXHBLRHotbar1" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="Type" value="LRHotbar" type="string"/>
-    </KeyValues>
-    <Attributes>
-      <Attribute name="activestate" type="number" value="3"/>
-      <Attribute name="dimstate" type="number" value="-1"/>
-      <Attribute name="idlestate" type="number" value="-1"/>
-      <Attribute name="pageindex" type="number" value="6"/>
-      <Attribute name="pageprefix" type="string" value=""/>
-    </Attributes>
-  </Frame>
+      <Frame name="WXHBLRHotbar" parentKey="LRHotbar" inherits="WXHBHotbarTemplate" frameStrata="PARENT" hidden="false">
+        <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
+        <KeyValues>
+          <KeyValue key="Type" value="LRHotbar" type="string"/>
+        </KeyValues>
+        <Attributes>
+          <Attribute name="activestate" type="number" value="3"/>
+          <Attribute name="dimstate" type="number" value="-1"/>
+          <Attribute name="idlestate" type="number" value="-1"/>
+          <Attribute name="pageindex" type="number" value="6"/>
+          <Attribute name="pageprefix" type="string" value=""/>
+        </Attributes>
+      </Frame>
 
-  <Frame name="WXHBRLHotbar1" inherits="WXHBHotbarTemplate" parent="Crosshotbar" frameStrata="PARENT" hidden="false">
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
-    <KeyValues>
-      <KeyValue key="Type" value="RLHotbar" type="string"/>
-    </KeyValues>
-    <Attributes>
-      <Attribute name="activestate" type="number" value="4"/>
-      <Attribute name="dimstate" type="number" value="-1"/>
-      <Attribute name="idlestate" type="number" value="-1"/>
-      <Attribute name="pageindex" type="number" value="5"/>
-      <Attribute name="pageprefix" type="string" value=""/>
-    </Attributes>
+      <Frame name="WXHBRLHotbar" parentKey="RLHotbar" inherits="WXHBHotbarTemplate" frameStrata="PARENT" hidden="false">
+        <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
+        <KeyValues>
+          <KeyValue key="Type" value="RLHotbar" type="string"/>
+        </KeyValues>
+        <Attributes>
+          <Attribute name="activestate" type="number" value="4"/>
+          <Attribute name="dimstate" type="number" value="-1"/>
+          <Attribute name="idlestate" type="number" value="-1"/>
+          <Attribute name="pageindex" type="number" value="5"/>
+          <Attribute name="pageprefix" type="string" value=""/>
+        </Attributes>
+      </Frame>
+    </Frames>
   </Frame>
   
 </Ui>

@@ -1,19 +1,8 @@
 local ADDON, addon = ...
 local locale = addon.Locale
 
-local EditPalette = {
-   isOpen = false,
-   tabIndex = 1,
-   focusIndex = 1,
-   items = {},
-   cellPool = {},
-   tabButtons = {},
-   boundKeys = {},
-   hotbarButtons = nil,
-   flashedButtons = {},
-   initialized = false,
-}
-addon.EditPalette = EditPalette
+CrossHotbarEditPaletteMixin = {}
+local EditPaletteMixin = CrossHotbarEditPaletteMixin
 
 local COLS = 9
 local CELL_SIZE = 44
@@ -21,11 +10,11 @@ local CELL_GAP = 5
 local CELL_STEP = CELL_SIZE + CELL_GAP
 local GRID_PAD_X = 6
 local GRID_PAD_Y = 6
-
-local COMPACT_WIDTH = 485
-local COMPACT_HEIGHT = 220
-local EXPANDED_WIDTH = 520
-local EXPANDED_HEIGHT = 538
+local TAB_GAP = 4
+local DEFAULT_TABBAR_WIDTH = 480
+local REPEAT_DELAY = 0.50
+local REPEAT_RATE_X = 0.08
+local REPEAT_RATE_Y = 0.18
 
 local RANDOM_FAVORITE_MOUNT_SPELL_ID = 150544
 local MAX_FALLBACK_MOUNTS = 64
@@ -38,11 +27,38 @@ local TABS = {
    { id = "MOUNTS", labelKey = "WXHB_EDIT_PALETTE_MOUNTS" },
 }
 
+-- begin: Macro helpers
+-- Used by: Collectors.MACROS, ActionMatch.MatchMacroSlots
+local function ForEachMacro(fn)
+   if not GetNumMacros or not GetMacroInfo then return end
+
+   local numGlobal, numChar = GetNumMacros()
+   local maxGlobal = MAX_ACCOUNT_MACROS or 120
+
+   for i = 1, (numGlobal or 0) do
+      local name, icon, body = GetMacroInfo(i)
+      if name then
+         fn(i, name, icon, body, false)
+      end
+   end
+
+   for i = maxGlobal + 1, maxGlobal + (numChar or 0) do
+      local name, icon, body = GetMacroInfo(i)
+      if name then
+         fn(i, name, icon, body, true)
+      end
+   end
+end
+-- end: Macro helpers
+
 -------------------------------------------------------------------------------
--- Category Collectors (Read-Only, OOC)
+-- Category Collectors (Read-Only, OOC; used by RebuildGrid)
 -------------------------------------------------------------------------------
 
-local function CollectSpells()
+-- begin: Category Collectors
+local Collectors = {}
+
+function Collectors.SPELLS()
    local list = {}
    local seenSpell = {}
 
@@ -110,7 +126,9 @@ local function CollectSpells()
          local tabName, _, offset, numSlots = GetSpellTabInfo(tab)
          for slot = (offset or 0) + 1, (offset or 0) + (numSlots or 0) do
             local itemType, actionID = GetSpellBookItemInfo(slot, "spell")
-            if (itemType == "SPELL" or itemType == "FLYOUT") and not IsPassiveSpell(slot, "spell") then
+            if (itemType == "SPELL" or itemType == "FLYOUT")
+               and not IsPassiveSpell(slot, "spell")
+            then
                local name, subName = GetSpellBookItemName(slot, "spell")
                local icon = GetSpellBookItemTexture(slot, "spell")
                local key = tostring(itemType) .. ":" .. tostring(actionID or slot)
@@ -132,7 +150,7 @@ local function CollectSpells()
    return list
 end
 
-local function CollectItems()
+function Collectors.ITEMS()
    local list = {}
    local seen = {}
 
@@ -164,8 +182,9 @@ local function CollectItems()
 
    -- Usable bag items
    local maxBag = NUM_BAG_SLOTS or 4
+   local getNumSlots = C_Container and C_Container.GetContainerNumSlots
    for bag = 0, maxBag do
-      local numSlots = C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag) or 0
+      local numSlots = getNumSlots and getNumSlots(bag) or 0
       for slot = 1, numSlots do
          local info = C_Container.GetContainerItemInfo(bag, slot)
          if info and info.itemID then
@@ -177,45 +196,23 @@ local function CollectItems()
    return list
 end
 
-local function CollectMacros()
+function Collectors.MACROS()
    local list = {}
-   if not GetNumMacros or not GetMacroInfo then return list end
-
-   local numGlobal, numChar = GetNumMacros()
-   local maxGlobal = MAX_ACCOUNT_MACROS or 120
-
-   for i = 1, (numGlobal or 0) do
-      local name, icon, body = GetMacroInfo(i)
-      if name then
-         table.insert(list, {
-            kind = "MACRO",
-            macroIndex = i,
-            name = name,
-            subName = GENERAL_MACROS or "General",
-            icon = icon or 134400,
-            body = body or "",
-         })
-      end
-   end
-
-   for i = maxGlobal + 1, maxGlobal + (numChar or 0) do
-      local name, icon, body = GetMacroInfo(i)
-      if name then
-         table.insert(list, {
-            kind = "MACRO",
-            macroIndex = i,
-            name = name,
-            subName = CHARACTER_SPECIFIC_MACROS or "Character",
-            icon = icon or 134400,
-            body = body or "",
-         })
-      end
-   end
-
+   ForEachMacro(function(i, name, icon, body, isChar)
+      table.insert(list, {
+         kind = "MACRO",
+         macroIndex = i,
+         name = name,
+         subName = isChar and (CHARACTER_SPECIFIC_MACROS or "Character")
+            or (GENERAL_MACROS or "General"),
+         icon = icon or 134400,
+         body = body or "",
+      })
+   end)
    return list
 end
 
-local function CollectEquipmentSets()
+function Collectors.SETS()
    local list = {}
    if not (C_EquipmentSet and C_EquipmentSet.GetEquipmentSetIDs) then
       return list
@@ -236,7 +233,7 @@ local function CollectEquipmentSets()
    return list
 end
 
-local function CollectMounts()
+function Collectors.MOUNTS()
    local list = {}
    if not (C_MountJournal and C_MountJournal.GetMountIDs) then
       return list
@@ -288,14 +285,7 @@ local function CollectMounts()
 
    return list
 end
-
-local COLLECTORS = {
-   SPELLS = CollectSpells,
-   ITEMS  = CollectItems,
-   MACROS = CollectMacros,
-   SETS   = CollectEquipmentSets,
-   MOUNTS = CollectMounts,
-}
+-- end: Category Collectors
 
 -------------------------------------------------------------------------------
 -- Live Action Bar Matching & Button Flash
@@ -304,7 +294,34 @@ local COLLECTORS = {
 local MAX_ACTION_SLOTS = 180
 local RANDOM_MOUNT_ID = 0xFFFFFFF
 
-local function AddSpellKeys(spellID, out)
+function EditPaletteMixin:EnsureHotbarButtons()
+   if self.hotbarButtons then return end
+   self.hotbarButtons = {}
+   if addon.Crosshotbar and addon.Crosshotbar.RegisterHotbarButtons then
+      addon.Crosshotbar:RegisterHotbarButtons(function(btn)
+         table.insert(self.hotbarButtons, btn)
+      end)
+   end
+end
+
+function EditPaletteMixin:HideBarFlashes()
+   for _, btn in ipairs(self.flashedButtons) do
+      local tex = btn and btn.chPaletteFlash
+      if tex then
+         if tex.animGroup then
+            tex.animGroup:Stop()
+         end
+         tex:Hide()
+      end
+   end
+   wipe(self.flashedButtons)
+end
+
+-- begin: ActionMatch helpers
+-- Used by: UpdateBarFlash, RefreshBoundActions, IsEntryBound
+local ActionMatch = {}
+
+function ActionMatch.AddSpellKeys(spellID, out)
    if not spellID then return end
    out["spell:" .. spellID] = true
    if C_Spell and C_Spell.GetOverrideSpell then
@@ -321,9 +338,13 @@ local function AddSpellKeys(spellID, out)
    end
 end
 
-local function MatchMacroSlotIndices(slot, id, subType, out)
+function ActionMatch.MatchMacroSlots(slot, id, subType, out)
    -- Direct macro index (when GetActionInfo returns macroIndex with no subType)
-   if (not subType or subType == "") and type(id) == "number" and GetMacroInfo and GetMacroInfo(id) then
+   if (not subType or subType == "")
+      and type(id) == "number"
+      and GetMacroInfo
+      and GetMacroInfo(id)
+   then
       out["macroIdx:" .. id] = true
       return
    end
@@ -336,21 +357,12 @@ local function MatchMacroSlotIndices(slot, id, subType, out)
       return
    end
 
-   local numGlobal, numChar = GetNumMacros()
-   local maxGlobal = MAX_ACCOUNT_MACROS or 120
    local nameMatches = {}
-
-   local function CheckRange(first, last)
-      for idx = first, last do
-         local name, icon = GetMacroInfo(idx)
-         if name == macroName then
-            table.insert(nameMatches, { idx = idx, icon = icon })
-         end
+   ForEachMacro(function(idx, name, icon)
+      if name == macroName then
+         table.insert(nameMatches, { idx = idx, icon = icon })
       end
-   end
-
-   CheckRange(1, numGlobal or 0)
-   CheckRange(maxGlobal + 1, maxGlobal + (numChar or 0))
+   end)
 
    if #nameMatches == 1 then
       out["macroIdx:" .. nameMatches[1].idx] = true
@@ -361,12 +373,12 @@ local function MatchMacroSlotIndices(slot, id, subType, out)
    local narrowed = {}
    if subType == "spell" and id and GetMacroSpell then
       local targetKeys = {}
-      AddSpellKeys(id, targetKeys)
+      ActionMatch.AddSpellKeys(id, targetKeys)
       for _, m in ipairs(nameMatches) do
          local mSpell = GetMacroSpell(m.idx)
          if mSpell then
             local mKeys = {}
-            AddSpellKeys(mSpell, mKeys)
+            ActionMatch.AddSpellKeys(mSpell, mKeys)
             for k in pairs(mKeys) do
                if targetKeys[k] then
                   table.insert(narrowed, m)
@@ -408,13 +420,13 @@ local function MatchMacroSlotIndices(slot, id, subType, out)
    end
 end
 
-local function AddSlotActionKeys(slot, out)
+function ActionMatch.AddSlotKeys(slot, out)
    if not slot or not HasAction(slot) then return end
    local actionType, id, subType = GetActionInfo(slot)
    if not actionType then return end
 
    if actionType == "spell" and id then
-      AddSpellKeys(id, out)
+      ActionMatch.AddSpellKeys(id, out)
       if id == RANDOM_FAVORITE_MOUNT_SPELL_ID then
          out["mount:random"] = true
       end
@@ -423,7 +435,7 @@ local function AddSlotActionKeys(slot, out)
    elseif actionType == "item" and id then
       out["item:" .. id] = true
    elseif actionType == "macro" then
-      MatchMacroSlotIndices(slot, id, subType, out)
+      ActionMatch.MatchMacroSlots(slot, id, subType, out)
    elseif actionType == "equipmentset" and id then
       out["equip:" .. tostring(id)] = true
    elseif actionType == "summonmount" and id then
@@ -435,14 +447,14 @@ local function AddSlotActionKeys(slot, out)
          if C_MountJournal and C_MountJournal.GetMountInfoByID then
             local _, spellID = C_MountJournal.GetMountInfoByID(id)
             if spellID then
-               AddSpellKeys(spellID, out)
+               ActionMatch.AddSpellKeys(spellID, out)
             end
          end
       end
    end
 end
 
-local function GetEntryMatchKeys(entry)
+function ActionMatch.GetEntryKeys(entry)
    local keys = {}
    if not entry then return keys end
 
@@ -451,7 +463,7 @@ local function GetEntryMatchKeys(entry)
          keys["flyout:" .. entry.actionID] = true
       end
       if entry.spellID then
-         AddSpellKeys(entry.spellID, keys)
+         ActionMatch.AddSpellKeys(entry.spellID, keys)
       end
    elseif entry.kind == "SPELL" then
       if entry.isRandomMount then
@@ -461,7 +473,7 @@ local function GetEntryMatchKeys(entry)
          keys["mount:" .. entry.mountID] = true
       end
       if entry.spellID then
-         AddSpellKeys(entry.spellID, keys)
+         ActionMatch.AddSpellKeys(entry.spellID, keys)
       end
    elseif entry.kind == "ITEM" and entry.itemID then
       keys["item:" .. entry.itemID] = true
@@ -475,7 +487,9 @@ local function GetEntryMatchKeys(entry)
 
    return keys
 end
+-- end: ActionMatch helpers
 
+-- begin: UpdateBarFlash helpers
 local function GetHotbarButtonSlot(button)
    if not button then return nil end
    local slot = button:GetAttribute("action")
@@ -483,19 +497,12 @@ local function GetHotbarButtonSlot(button)
    local page = tonumber(button:GetAttribute("actionpage"))
    local idx = button.slotIndex or tonumber(button:GetAttribute("slotIndex"))
    if page and idx then
+      if addon.ActionSlots and addon.ActionSlots.ResolveSlot then
+         return addon.ActionSlots.ResolveSlot(page, idx)
+      end
       return idx + ((page - 1) * 12)
    end
    return nil
-end
-
-function EditPalette:EnsureHotbarButtons()
-   if self.hotbarButtons then return end
-   self.hotbarButtons = {}
-   if addon.Crosshotbar and addon.Crosshotbar.RegisterHotbarButtons then
-      addon.Crosshotbar:RegisterHotbarButtons(function(btn)
-         table.insert(self.hotbarButtons, btn)
-      end)
-   end
 end
 
 local function GetButtonFlash(btn)
@@ -535,27 +542,15 @@ local function GetButtonFlash(btn)
    btn.chPaletteFlash = holder
    return holder
 end
+-- end: UpdateBarFlash helpers
 
-function EditPalette:HideBarFlashes()
-   for _, btn in ipairs(self.flashedButtons) do
-      local tex = btn and btn.chPaletteFlash
-      if tex then
-         if tex.animGroup then
-            tex.animGroup:Stop()
-         end
-         tex:Hide()
-      end
-   end
-   wipe(self.flashedButtons)
-end
-
-function EditPalette:UpdateBarFlash(entry)
+function EditPaletteMixin:UpdateBarFlash(entry)
    self:HideBarFlashes()
    if not self.isOpen or not entry or InCombatLockdown() then
       return
    end
 
-   local entryKeys = GetEntryMatchKeys(entry)
+   local entryKeys = ActionMatch.GetEntryKeys(entry)
    if not next(entryKeys) then return end
 
    self:EnsureHotbarButtons()
@@ -566,7 +561,7 @@ function EditPalette:UpdateBarFlash(entry)
          local slot = GetHotbarButtonSlot(btn)
          if slot then
             wipe(slotKeys)
-            AddSlotActionKeys(slot, slotKeys)
+            ActionMatch.AddSlotKeys(slot, slotKeys)
             local matched = false
             for k in pairs(entryKeys) do
                if slotKeys[k] then
@@ -587,15 +582,19 @@ function EditPalette:UpdateBarFlash(entry)
    end
 end
 
-function EditPalette:RefreshBoundActions()
+function EditPaletteMixin:RefreshBoundActions()
    wipe(self.boundKeys)
-   for slot = 1, MAX_ACTION_SLOTS do
-      AddSlotActionKeys(slot, self.boundKeys)
+   local firstSlot, lastSlot = 1, MAX_ACTION_SLOTS
+   if addon.ActionSlots and addon.ActionSlots.GetActiveSlotRange then
+      firstSlot, lastSlot = addon.ActionSlots.GetActiveSlotRange()
+   end
+   for slot = firstSlot, lastSlot do
+      ActionMatch.AddSlotKeys(slot, self.boundKeys)
    end
 end
 
-function EditPalette:IsEntryBound(entry)
-   local keys = GetEntryMatchKeys(entry)
+function EditPaletteMixin:IsEntryBound(entry)
+   local keys = ActionMatch.GetEntryKeys(entry)
    for k in pairs(keys) do
       if self.boundKeys[k] then
          return true
@@ -604,7 +603,7 @@ function EditPalette:IsEntryBound(entry)
    return false
 end
 
-function EditPalette:UpdateBoundVisuals()
+function EditPaletteMixin:UpdateBoundVisuals()
    local count = #self.items
    for i = 1, count do
       local cell = self.cellPool[i]
@@ -615,7 +614,7 @@ function EditPalette:UpdateBoundVisuals()
    end
 end
 
-function EditPalette:ScheduleBoundRefresh()
+function EditPaletteMixin:ScheduleBoundRefresh()
    if not self.isOpen or self.boundRefreshQueued then return end
    self.boundRefreshQueued = true
    C_Timer.After(0, function()
@@ -628,40 +627,50 @@ function EditPalette:ScheduleBoundRefresh()
 end
 
 -------------------------------------------------------------------------------
--- UI Construction (Attached to WXHBCrosshotbarBindingInfoFrame)
+-- Frame Lifecycle & UI Setup (CrossHotbarEditPaletteContainer in GamePad.xml)
 -------------------------------------------------------------------------------
 
-function EditPalette:EnsureUI()
-   if self.initialized then return true end
-   local infoFrame = WXHBCrosshotbarBindingInfoFrame
-   if not infoFrame then return false end
-   self.infoFrame = infoFrame
+function EditPaletteMixin:UpdateTabLayout()
+   local barWidth = self.tabBar and self.tabBar:GetWidth() or 0
+   if barWidth <= 0 then
+      barWidth = DEFAULT_TABBAR_WIDTH
+   end
+   local tabWidth = math.floor((barWidth - ((#TABS - 1) * TAB_GAP)) / #TABS)
+   for _, btn in ipairs(self.tabButtons) do
+      btn:SetWidth(tabWidth)
+   end
+end
 
-   local container = CreateFrame("Frame", ADDON .. "EditPaletteContainer", infoFrame)
-   container:SetPoint("TOPLEFT", infoFrame, "TOPLEFT", 16, -172)
-   container:SetPoint("BOTTOMRIGHT", infoFrame, "BOTTOMRIGHT", -16, 42)
-   container:Hide()
-   self.container = container
+function EditPaletteMixin:OnLoad()
+   addon.EditPalette = self
 
-   local topDiv = CreateFrame("Frame", nil, container, "CrossHotbarDividerTemplate")
-   topDiv:SetPoint("TOPLEFT", container, "TOPLEFT", 4, 0)
-   topDiv:SetPoint("TOPRIGHT", container, "TOPRIGHT", -4, 0)
+   self.isOpen = false
+   self.tabIndex = 1
+   self.focusIndex = 1
+   self.items = {}
+   self.cellPool = {}
+   self.tabButtons = {}
+   self.boundKeys = {}
+   self.hotbarButtons = nil
+   self.flashedButtons = {}
 
-   -- Category tab bar
-   local tabBar = CreateFrame("Frame", nil, container)
-   tabBar:SetHeight(26)
-   tabBar:SetPoint("TOPLEFT", container, "TOPLEFT", 4, -6)
-   tabBar:SetPoint("TOPRIGHT", container, "TOPRIGHT", -4, -6)
-   self.tabBar = tabBar
+   self.infoFrame = self:GetParent()
+   self.tabBar = self.TabBar
+   self.gridBg = self.GridBg
+   self.scrollFrame = self.GridBg.ScrollFrame
+   self.scrollChild = self.scrollFrame:GetScrollChild()
+   self.emptyText = self.GridBg.EmptyText
+   self.focusFrame = self.scrollChild.FocusFrame
+   self.statusText = self.StatusText
 
-   local tabWidth = math.floor((EXPANDED_WIDTH - 40 - ((#TABS - 1) * 4)) / #TABS)
+   local tabWidth = math.floor((DEFAULT_TABBAR_WIDTH - ((#TABS - 1) * TAB_GAP)) / #TABS)
    for idx, tab in ipairs(TABS) do
-      local btn = CreateFrame("Button", nil, tabBar, "BackdropTemplate")
+      local btn = CreateFrame("Button", nil, self.tabBar, "CrossHotbarEditPaletteTabTemplate")
       btn:SetSize(tabWidth, 24)
       if idx == 1 then
-         btn:SetPoint("LEFT", tabBar, "LEFT", 0, 0)
+         btn:SetPoint("LEFT", self.tabBar, "LEFT", 0, 0)
       else
-         btn:SetPoint("LEFT", self.tabButtons[idx - 1], "RIGHT", 4, 0)
+         btn:SetPoint("LEFT", self.tabButtons[idx - 1], "RIGHT", TAB_GAP, 0)
       end
       btn:SetBackdrop({
          bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -670,103 +679,49 @@ function EditPalette:EnsureUI()
       })
       btn:SetBackdropColor(0.11, 0.12, 0.15, 0.90)
       btn:SetBackdropBorderColor(0.30, 0.32, 0.38, 0.65)
-
-      local label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      label:SetPoint("CENTER")
-      label:SetText(locale[tab.labelKey] or tab.id)
-      btn.Label = label
-
-      local underline = btn:CreateTexture(nil, "OVERLAY")
-      underline:SetHeight(2)
-      underline:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0)
-      underline:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 0)
-      underline:SetColorTexture(0.95, 0.80, 0.30, 1)
-      underline:Hide()
-      btn.Underline = underline
-
+      btn.Label:SetText(locale[tab.labelKey] or tab.id)
       btn:SetScript("OnClick", function()
          self:SelectTab(idx)
       end)
       self.tabButtons[idx] = btn
    end
 
-   -- Scrollable icon grid
-   local gridBg = CreateFrame("Frame", nil, container, "BackdropTemplate")
-   gridBg:SetPoint("TOPLEFT", tabBar, "BOTTOMLEFT", 0, -6)
-   gridBg:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -4, 24)
-   gridBg:SetBackdrop({
+   self.gridBg:SetBackdrop({
       bgFile = "Interface\\Buttons\\WHITE8X8",
       edgeFile = "Interface\\Buttons\\WHITE8X8",
       edgeSize = 1,
    })
-   gridBg:SetBackdropColor(0.05, 0.06, 0.08, 0.85)
-   gridBg:SetBackdropBorderColor(0.28, 0.30, 0.36, 0.60)
-   self.gridBg = gridBg
+   self.gridBg:SetBackdropColor(0.05, 0.06, 0.08, 0.85)
+   self.gridBg:SetBackdropBorderColor(0.28, 0.30, 0.36, 0.60)
 
-   local scrollFrame = CreateFrame("ScrollFrame", ADDON .. "EditPaletteScrollFrame", gridBg, "UIPanelScrollFrameTemplate")
-   scrollFrame:SetPoint("TOPLEFT", gridBg, "TOPLEFT", 4, -4)
-   scrollFrame:SetPoint("BOTTOMRIGHT", gridBg, "BOTTOMRIGHT", -26, 4)
-   self.scrollFrame = scrollFrame
+   self.scrollChild:SetWidth(COLS * CELL_STEP + GRID_PAD_X * 2)
+   self.scrollChild:SetHeight(100)
+   self.emptyText:SetText(locale.WXHB_EDIT_PALETTE_EMPTY)
 
-   local scrollChild = CreateFrame("Frame", nil, scrollFrame)
-   scrollChild:SetWidth(COLS * CELL_STEP + GRID_PAD_X * 2)
-   scrollChild:SetHeight(100)
-   scrollFrame:SetScrollChild(scrollChild)
-   self.scrollChild = scrollChild
-
-   local emptyText = gridBg:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-   emptyText:SetPoint("CENTER")
-   emptyText:SetText(locale.WXHB_EDIT_PALETTE_EMPTY)
-   emptyText:Hide()
-   self.emptyText = emptyText
-
-   -- Focused cell highlight frame (warm gold border matching CrossHotbar style)
-   local focusFrame = CreateFrame("Frame", nil, scrollChild, "BackdropTemplate")
-   focusFrame:SetSize(CELL_SIZE + 4, CELL_SIZE + 4)
-   focusFrame:SetFrameLevel(scrollChild:GetFrameLevel() + 10)
-   focusFrame:SetBackdrop({
+   self.focusFrame:SetSize(CELL_SIZE + 4, CELL_SIZE + 4)
+   self.focusFrame:SetFrameLevel(self.scrollChild:GetFrameLevel() + 10)
+   self.focusFrame:SetBackdrop({
       edgeFile = "Interface\\Buttons\\WHITE8X8",
       edgeSize = 2,
    })
-   focusFrame:SetBackdropBorderColor(0.95, 0.80, 0.30, 1)
-   local glow = focusFrame:CreateTexture(nil, "OVERLAY")
-   glow:SetAllPoints(focusFrame)
-   glow:SetColorTexture(0.95, 0.80, 0.30, 0.14)
-   focusFrame:Hide()
-   self.focusFrame = focusFrame
+   self.focusFrame:SetBackdropBorderColor(0.95, 0.80, 0.30, 1)
 
-   -- Selected item name bar at bottom of palette
-   local statusText = container:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-   statusText:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", 6, 4)
-   statusText:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -6, 4)
-   statusText:SetJustifyH("LEFT")
-   statusText:SetWordWrap(false)
-   self.statusText = statusText
-
-   -- Event frame active only while palette is open (keeps bound outlines & flashes live)
-   local eventFrame = CreateFrame("Frame", ADDON .. "EditPaletteEventFrame", UIParent)
-   eventFrame:SetScript("OnEvent", function(_, event)
-      if event == "PLAYER_REGEN_DISABLED" then
-         self:HideBarFlashes()
-      else
-         self:ScheduleBoundRefresh()
+   addon.Events:RegisterCallback("PAGE_CHANGED", function(palette)
+      if palette.isOpen then
+         palette:ScheduleBoundRefresh()
       end
-   end)
-   self.eventFrame = eventFrame
-
-   if addon.Crosshotbar and addon.Crosshotbar.UpdatePageStatus then
-      hooksecurefunc(addon.Crosshotbar, "UpdatePageStatus", function()
-         if self.isOpen then
-            self:ScheduleBoundRefresh()
-         end
-      end)
-   end
-
-   self.initialized = true
-   return true
+   end, self)
 end
 
-function EditPalette:AcquireCell(index)
+function EditPaletteMixin:OnEvent(event)
+   if event == "PLAYER_REGEN_DISABLED" then
+      self:HideBarFlashes()
+   else
+      self:ScheduleBoundRefresh()
+   end
+end
+
+function EditPaletteMixin:AcquireCell(index)
    local cell = self.cellPool[index]
    if cell then return cell end
 
@@ -836,73 +791,10 @@ function EditPalette:AcquireCell(index)
 end
 
 -------------------------------------------------------------------------------
--- Layout & Panel Expansion
--------------------------------------------------------------------------------
-
-function EditPalette:ApplyPanelLayout(expanded)
-   local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
-   if not infoFrame then return end
-
-   infoFrame.paletteOpen = expanded and true or false
-   infoFrame:ClearAllPoints()
-   if expanded then
-      infoFrame:SetSize(EXPANDED_WIDTH, EXPANDED_HEIGHT)
-      infoFrame:SetPoint("CENTER", 0, 95)
-
-      infoFrame.BindInstructionText:SetFontObject(GameFontNormalLarge)
-      infoFrame.BindInstructionText:SetTextColor(1, 1, 1)
-      infoFrame.BindInstructionText:SetWordWrap(true)
-      infoFrame.BindInstructionText:SetMaxLines(2)
-      infoFrame.BindInstructionText:ClearAllPoints()
-      infoFrame.BindInstructionText:SetPoint("TOPLEFT", infoFrame, "TOPLEFT", 22, -48)
-      infoFrame.BindInstructionText:SetPoint("TOPRIGHT", infoFrame, "TOPRIGHT", -22, -48)
-      infoFrame.BindInstructionText:SetJustifyH("CENTER")
-      local curText = infoFrame.BindInstructionText:GetText()
-      if curText and curText ~= "" then
-         infoFrame.BindInstructionText:SetText(curText:gsub("\n", " "))
-      end
-
-      infoFrame.ActionName:SetFontObject(GameFontNormalLarge2)
-      infoFrame.ActionName:SetWordWrap(false)
-      infoFrame.ActionName:SetMaxLines(1)
-      infoFrame.ActionName:ClearAllPoints()
-      infoFrame.ActionName:SetPoint("TOPLEFT", infoFrame, "TOPLEFT", 22, -90)
-      infoFrame.ActionName:SetPoint("TOPRIGHT", infoFrame, "TOPRIGHT", -22, -90)
-      infoFrame.ActionName:SetJustifyH("CENTER")
-
-      infoFrame.ActionIcon:SetSize(CELL_SIZE, CELL_SIZE)
-      infoFrame.ActionIcon:ClearAllPoints()
-      infoFrame.ActionIcon:SetPoint("TOP", infoFrame.ActionName, "BOTTOM", 0, -6)
-   else
-      infoFrame:SetSize(COMPACT_WIDTH, COMPACT_HEIGHT)
-      infoFrame:SetPoint("CENTER", 0, 75)
-
-      infoFrame.BindInstructionText:SetFontObject(GameFontNormalLarge)
-      infoFrame.BindInstructionText:SetTextColor(1, 1, 1)
-      infoFrame.BindInstructionText:SetWordWrap(true)
-      infoFrame.BindInstructionText:SetMaxLines(0)
-      infoFrame.BindInstructionText:ClearAllPoints()
-      infoFrame.BindInstructionText:SetPoint("TOP", infoFrame, "TOP", 0, -50)
-      infoFrame.BindInstructionText:SetJustifyH("CENTER")
-
-      infoFrame.ActionName:SetFontObject(GameFontNormalLarge2)
-      infoFrame.ActionName:SetWordWrap(true)
-      infoFrame.ActionName:SetMaxLines(0)
-      infoFrame.ActionName:ClearAllPoints()
-      infoFrame.ActionName:SetPoint("CENTER", infoFrame, "CENTER", 0, 8)
-      infoFrame.ActionName:SetJustifyH("CENTER")
-
-      infoFrame.ActionIcon:SetSize(40, 40)
-      infoFrame.ActionIcon:ClearAllPoints()
-      infoFrame.ActionIcon:SetPoint("TOP", infoFrame.ActionName, "BOTTOM", 0, -8)
-   end
-end
-
--------------------------------------------------------------------------------
 -- Tab / Grid Refresh & Navigation
 -------------------------------------------------------------------------------
 
-function EditPalette:UpdateTabVisuals()
+function EditPaletteMixin:UpdateTabVisuals()
    for idx, btn in ipairs(self.tabButtons) do
       local selected = (idx == self.tabIndex)
       if selected then
@@ -919,13 +811,13 @@ function EditPalette:UpdateTabVisuals()
    end
 end
 
-function EditPalette:ShowEntryTooltip(entry)
-   local infoFrame = self.infoFrame or WXHBCrosshotbarBindingInfoFrame
+function EditPaletteMixin:ShowEntryTooltip(entry)
+   local infoFrame = self.infoFrame or CrossHotbarBindingInfoFrame
    local tooltip = infoFrame and infoFrame.ActionTooltip
    if not tooltip then return end
 
    if not entry then
-      tooltip:Hide()
+      infoFrame:HideActionTooltip()
       return
    end
 
@@ -949,12 +841,10 @@ function EditPalette:ShowEntryTooltip(entry)
       tooltip:SetText(entry.name or "", 1, 1, 1)
    end
 
-   tooltip:Show()
-   tooltip:ClearAllPoints()
-   tooltip:SetPoint("TOPLEFT", infoFrame, "TOPRIGHT", 10, -40)
+   infoFrame:PositionActionTooltip()
 end
 
-function EditPalette:UpdateFocus()
+function EditPaletteMixin:UpdateFocus()
    local count = #self.items
    if count == 0 then
       self.focusFrame:Hide()
@@ -996,9 +886,9 @@ function EditPalette:UpdateFocus()
    self:UpdateBarFlash(entry)
 end
 
-function EditPalette:RebuildGrid()
+function EditPaletteMixin:RebuildGrid()
    local tab = TABS[self.tabIndex] or TABS[1]
-   local collector = COLLECTORS[tab.id]
+   local collector = Collectors[tab.id]
    self.items = collector and collector() or {}
    self:RefreshBoundActions()
 
@@ -1008,8 +898,10 @@ function EditPalette:RebuildGrid()
       local cell = self:AcquireCell(i)
       local row = math.floor((i - 1) / COLS)
       local col = (i - 1) % COLS
+      local x = GRID_PAD_X + col * CELL_STEP
+      local y = -(GRID_PAD_Y + row * CELL_STEP)
       cell:ClearAllPoints()
-      cell:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", GRID_PAD_X + col * CELL_STEP, -(GRID_PAD_Y + row * CELL_STEP))
+      cell:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", x, y)
       cell.paletteIdx = i
       cell.Icon:SetTexture(entry.icon or 134400)
 
@@ -1048,7 +940,8 @@ function EditPalette:RebuildGrid()
    self:UpdateFocus()
 end
 
-function EditPalette:SelectTab(idx)
+function EditPaletteMixin:SelectTab(idx)
+   self:StopMoveRepeat()
    self.tabIndex = ((idx - 1) % #TABS) + 1
    if self.isOpen then
       if addon.GamePad and addon.GamePad.GPPlaySound then
@@ -1058,11 +951,11 @@ function EditPalette:SelectTab(idx)
    end
 end
 
-function EditPalette:CycleTab(delta)
+function EditPaletteMixin:CycleTab(delta)
    self:SelectTab((self.tabIndex or 1) + (delta or 1))
 end
 
-function EditPalette:Move(dx, dy)
+function EditPaletteMixin:Move(dx, dy)
    if not self.isOpen then return end
    local count = #self.items
    if count == 0 then return end
@@ -1092,7 +985,56 @@ function EditPalette:Move(dx, dy)
    self:UpdateFocus()
 end
 
-function EditPalette:PickFocused()
+function EditPaletteMixin:StopMoveRepeat(dx, dy)
+   if dx ~= nil and dy ~= nil then
+      if self.repeatDX ~= dx or self.repeatDY ~= dy then
+         return
+      end
+   end
+   if self.repeatTimer then
+      self.repeatTimer:Cancel()
+      self.repeatTimer = nil
+   end
+   self.repeatDX = nil
+   self.repeatDY = nil
+end
+
+function EditPaletteMixin:StartMoveRepeat(dx, dy)
+   self:StopMoveRepeat()
+   if not self.isOpen or InCombatLockdown() or #self.items == 0 then
+      return
+   end
+   self.repeatDX = dx
+   self.repeatDY = dy
+   local function canRepeat()
+      if not self.isOpen or not self:IsVisible() or InCombatLockdown() then
+         return false
+      end
+      if addon.GamePad and (addon.GamePad:GetAttribute("modname") or "") ~= "" then
+         return false
+      end
+      return true
+   end
+   self.repeatTimer = C_Timer.NewTimer(REPEAT_DELAY, function()
+      self.repeatTimer = nil
+      if not canRepeat() then
+         self:StopMoveRepeat()
+         return
+      end
+      self:Move(dx, dy)
+      local rate = (dy ~= 0) and REPEAT_RATE_Y or REPEAT_RATE_X
+      self.repeatTimer = C_Timer.NewTicker(rate, function()
+         if not canRepeat() then
+            self:StopMoveRepeat()
+            return
+         end
+         self:Move(dx, dy)
+      end)
+   end)
+end
+
+function EditPaletteMixin:PickFocused()
+   self:StopMoveRepeat()
    if not self.isOpen or InCombatLockdown() then return end
    local entry = self.items[self.focusIndex]
    if not entry or not addon.GamePad then return end
@@ -1121,7 +1063,7 @@ end
 -- Open / Close / Toggle
 -------------------------------------------------------------------------------
 
-function EditPalette:SetOpen(open, silent)
+function EditPaletteMixin:SetOpen(open, silent)
    open = open and true or false
    if open then
       if InCombatLockdown() then return end
@@ -1130,30 +1072,30 @@ function EditPalette:SetOpen(open, silent)
       end
    end
 
-   if not self:EnsureUI() then return end
    if self.isOpen == open then return end
 
    self.isOpen = open
-   self:ApplyPanelLayout(open)
+   local infoFrame = self.infoFrame or CrossHotbarBindingInfoFrame
+   if infoFrame then
+      infoFrame:SetPaletteExpanded(open)
+   end
 
    if open then
-      if self.eventFrame then
-         self.eventFrame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
-         self.eventFrame:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
-         self.eventFrame:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
-         self.eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
-      end
-      self.container:Show()
+      self:UpdateTabLayout()
+      self:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+      self:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+      self:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
+      self:RegisterEvent("PLAYER_REGEN_DISABLED")
+      self:Show()
       self:RebuildGrid()
       if not silent and addon.GamePad and addon.GamePad.GPPlaySound then
          addon.GamePad:GPPlaySound(1115)
       end
    else
-      if self.eventFrame then
-         self.eventFrame:UnregisterAllEvents()
-      end
+      self:StopMoveRepeat()
+      self:UnregisterAllEvents()
       self:HideBarFlashes()
-      self.container:Hide()
+      self:Hide()
       if not silent and addon.GamePad and addon.GamePad.GPPlaySound then
          addon.GamePad:GPPlaySound(851)
       end
@@ -1166,16 +1108,16 @@ function EditPalette:SetOpen(open, silent)
       if addon.GamePad and addon.GamePad.UpdateEditCancelActive then
          addon.GamePad:UpdateEditCancelActive()
       end
-      if WXHBCrosshotbarBindingInfoFrame then
-         WXHBCrosshotbarBindingInfoFrame:UpdateFooterLegend()
+      if infoFrame then
+         infoFrame:UpdateFooterLegend()
       end
    end
 end
 
-function EditPalette:Toggle()
+function EditPaletteMixin:Toggle()
    self:SetOpen(not self.isOpen)
 end
 
-function EditPalette:IsOpen()
+function EditPaletteMixin:IsOpen()
    return self.isOpen and true or false
 end

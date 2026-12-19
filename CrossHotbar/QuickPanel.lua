@@ -35,7 +35,7 @@ function CrossHotbarMoverMixin:OnDragStart()
       GameTooltip:Hide()
       self.isDragging = true
       self.DragTexture:Show()
-      Crosshotbar:ShowGrid(true, true)
+      addon.Crosshotbar:ShowGrid(true, true)
       self:StartMoving()
    end
 end
@@ -49,8 +49,8 @@ function CrossHotbarMoverMixin:OnDragStop()
       if not (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown()) then
          self.DragTexture:Hide()
       end
-      if not Crosshotbar:IsGridPinned() then
-         Crosshotbar:ShowGrid(false, false)
+      if not addon.Crosshotbar:IsGridPinned() then
+         addon.Crosshotbar:ShowGrid(false, false)
       end
    end
 end
@@ -88,6 +88,31 @@ end
 
 CrossHotbarQuickPanelMixin = {}
 
+-- begin: Init helpers
+local function IsActionBind(pressedButton, actionName)
+   local padActions = addon.Config and addon.Config.PadActions
+   if not padActions or not pressedButton then return false end
+   for _, attrs in pairs(padActions) do
+      if attrs.BIND == pressedButton and attrs.ACTION == actionName then
+         return true
+      end
+   end
+   return false
+end
+
+local function IsQuickPanelBind(pressedButton, modPrefix, trigHeld)
+   local padActions = addon.Config and addon.Config.PadActions
+   if not padActions or not pressedButton then return false end
+   local field = (modPrefix or "") .. (trigHeld and "TRIGACTION" or "ACTION")
+   for _, attrs in pairs(padActions) do
+      if attrs.BIND == pressedButton and attrs[field] == "QUICKPANEL" then
+         return true
+      end
+   end
+   return false
+end
+-- end: Init helpers
+
 function CrossHotbarQuickPanelMixin:Init(crosshotbar)
    self.crosshotbar = crosshotbar
 
@@ -116,6 +141,7 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
                else
                   addon:ApplyConfig(true)
                end
+               self:UpdateFooterLegend()
             end,
             i
          )
@@ -156,29 +182,6 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
    end
 
    if addon.CoreUI then
-      local function IsActionBind(pressedButton, actionName)
-         local padActions = addon.Config and addon.Config.PadActions
-         if not padActions or not pressedButton then return false end
-         for _, attrs in pairs(padActions) do
-            if attrs.BIND == pressedButton and attrs.ACTION == actionName then
-               return true
-            end
-         end
-         return false
-      end
-
-      local function IsQuickPanelBind(pressedButton, modPrefix, trigHeld)
-         local padActions = addon.Config and addon.Config.PadActions
-         if not padActions or not pressedButton then return false end
-         local field = (modPrefix or "") .. (trigHeld and "TRIGACTION" or "ACTION")
-         for _, attrs in pairs(padActions) do
-            if attrs.BIND == pressedButton and attrs[field] == "QUICKPANEL" then
-               return true
-            end
-         end
-         return false
-      end
-
       local function GetActiveModPrefix()
          if self.localModPrefix and self.localModPrefix ~= "" then
             return self.localModPrefix
@@ -191,6 +194,22 @@ function CrossHotbarQuickPanelMixin:Init(crosshotbar)
       end
 
       addon.CoreUI:RegisterModal(self, false)
+      addon.Events:RegisterCallback("PAGE_CHANGED", function(panel, _, fullText)
+         if fullText and panel.PageText then
+            panel.PageText:SetText(fullText)
+         end
+      end, self)
+      addon.Events:RegisterCallback("EDIT_MODE_CHANGED", function(panel, enabled)
+         if enabled and panel:IsShown() then
+            panel:Hide()
+         end
+      end, self)
+      addon.Events:RegisterCallback("MODAL_VISIBILITY_CHANGED", function(panel, frame, isShown)
+         local cfgFrame = addon.ConfigUI and addon.ConfigUI.ConfigFrame
+         if isShown and frame == cfgFrame and panel:IsShown() then
+            panel:Hide()
+         end
+      end, self)
       self.nav = addon.CoreUI:AttachGamepadGrid(self, nil, nil, {
          onBack = function()
             self:Hide()
@@ -269,39 +288,46 @@ end
 
 function CrossHotbarQuickPanelMixin:UpdateFooterLegend()
    if not self.Footer then return end
+   local navIcons = addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD")
    self.Footer:SetItems({
-      { addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD"), locale.CONFIG_FOOTER_NAVIGATE },
+      { navIcons, locale.CONFIG_FOOTER_NAVIGATE },
       { addon:GetButtonIcon("FACED"), locale.CONFIG_FOOTER_SELECT },
       { addon:GetButtonIcon("FACER"), locale.COMMON_CLOSE },
    })
 end
 
+-- begin: OnShow helpers
+local MODIFIER_RELEASE_HOOKS = {
+   { key = "LeftTriggerButton",   saved = "savedLeftHeld",     loc = "localLeftHeld" },
+   { key = "RightTriggerButton",  saved = "savedRightHeld",    loc = "localRightHeld" },
+   { key = "LeftShoulderButton",  saved = "savedShLeftHeld",   loc = "localShLeftHeld",   prefix = "SPADL" },
+   { key = "RightShoulderButton", saved = "savedShRightHeld",  loc = "localShRightHeld",  prefix = "SPADR" },
+   { key = "LeftPaddleButton",    saved = "savedPadLeftHeld",  loc = "localPadLeftHeld",  prefix = "PPADL" },
+   { key = "RightPaddleButton",   saved = "savedPadRightHeld", loc = "localPadRightHeld", prefix = "PPADR" },
+}
+
+local function SplitPairState(s)
+   return (s == 6 or s == 3 or s == 2 or s == 5),
+          (s == 7 or s == 5 or s == 1 or s == 3)
+end
+-- end: OnShow helpers
+
 function CrossHotbarQuickPanelMixin:OnShow()
-   local chb = self.crosshotbar or Crosshotbar
+   local chb = self.crosshotbar or addon.Crosshotbar
    WXHBCrossHotbarMover.DragTexture:Show()
    chb:ShowGrid(true, true)
-   if WXHBCrosshotbarBindingInfoFrame and WXHBCrosshotbarBindingInfoFrame:IsShown() then
-      WXHBCrosshotbarBindingInfoFrame:Hide()
-   end
-   if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
-      addon.GamePad:UpdateMouseLookForMenus()
+   if CrossHotbarBindingInfoFrame and CrossHotbarBindingInfoFrame:IsShown() then
+      CrossHotbarBindingInfoFrame:Hide()
    end
    if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
       if not self.modifierReleaseHooked then
          local gp = addon.GamePad
          if gp.LeftTriggerButton then
             self.modifierReleaseHooked = true
-            local hooks = {
-               { btn = gp.LeftTriggerButton,  saved = "savedLeftHeld",     loc = "localLeftHeld" },
-               { btn = gp.RightTriggerButton, saved = "savedRightHeld",    loc = "localRightHeld" },
-               { btn = gp.LeftShoulderButton, saved = "savedShLeftHeld",   loc = "localShLeftHeld",  prefix = "SPADL" },
-               { btn = gp.RightShoulderButton,saved = "savedShRightHeld",  loc = "localShRightHeld", prefix = "SPADR" },
-               { btn = gp.LeftPaddleButton,   saved = "savedPadLeftHeld",  loc = "localPadLeftHeld", prefix = "PPADL" },
-               { btn = gp.RightPaddleButton,  saved = "savedPadRightHeld", loc = "localPadRightHeld",prefix = "PPADR" },
-            }
-            for _, h in ipairs(hooks) do
-               if h.btn and h.btn.HookScript then
-                  h.btn:HookScript("PostClick", function(_, _, down)
+            for _, h in ipairs(MODIFIER_RELEASE_HOOKS) do
+               local btn = gp[h.key]
+               if btn and btn.HookScript then
+                  btn:HookScript("PostClick", function(_, _, down)
                      if not down then
                         self[h.saved] = false
                         self[h.loc] = false
@@ -313,10 +339,6 @@ function CrossHotbarQuickPanelMixin:OnShow()
                end
             end
          end
-      end
-      local function SplitPairState(s)
-         return (s == 6 or s == 3 or s == 2 or s == 5),
-                (s == 7 or s == 5 or s == 1 or s == 3)
       end
       local ts = addon.GamePad:GetAttribute("triggerstate") or 4
       local ss = addon.GamePad:GetAttribute("shoulderstate") or 4
@@ -355,8 +377,21 @@ function CrossHotbarQuickPanelMixin:OnShow()
    end
 end
 
+-- begin: OnHide helpers
+local function ResolvePairState(leftHeld, rightHeld, saved)
+   if leftHeld and rightHeld then
+      return (saved == 3 or saved == 5) and saved or 3
+   elseif leftHeld then
+      return 6
+   elseif rightHeld then
+      return 7
+   end
+   return 4
+end
+-- end: OnHide helpers
+
 function CrossHotbarQuickPanelMixin:OnHide()
-   local chb = self.crosshotbar or Crosshotbar
+   local chb = self.crosshotbar or addon.Crosshotbar
    if self.PresetDropdown then
       self.PresetDropdown:OnHide()
    end
@@ -374,19 +409,15 @@ function CrossHotbarQuickPanelMixin:OnHide()
       local openingSettings = (SettingsPanel and SettingsPanel:IsShown())
          or (addon.ConfigUI and addon.ConfigUI.ConfigFrame and addon.ConfigUI.ConfigFrame:IsShown())
       if not openingSettings then
-         local function ResolvePairState(leftHeld, rightHeld, saved)
-            if leftHeld and rightHeld then
-               return (saved == 3 or saved == 5) and saved or 3
-            elseif leftHeld then
-               return 6
-            elseif rightHeld then
-               return 7
-            end
-            return 4
-         end
-         local rSh  = ResolvePairState(self.savedShLeftHeld, self.savedShRightHeld, self.savedShoulderState)
-         local rPad = ResolvePairState(self.savedPadLeftHeld, self.savedPadRightHeld, self.savedPaddleState)
-         local rTrg = ResolvePairState(self.savedLeftHeld, self.savedRightHeld, self.savedTriggerState)
+         local rSh = ResolvePairState(
+            self.savedShLeftHeld, self.savedShRightHeld, self.savedShoulderState
+         )
+         local rPad = ResolvePairState(
+            self.savedPadLeftHeld, self.savedPadRightHeld, self.savedPaddleState
+         )
+         local rTrg = ResolvePairState(
+            self.savedLeftHeld, self.savedRightHeld, self.savedTriggerState
+         )
          if rSh  ~= 4 then addon.GamePad:SetAttribute("state-shoulder", rSh)  end
          if rPad ~= 4 then addon.GamePad:SetAttribute("state-paddle",   rPad) end
          if rTrg ~= 4 then addon.GamePad:SetAttribute("state-trigger",  rTrg) end
@@ -402,17 +433,14 @@ function CrossHotbarQuickPanelMixin:OnHide()
    self.localShLeftHeld, self.localShRightHeld   = false, false
    self.localPadLeftHeld, self.localPadRightHeld = false, false
    self.localModPrefix = ""
-   if addon.GamePad and addon.GamePad.UpdateMouseLookForMenus then
-      addon.GamePad:UpdateMouseLookForMenus()
-   end
 end
 
 function CrossHotbarQuickPanelMixin:OnPrevSetClick()
-   (self.crosshotbar or Crosshotbar):StepSet(-1)
+   (self.crosshotbar or addon.Crosshotbar):StepSet(-1)
 end
 
 function CrossHotbarQuickPanelMixin:OnNextSetClick()
-   (self.crosshotbar or Crosshotbar):StepSet(1)
+   (self.crosshotbar or addon.Crosshotbar):StepSet(1)
 end
 
 function CrossHotbarQuickPanelMixin:OnLockBarClick(checked)
@@ -432,14 +460,14 @@ function CrossHotbarQuickPanelMixin:OnScaleSliderLoad(slider)
 end
 
 function CrossHotbarQuickPanelMixin:OnScaleSliderShow(slider)
-   local chb = self.crosshotbar or Crosshotbar
+   local chb = self.crosshotbar or addon.Crosshotbar
    local pct = math.floor(chb:GetScale() * 100 + 0.5)
    slider:SetValue(pct)
    slider.Title:SetText(string.format("%s: %d%%", slider.titleLabel or "Scale", pct))
 end
 
 function CrossHotbarQuickPanelMixin:OnScaleSliderChanged(slider, value, userInput)
-   local chb = self.crosshotbar or Crosshotbar
+   local chb = self.crosshotbar or addon.Crosshotbar
    local pct = math.floor(value + 0.5)
    slider.Title:SetText(string.format("%s: %d%%", slider.titleLabel or "Scale", pct))
    if userInput and not InCombatLockdown() then
@@ -472,24 +500,31 @@ local VALID_SET_DISPLAY_MODES = {
    FULL = true,
 }
 
+local PAGE_STATUS_FONT = "Interface\\AddOns\\" .. ADDON
+   .. "\\Fonts\\Michroma\\Michroma-Regular.ttf"
+
 CrossHotbarPageStatusMixin = {}
 
 function CrossHotbarPageStatusMixin:SetupPageStatus()
-   self.PageStatusFrame = CreateFrame("Button", nil, self:GetParent(), "SecureHandlerClickTemplate")
-   self.PageStatusFrame.frameText = self.PageStatusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   self.PageStatusFrame.frameText:SetPoint("CENTER", self.PageStatusFrame, "CENTER", 0, 0)
-   self.PageStatusFrame.frameText:SetJustifyH("CENTER")
-   self.PageStatusFrame.frameText:SetTextColor(1.0, 1.0, 0.8, 1.0)
-   self.PageStatusFrame.frameText:SetFont("Interface\\AddOns\\" .. ADDON .. "\\Fonts\\Michroma\\Michroma-Regular.ttf", 14, "")
-   self.PageStatusFrame.frameText:SetText(PageNames["1"])
+   local statusFrame = CreateFrame(
+      "Button", nil, self:GetParent(), "SecureHandlerClickTemplate"
+   )
+   self.PageStatusFrame = statusFrame
 
-   self.PageStatusFrame.detailText = self.PageStatusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   self.PageStatusFrame.detailText:SetPoint("LEFT", self.PageStatusFrame, "CENTER", 6, 0)
-   self.PageStatusFrame.detailText:SetJustifyH("LEFT")
-   self.PageStatusFrame.detailText:SetTextColor(1.0, 1.0, 0.8, 1.0)
-   self.PageStatusFrame.detailText:SetFont("Interface\\AddOns\\" .. ADDON .. "\\Fonts\\Michroma\\Michroma-Regular.ttf", 14, "")
-   self.PageStatusFrame.detailText:SetText("")
-   self.PageStatusFrame.detailText:Hide()
+   statusFrame.frameText = statusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+   statusFrame.frameText:SetPoint("CENTER", statusFrame, "CENTER", 0, 0)
+   statusFrame.frameText:SetJustifyH("CENTER")
+   statusFrame.frameText:SetTextColor(1.0, 1.0, 0.8, 1.0)
+   statusFrame.frameText:SetFont(PAGE_STATUS_FONT, 14, "")
+   statusFrame.frameText:SetText(PageNames["1"])
+
+   statusFrame.detailText = statusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+   statusFrame.detailText:SetPoint("LEFT", statusFrame, "CENTER", 6, 0)
+   statusFrame.detailText:SetJustifyH("LEFT")
+   statusFrame.detailText:SetTextColor(1.0, 1.0, 0.8, 1.0)
+   statusFrame.detailText:SetFont(PAGE_STATUS_FONT, 14, "")
+   statusFrame.detailText:SetText("")
+   statusFrame.detailText:Hide()
 
    self.PageStatusFrame:SetSize(math.max(60, self.PageStatusFrame.frameText:GetWidth() + 8),
                                 self.PageStatusFrame.frameText:GetHeight() + 4)
@@ -620,7 +655,5 @@ function CrossHotbarPageStatusMixin:UpdatePageStatus()
       end
    end
    local fullText = activeset and self:GetSetStatusText(activeset, "FULL")
-   if fullText and CrossHotbarQuickPanel and CrossHotbarQuickPanel.PageText then
-      CrossHotbarQuickPanel.PageText:SetText(fullText)
-   end
+   addon.Events:TriggerEvent("PAGE_CHANGED", activeset, fullText)
 end
