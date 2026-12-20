@@ -57,6 +57,31 @@
     </Layers>
   </Frame>
 
+  <Frame name="CrossHotbarSectionHeaderTemplate" virtual="true" useParentLevel="true">
+    <Size y="20"/>
+    <Layers>
+      <Layer level="ARTWORK">
+        <FontString parentKey="Label" inherits="GameFontNormalSmall" justifyH="LEFT" wordwrap="false">
+          <Color r="0.95" g="0.80" b="0.30" a="1"/>
+          <Anchors>
+            <Anchor point="LEFT" x="2" y="0"/>
+          </Anchors>
+        </FontString>
+        <Texture parentKey="Line" file="Interface\Buttons\WHITE8X8">
+          <Size y="1"/>
+          <Anchors>
+            <Anchor point="LEFT" relativeKey="$parent.Label" relativePoint="RIGHT" x="8" y="0"/>
+            <Anchor point="RIGHT" x="-2" y="0"/>
+          </Anchors>
+          <Gradient orientation="HORIZONTAL">
+            <MinColor r="0.95" g="0.80" b="0.30" a="0.45"/>
+            <MaxColor r="0.95" g="0.80" b="0.30" a="0.05"/>
+          </Gradient>
+        </Texture>
+      </Layer>
+    </Layers>
+  </Frame>
+
   <Frame name="CrossHotbarFooterTemplate" virtual="true" useParentLevel="true" mixin="CrossHotbarFooterMixin">
     <Size y="34"/>
     <Frames>
