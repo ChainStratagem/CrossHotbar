@@ -75,13 +75,21 @@ end
 
 local ClusterMixin = {}
 
--- begin: UpdateLayout helpers
+-- begin: Layout helpers
+-- Used by: ClusterMixin:UpdateLayout, WideHighlightMixin:UpdateLayout
 local function RoundPixel(x)
    return x >= 0 and math.floor(x + 0.5) or math.ceil(x - 0.5)
 end
--- end: UpdateLayout helpers
+-- end: Layout helpers
+
+local ACTIVE_CLUSTER_SCALE = 1.10
+local WIDE_MAX_DX = 4.0
 
 function ClusterMixin:UpdateLayout(bar, slotKey, mxw, mxh)
+   self.slotKey = slotKey
+   self.mxw = mxw
+   self.mxh = mxh
+
    local slotPos = CLUSTER_SLOTS[slotKey]
    local anchor = self.anchor
    anchor:ClearAllPoints()
@@ -107,6 +115,18 @@ function ClusterMixin:UpdateLayout(bar, slotKey, mxw, mxh)
          self.buttons[k], self, DIAMOND_OFFSETS[k], RANGEDOT_OFFSETS[k], mxw, mxh, RoundPixel
       )
    end
+
+   if self.wideHighlight then
+      self.wideHighlight:UpdateLayout()
+   end
+end
+
+function ClusterMixin:SyncHighlight()
+   if self.wideHighlight then
+      self.wideHighlight:Sync()
+   elseif self.highlight then
+      self.highlight:SetAlpha(self.wantHighlightAlpha or 0.0)
+   end
 end
 
 function ClusterMixin:SetVisualState(visible, alpha, drawBling, clearPushed, desat)
@@ -122,8 +142,9 @@ function ClusterMixin:SetVisualState(visible, alpha, drawBling, clearPushed, des
       HotbarButton.ApplyVisualState(self.buttons[k], btnAlpha, btnBling, btnClear, btnDesat)
    end
 
-   if not visible and self.highlight then
-      self.highlight:SetAlpha(0.0)
+   if not visible then
+      self.wantHighlightAlpha = 0.0
+      self:SyncHighlight()
    end
 end
 
@@ -136,10 +157,24 @@ function ClusterMixin:UpdateHotkeys(active, keyPrefix, modifier, highlightAlpha)
       end
    end
 
-   if self.highlight then
-      self.highlight:SetAlpha((active and anyBound) and highlightAlpha or 0.0)
-   end
+   self.wantHighlightAlpha = (active and anyBound) and (highlightAlpha or 0.0) or 0.0
+   self:SyncHighlight()
 end
+
+-- begin: Glow helpers
+-- Used by: HotbarCluster.Create, HotbarCluster.CreateWideHighlight
+local function CreateGlowFrame(parent, name, textureFile)
+   local glow = CreateFrame("Frame", name, parent)
+   local tex = glow:CreateTexture(nil, "BACKGROUND")
+   tex:SetAllPoints()
+   tex:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Textures\\" .. textureFile)
+   tex:SetVertexColor(0.94, 0.91, 0.78, 0.68)
+   glow:SetFrameStrata("LOW")
+   glow:SetFrameLevel(0)
+   glow:SetAlpha(0.0)
+   return glow
+end
+-- end: Glow helpers
 
 function HotbarCluster.Create(bar, clusterIndex, btnPrefix)
    local barName = bar:GetName()
@@ -153,18 +188,12 @@ function HotbarCluster.Create(bar, clusterIndex, btnPrefix)
    local cluster = CreateFrame("Frame", clusterName, anchor, "SecureHandlerBaseTemplate")
    cluster:SetPoint("CENTER", anchor, "CENTER", 0, 0)
 
-   local highlight = CreateFrame("Frame", highlightName, cluster)
-   local tex = highlight:CreateTexture(nil, "BACKGROUND")
-   tex:SetAllPoints()
-   tex:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Textures\\ClusterGlow.tga")
-   tex:SetVertexColor(0.94, 0.91, 0.78, 0.68)
-   highlight:SetFrameStrata("LOW")
+   local highlight = CreateGlowFrame(cluster, highlightName, "ClusterGlow.tga")
    highlight:SetPoint("CENTER", cluster, "CENTER", 0, 0)
-   highlight:SetFrameLevel(0)
-   highlight:SetAlpha(0.0)
 
    cluster.anchor = anchor
    cluster.highlight = highlight
+   cluster.wantHighlightAlpha = 0.0
    cluster.buttons = {}
 
    for k = 1, 4 do
@@ -174,4 +203,77 @@ function HotbarCluster.Create(bar, clusterIndex, btnPrefix)
 
    Mixin(cluster, ClusterMixin)
    return cluster
+end
+
+-------------------------------------------------------------------------------
+-- Two-Cluster Unified Wide Highlight
+-------------------------------------------------------------------------------
+
+local WideHighlightMixin = {}
+
+function WideHighlightMixin:UpdateLayout()
+   local a = self.clusterA
+   local b = self.clusterB
+   local posA = a and a.slotKey and CLUSTER_SLOTS[a.slotKey]
+   local posB = b and b.slotKey and CLUSTER_SLOTS[b.slotKey]
+   local mxw = a and a.mxw
+   local mxh = a and a.mxh
+
+   if not (posA and posB and mxw and mxh) then
+      self.enabled = false
+      self:Sync()
+      return
+   end
+
+   local sameRow = math.abs(posA[2] - posB[2]) < 0.01
+   local dx = math.abs(posB[1] - posA[1])
+   self.enabled = sameRow and dx > 0 and dx <= WIDE_MAX_DX
+
+   if self.enabled then
+      local midX = (posA[1] + posB[1]) * 0.5
+      local midY = posA[2]
+      local w = RoundPixel((dx + 4.10 * ACTIVE_CLUSTER_SCALE) * mxw)
+      local h = RoundPixel((3.08 * ACTIVE_CLUSTER_SCALE) * mxh)
+      self:SetSize(w, h)
+      self:SetFrameStrata("LOW")
+      self:SetFrameLevel(0)
+      self:ClearAllPoints()
+      self:SetPoint(
+         "CENTER", self.parentFrame, "CENTER",
+         RoundPixel(midX * mxw), RoundPixel(midY * mxh)
+      )
+   end
+
+   self:Sync()
+end
+
+function WideHighlightMixin:Sync()
+   local a = self.clusterA
+   local b = self.clusterB
+   local alphaA = a and a.wantHighlightAlpha or 0.0
+   local alphaB = b and b.wantHighlightAlpha or 0.0
+
+   if self.enabled and alphaA > 0 and alphaB > 0 then
+      self:SetAlpha(math.min(alphaA, alphaB))
+      if a.highlight then a.highlight:SetAlpha(0.0) end
+      if b.highlight then b.highlight:SetAlpha(0.0) end
+   else
+      self:SetAlpha(0.0)
+      if a and a.highlight then a.highlight:SetAlpha(alphaA) end
+      if b and b.highlight then b.highlight:SetAlpha(alphaB) end
+   end
+end
+
+function HotbarCluster.CreateWideHighlight(parentFrame, clusterA, clusterB)
+   local wide = CreateGlowFrame(parentFrame, nil, "ClusterGlowWide.tga")
+
+   wide.parentFrame = parentFrame
+   wide.clusterA = clusterA
+   wide.clusterB = clusterB
+   wide.enabled = false
+
+   Mixin(wide, WideHighlightMixin)
+   clusterA.wideHighlight = wide
+   clusterB.wideHighlight = wide
+   return wide
 end

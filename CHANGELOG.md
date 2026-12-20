@@ -13,6 +13,10 @@
 * Refined Settings and Edit Mode visual styling.
    * Unified borders, tabs, and gold section dividers across Settings panels.
    * Matched compact Edit Hotbar instruction wrapping to the expanded palette.
+* Unified active hotbar highlight across adjacent paired clusters.
+   * Shows a seamless glow on DADA front bars, backbars, and 8-Button expanded.
+   * Falls back to single-cluster highlights when one cluster has no bindings.
+   * Nudged the SET indicator slightly lower below the active highlight.
 
 ## Crosshotbar-1.0.33-release
 * Added Action Bar Slots option under Hotbar settings.

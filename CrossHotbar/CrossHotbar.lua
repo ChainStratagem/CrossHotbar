@@ -169,6 +169,30 @@ function CrossHotbarMixin:SetupCrosshotbar()
       hotbar:SetupHotbar()
    end
 
+   local HotbarCluster = addon.HotbarCluster
+   if HotbarCluster and HotbarCluster.CreateWideHighlight then
+      self.WideHighlights = {
+         HotbarCluster.CreateWideHighlight(
+            self, self.LHotbar.Clusters[1], self.LHotbar.Clusters[2]
+         ),
+         HotbarCluster.CreateWideHighlight(
+            self, self.RHotbar.Clusters[1], self.RHotbar.Clusters[2]
+         ),
+         HotbarCluster.CreateWideHighlight(
+            self, self.LRHotbar.Clusters[1], self.LRHotbar.Clusters[2]
+         ),
+         HotbarCluster.CreateWideHighlight(
+            self, self.RLHotbar.Clusters[1], self.RLHotbar.Clusters[2]
+         ),
+         HotbarCluster.CreateWideHighlight(
+            self, self.LHotbar.Clusters[3], self.LRHotbar.Clusters[3]
+         ),
+         HotbarCluster.CreateWideHighlight(
+            self, self.RHotbar.Clusters[3], self.RLHotbar.Clusters[3]
+         ),
+      }
+   end
+
    self:BuildSetMap()
 
    local savedSet = addon:GetConfigDBValue("ActiveSet")
@@ -570,8 +594,6 @@ function CrossHotbarMixin:UpdateCrosshotbar()
    
    if self.PageStatusFrame and not InCombatLockdown() then
       self:UpdatePageStatus()
-      self.PageStatusFrame:ClearAllPoints()
-      self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", 0, -2)
    end
 end
 

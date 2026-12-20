@@ -506,32 +506,21 @@ local PAGE_STATUS_FONT = "Interface\\AddOns\\" .. ADDON
 CrossHotbarPageStatusMixin = {}
 
 function CrossHotbarPageStatusMixin:SetupPageStatus()
-   local statusFrame = CreateFrame(
-      "Button", nil, self:GetParent(), "SecureHandlerClickTemplate"
-   )
+   local statusFrame = self:GetParent().PageStatusFrame
    self.PageStatusFrame = statusFrame
 
-   statusFrame.frameText = statusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   statusFrame.frameText:SetPoint("CENTER", statusFrame, "CENTER", 0, 0)
-   statusFrame.frameText:SetJustifyH("CENTER")
-   statusFrame.frameText:SetTextColor(1.0, 1.0, 0.8, 1.0)
    statusFrame.frameText:SetFont(PAGE_STATUS_FONT, 14, "")
    statusFrame.frameText:SetText(PageNames["1"])
-
-   statusFrame.detailText = statusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   statusFrame.detailText:SetPoint("LEFT", statusFrame, "CENTER", 6, 0)
-   statusFrame.detailText:SetJustifyH("LEFT")
-   statusFrame.detailText:SetTextColor(1.0, 1.0, 0.8, 1.0)
    statusFrame.detailText:SetFont(PAGE_STATUS_FONT, 14, "")
    statusFrame.detailText:SetText("")
    statusFrame.detailText:Hide()
 
-   self.PageStatusFrame:SetSize(math.max(60, self.PageStatusFrame.frameText:GetWidth() + 8),
-                                self.PageStatusFrame.frameText:GetHeight() + 4)
-   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", 0, -2)
-
-   self.PageStatusFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-   SecureHandlerSetFrameRef(self.PageStatusFrame, 'Crosshotbar', addon.Crosshotbar)
+   statusFrame:SetSize(
+      math.max(60, statusFrame.frameText:GetWidth() + 8),
+      statusFrame.frameText:GetHeight() + 4
+   )
+   statusFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+   SecureHandlerSetFrameRef(statusFrame, 'Crosshotbar', addon.Crosshotbar)
    SecureHandlerWrapScript(self.PageStatusFrame, "OnClick", self.PageStatusFrame, [[
      local Crosshotbar = self:GetFrameRef('Crosshotbar')
      local numSets = Crosshotbar:GetAttribute("numSets") or 7
