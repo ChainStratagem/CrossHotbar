@@ -68,6 +68,19 @@ local GamePadHotbarMap = {
 }
 
 local BINDING_COL_RATIO = 0.30
+local PANEL_TOP_OFFSET = 76
+local PANEL_BOTTOM_PAD = 6
+local PANEL_GAP = 6
+local SCROLLBAR_GUTTER = 28
+local HEADER_STRIP_HEIGHT = 30
+local TAB_HEIGHT = 26
+local TAB_SELECTED_HEIGHT = 29
+local ROW_PAD_Y = 6
+local ROW_HEIGHT = 32
+local BIND_PAD_X = 8
+local BIND_ICON_GAP = 6
+local ACTION_PAD_X = 12
+local ACTION_COL_GAP = 12
 
 local TAB_SPECS = {
    { text = locale.ACTION_TAB_DEFAULT, prefix = "",      tip = locale.ACTION_TAB_DEFAULT_TOOLTIP },
@@ -157,22 +170,12 @@ function ActionUI:CreateFrame()
    self.ActionFrame:Hide()
 
    self.ActionFrame:SetScript("OnShow", function(ActionFrame)
-      local scrollFrame = CreateFrame(
-         "ScrollFrame", nil, ActionFrame, "UIPanelScrollFrameTemplate"
-      )
-      scrollFrame:SetPoint("TOPLEFT", 3, -4)
-      scrollFrame:SetPoint("BOTTOMRIGHT", -27, 4)
+      local leftX = cfgUI.Inset
+      local totalPanelsW = ActionFrame:GetWidth() - leftX - SCROLLBAR_GUTTER
+      local bindW = math.floor((totalPanelsW - PANEL_GAP) * BINDING_COL_RATIO)
+      local actionW = totalPanelsW - PANEL_GAP - bindW
 
-      local scrollChild = CreateFrame("Frame", nil, scrollFrame)
-      scrollFrame:SetScrollChild(scrollChild)
-      scrollChild:SetWidth(ActionFrame:GetWidth() - cfgUI.Inset)
-      scrollChild:SetHeight(1)
-
-      local title = scrollChild:CreateFontString(
-         nil, "ARTWORK", "GameFontHighlightHuge"
-      )
-      title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText(locale.ACTION_SETTINGS_TITLE)
+      cfgUI:CreatePageHeader(ActionFrame, locale.ACTION_SETTINGS_TITLE)
 
       local bindingRows = {}
       local actionRows  = {}
@@ -191,6 +194,29 @@ function ActionUI:CreateFrame()
          end
       end
 
+      -- Unified outer panels (fixed header strip + full-height modern border)
+      local bindingOuter = self:CreateBindingPanel(ActionFrame, leftX, bindW)
+      local actionOuter
+      actionOuter, tabButtons = self:CreateActionPanel(
+         ActionFrame, bindingOuter, actionW, OnTabChanged
+      )
+
+      -- Scrollable row viewport seamlessly inside the panels below the header strip
+      local scrollFrame = CreateFrame(
+         "ScrollFrame", nil, ActionFrame, "UIPanelScrollFrameTemplate"
+      )
+      scrollFrame:SetPoint(
+         "TOPLEFT", bindingOuter, "TOPLEFT", 0, -(HEADER_STRIP_HEIGHT + 1)
+      )
+      scrollFrame:SetPoint("BOTTOMRIGHT", actionOuter, "BOTTOMRIGHT", 0, 2)
+      scrollFrame:SetFrameLevel(
+         math.max(bindingOuter:GetFrameLevel(), actionOuter:GetFrameLevel()) + 2
+      )
+
+      local scrollChild = CreateFrame("Frame", nil, scrollFrame)
+      scrollFrame:SetScrollChild(scrollChild)
+      scrollChild:SetWidth(totalPanelsW)
+
       nav = cfgUI:AttachGamepadGrid(
          ActionFrame, scrollFrame, scrollChild,
          function(step)
@@ -205,15 +231,11 @@ function ActionUI:CreateFrame()
          end
       )
 
-      local anchor = self:CreatePadBindings(scrollChild, title, bindingRows)
+      local bodyHeight = #GamePadButtonList * ROW_HEIGHT + ROW_PAD_Y * 2
+      scrollChild:SetHeight(bodyHeight)
 
-      local tabframe
-      tabframe, tabButtons = self:CreateTabFrame(
-         scrollChild, anchor, OnTabChanged
-      )
-
-      -- Single shared set of 42 action dropdowns reused across all 5 tabs
-      self:CreatePadActions(tabframe, tabframe, actionRows)
+      self:CreatePadBindings(scrollChild, bindW, bindingRows)
+      self:CreatePadActions(scrollChild, bindW + PANEL_GAP, actionW, actionRows)
 
       -- Build the 3-column navigation grid once
       for r = 1, #bindingRows do
@@ -234,17 +256,17 @@ function ActionUI:CreateFrame()
             if act == "LEFTPADDLE"    then ppadl = true end
             if act == "RIGHTPADDLE"   then ppadr = true end
          end
-         
+
          tabButtons[2]:SetEnabled(spadl)
          tabButtons[3]:SetEnabled(spadr)
          tabButtons[4]:SetEnabled(ppadl)
          tabButtons[5]:SetEnabled(ppadr)
-         
-         if tabframe.leftHint then
-            tabframe.leftHint:SetText(addon:GetButtonIcon("SPADL"))
+
+         if actionOuter.leftHint then
+            actionOuter.leftHint:SetText(addon:GetButtonIcon("SPADL"))
          end
-         if tabframe.rightHint then
-            tabframe.rightHint:SetText(addon:GetButtonIcon("SPADR"))
+         if actionOuter.rightHint then
+            actionOuter.rightHint:SetText(addon:GetButtonIcon("SPADR"))
          end
 
          -- Fall back to DEFAULT tab if the active modifier tab became disabled
@@ -252,7 +274,7 @@ function ActionUI:CreateFrame()
             tabButtons[1]:Click()
             return
          end
-         
+
          nav:UpdateHighlight()
       end)
 
@@ -267,20 +289,91 @@ function ActionUI:CreateFrame()
    cfgUI:RegisterPage(self.ActionFrame, self.ActionFrame.name)
 end
 
-function ActionUI:CreateTabFrame(configFrame, anchorFrame, onTabChanged)
-   local tabframe = CreateFrame(
-      "Frame", ADDON .. "ActionTabFrame", configFrame, "BackdropTemplate"
+function ActionUI:CreateBindingPanel(parentFrame, leftX, frameWidth)
+   local dropDownW = frameWidth - BIND_PAD_X * 2 - cfgUI.SymbolWidth - BIND_ICON_GAP
+   local dropLeftX = BIND_PAD_X + cfgUI.SymbolWidth + BIND_ICON_GAP
+
+   local panel = CreateFrame(
+      "Frame", nil, parentFrame, "CrossHotbarInsetBoxTemplate"
    )
-   tabframe:EnableMouse(true)
-   tabframe:SetHeight(anchorFrame:GetHeight())
-   tabframe:SetWidth((configFrame:GetWidth() - 2 * cfgUI.Inset) * (1 - BINDING_COL_RATIO))
-   tabframe:SetPoint("TOPLEFT", anchorFrame, "TOPRIGHT", 0, 0)
-   tabframe:SetBackdrop({
-      bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
-      edgeFile = "Interface/DialogFrame/UI-DialogBox-Gold-Border",
-      tile = false, tileEdge = false, tileSize = 0, edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 }
-   })
+   panel:EnableMouse(true)
+   panel:SetWidth(frameWidth)
+   panel:SetPoint("TOPLEFT", parentFrame, "TOPLEFT", leftX, -PANEL_TOP_OFFSET)
+   panel:SetPoint("BOTTOMLEFT", parentFrame, "BOTTOMLEFT", leftX, PANEL_BOTTOM_PAD)
+
+   local headerBg = panel:CreateTexture(nil, "BACKGROUND", nil, 1)
+   headerBg:SetColorTexture(0.09, 0.10, 0.13, 0.95)
+   headerBg:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -1)
+   headerBg:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -1, -1)
+   headerBg:SetHeight(HEADER_STRIP_HEIGHT - 1)
+
+   local headerLine = panel:CreateTexture(nil, "BORDER")
+   headerLine:SetColorTexture(0.32, 0.34, 0.40, 0.65)
+   headerLine:SetHeight(1)
+   headerLine:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -HEADER_STRIP_HEIGHT)
+   headerLine:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -1, -HEADER_STRIP_HEIGHT)
+
+   local buttonsubtitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+   buttonsubtitle:SetPoint(
+      "CENTER", panel, "TOPLEFT",
+      BIND_PAD_X + cfgUI.SymbolWidth / 2, -HEADER_STRIP_HEIGHT / 2
+   )
+   buttonsubtitle:SetJustifyH("CENTER")
+   buttonsubtitle:SetJustifyV("MIDDLE")
+   buttonsubtitle:SetText(locale.ACTION_BUTTON_HEADER)
+
+   local bindingsubtitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+   bindingsubtitle:SetSize(dropDownW, HEADER_STRIP_HEIGHT)
+   bindingsubtitle:SetPoint("TOPLEFT", panel, "TOPLEFT", dropLeftX, 0)
+   bindingsubtitle:SetJustifyH("CENTER")
+   bindingsubtitle:SetJustifyV("MIDDLE")
+   bindingsubtitle:SetText(locale.ACTION_BINDING_HEADER)
+   cfgUI:AddToolTip(bindingsubtitle, locale.ACTION_BINDING_TOOLTIP, true)
+
+   return panel
+end
+
+function ActionUI:CreateActionPanel(parentFrame, anchorFrame, frameWidth, onTabChanged)
+   local panel = CreateFrame(
+      "Frame", ADDON .. "ActionTabFrame", parentFrame, "CrossHotbarInsetBoxTemplate"
+   )
+   panel:EnableMouse(true)
+   panel:SetWidth(frameWidth)
+   panel:SetPoint("TOPLEFT", anchorFrame, "TOPRIGHT", PANEL_GAP, 0)
+   panel:SetPoint("BOTTOMLEFT", anchorFrame, "BOTTOMRIGHT", PANEL_GAP, 0)
+   panel:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.70)
+
+   local headerBg = panel:CreateTexture(nil, "BACKGROUND", nil, 1)
+   headerBg:SetColorTexture(0.11, 0.10, 0.08, 0.95)
+   headerBg:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -1)
+   headerBg:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -1, -1)
+   headerBg:SetHeight(HEADER_STRIP_HEIGHT - 1)
+
+   local headerLine = panel:CreateTexture(nil, "BORDER")
+   headerLine:SetColorTexture(0.95, 0.80, 0.30, 0.40)
+   headerLine:SetHeight(1)
+   headerLine:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -HEADER_STRIP_HEIGHT)
+   headerLine:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -1, -HEADER_STRIP_HEIGHT)
+
+   local dropW = math.floor((frameWidth - ACTION_PAD_X * 2 - ACTION_COL_GAP) / 2)
+   local col1LeftX = ACTION_PAD_X
+   local col2LeftX = ACTION_PAD_X + dropW + ACTION_COL_GAP
+
+   local actionsubtitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+   actionsubtitle:SetSize(dropW, HEADER_STRIP_HEIGHT)
+   actionsubtitle:SetPoint("TOPLEFT", panel, "TOPLEFT", col1LeftX, 0)
+   actionsubtitle:SetJustifyH("CENTER")
+   actionsubtitle:SetJustifyV("MIDDLE")
+   actionsubtitle:SetText(locale.ACTION_ACTION_HEADER)
+   cfgUI:AddToolTip(actionsubtitle, locale.ACTION_ACTION_TOOLTIP, true)
+
+   local hotbarsubtitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+   hotbarsubtitle:SetSize(dropW, HEADER_STRIP_HEIGHT)
+   hotbarsubtitle:SetPoint("TOPLEFT", panel, "TOPLEFT", col2LeftX, 0)
+   hotbarsubtitle:SetJustifyH("CENTER")
+   hotbarsubtitle:SetJustifyV("MIDDLE")
+   hotbarsubtitle:SetText(locale.ACTION_HOTBAR_HEADER)
+   cfgUI:AddToolTip(hotbarsubtitle, locale.ACTION_HOTBAR_ACTION_TOOLTIP, true)
 
    local tabButtons = {}
 
@@ -288,128 +381,82 @@ function ActionUI:CreateTabFrame(configFrame, anchorFrame, onTabChanged)
       local spec = TAB_SPECS[idx]
       if not spec then return end
       for i, b in ipairs(tabButtons) do
-         local selected = (i == idx)
-         b.isSelected = selected
-         cfgUI:SetTabButtonSelected(b, selected)
+         b:SetSelected(i == idx)
       end
       if onTabChanged then
          onTabChanged(idx, spec.prefix, silent)
       end
    end
 
-   local leftShoulderHint = tabframe:CreateFontString(
+   local leftShoulderHint = panel:CreateFontString(
       nil, "ARTWORK", "GameFontNormal"
    )
-   leftShoulderHint:SetHeight(24)
-   leftShoulderHint:SetPoint("BOTTOMLEFT", tabframe, "TOPLEFT", 4, 0)
+   leftShoulderHint:SetHeight(TAB_HEIGHT)
+   leftShoulderHint:SetPoint("BOTTOMLEFT", panel, "TOPLEFT", 2, 1)
    leftShoulderHint:SetJustifyH("CENTER")
    leftShoulderHint:SetJustifyV("MIDDLE")
    leftShoulderHint:SetText(addon:GetButtonIcon("SPADL"))
-   tabframe.leftHint = leftShoulderHint
+   panel.leftHint = leftShoulderHint
 
    local tabWidths = {}
    local totalTabW = 0
    for idx, spec in ipairs(TAB_SPECS) do
-      local btn = cfgUI:CreateTabButton(
-         tabframe, tabframe:GetName() .. "Tab" .. idx,
-         spec.text, cfgUI.TabWidth, spec.tip,
-         function()
-            SelectTab(idx)
-         end
+      local btn = CreateFrame(
+         "Button", panel:GetName() .. "Tab" .. idx, panel, "CrossHotbarTabTemplate"
       )
-      btn:SetFrameLevel(tabframe:GetFrameLevel() + 5)
+      btn.tabStyle = "attached"
+      btn.baseHeight = TAB_HEIGHT
+      btn.selectedHeight = TAB_SELECTED_HEIGHT
+      btn:SetSize(cfgUI.TabWidth, TAB_HEIGHT)
+      btn.Label:SetText(spec.text)
+      cfgUI:AddToolTip(btn, spec.tip, true)
+      btn:SetScript("OnClick", function()
+         SelectTab(idx)
+      end)
+      btn:SetFrameLevel(panel:GetFrameLevel() + 5)
       btn:SetID(idx)
       tabButtons[idx] = btn
-      local naturalW = math.max(52, math.ceil(btn.label:GetStringWidth()) + 14)
+      local naturalW = math.max(58, math.ceil(btn.Label:GetStringWidth()) + 18)
       tabWidths[idx] = naturalW
       totalTabW = totalTabW + naturalW
    end
 
-   local tabGap = 1
-   local maxTabW = tabframe:GetWidth() - 56 - (#TAB_SPECS - 1) * tabGap
+   local tabGap = 3
+   local maxTabW = frameWidth - 60 - (#TAB_SPECS - 1) * tabGap
    local scale = (totalTabW > maxTabW and totalTabW > 0) and (maxTabW / totalTabW) or 1
    for idx, btn in ipairs(tabButtons) do
       btn:SetWidth(math.floor(tabWidths[idx] * scale))
       if idx == 1 then
-         btn:SetPoint(
-            "BOTTOMLEFT", leftShoulderHint, "BOTTOMRIGHT", 2, -3
-         )
+         btn:SetPoint("BOTTOMLEFT", leftShoulderHint, "BOTTOMRIGHT", 4, -1)
       else
          btn:SetPoint("BOTTOMLEFT", tabButtons[idx - 1], "BOTTOMRIGHT", tabGap, 0)
       end
    end
 
-   local rightShoulderHint = tabframe:CreateFontString(
+   local rightShoulderHint = panel:CreateFontString(
       nil, "ARTWORK", "GameFontNormal"
    )
-   rightShoulderHint:SetHeight(24)
+   rightShoulderHint:SetHeight(TAB_HEIGHT)
    rightShoulderHint:SetPoint(
-      "BOTTOMLEFT", tabButtons[#TAB_SPECS], "BOTTOMRIGHT", 2, 3
+      "BOTTOMLEFT", tabButtons[#TAB_SPECS], "BOTTOMRIGHT", 4, 1
    )
    rightShoulderHint:SetJustifyH("CENTER")
    rightShoulderHint:SetJustifyV("MIDDLE")
    rightShoulderHint:SetText(addon:GetButtonIcon("SPADR"))
-   tabframe.rightHint = rightShoulderHint
+   panel.rightHint = rightShoulderHint
 
-   tabframe:SetScript("OnShow", function()
+   panel:SetScript("OnShow", function()
       SelectTab(1, true)
    end)
 
    SelectTab(1, true)
 
-   return tabframe, tabButtons
+   return panel, tabButtons
 end
 
-function ActionUI:CreatePadBindings(configFrame, anchorFrame, bindingRows)
-   local frameWidth = (configFrame:GetWidth() - 2 * cfgUI.Inset) * BINDING_COL_RATIO
-   local iconGap = 6
-   local DropDownWidth = frameWidth - cfgUI.SymbolWidth - iconGap - 2 * cfgUI.Inset
-
-   local bindingframe = CreateFrame(
-      "Frame", nil, configFrame, "BackdropTemplate"
-   )
-   bindingframe:EnableMouse(true)
-   bindingframe:SetHeight(
-      #GamePadButtonList * 32 + 2 * cfgUI.TextHeight + cfgUI.ConfigSpacing
-   )
-   bindingframe:SetWidth(frameWidth)
-   bindingframe:SetBackdropColor(0, 0, 1, .5)
-   bindingframe:SetPoint(
-      "TOPLEFT", anchorFrame, "BOTTOMLEFT",
-      0, -cfgUI.ConfigSpacing - anchorFrame:GetHeight()
-   )
-   bindingframe:SetBackdrop({
-      bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
-      edgeFile = "Interface/DialogFrame/UI-DialogBox-Border",
-      tile = false, tileEdge = false, tileSize = 0, edgeSize = 16,
-      insets = { left = 0, right = 0, top = 0, bottom = 0 }
-   })
-
-   local buttonsubtitle = bindingframe:CreateFontString(
-      nil, "ARTWORK", "GameFontNormal"
-   )
-   buttonsubtitle:SetSize(
-      cfgUI.SymbolWidth + cfgUI.Inset, cfgUI.TextHeight
-   )
-   buttonsubtitle:SetPoint(
-      "TOPLEFT", bindingframe, "TOPLEFT", cfgUI.Inset / 2, -cfgUI.ConfigSpacing
-   )
-   buttonsubtitle:SetJustifyH("CENTER")
-   buttonsubtitle:SetJustifyV("TOP")
-   buttonsubtitle:SetText(locale.ACTION_BUTTON_HEADER)
-
-   local bindingsubtitle = bindingframe:CreateFontString(
-      nil, "ARTWORK", "GameFontNormal"
-   )
-   bindingsubtitle:SetSize(DropDownWidth, cfgUI.TextHeight)
-   bindingsubtitle:SetPoint(
-      "TOPLEFT", bindingframe, "TOPLEFT",
-      cfgUI.Inset + cfgUI.SymbolWidth + iconGap, -cfgUI.ConfigSpacing
-   )
-   bindingsubtitle:SetJustifyH("CENTER")
-   bindingsubtitle:SetJustifyV("TOP")
-   bindingsubtitle:SetText(locale.ACTION_BINDING_HEADER)
-   cfgUI:AddToolTip(bindingsubtitle, locale.ACTION_BINDING_TOOLTIP, true)
+function ActionUI:CreatePadBindings(scrollChild, frameWidth, bindingRows)
+   local DropDownWidth = frameWidth - BIND_PAD_X * 2 - cfgUI.SymbolWidth - BIND_ICON_GAP
+   local dropLeftX = BIND_PAD_X + cfgUI.SymbolWidth + BIND_ICON_GAP
 
    local function IsBindingSelected(data)
       local button, binding = unpack(data)
@@ -430,13 +477,11 @@ function ActionUI:CreatePadBindings(configFrame, anchorFrame, bindingRows)
       cfgUI:Refresh(true)
    end
 
-   local buttoninset = cfgUI.Inset
-   local buttonanchor = buttonsubtitle
-   local bindinganchor = bindingsubtitle
+   local bindinganchor = nil
    for _, button in ipairs(GamePadButtonList) do
       if config.PadActions[button] then
          local function GeneratorFunction(owner, rootDescription)
-            rootDescription:SetScrollMode(bindingframe:GetHeight() * 0.75)
+            rootDescription:SetScrollMode(math.max(300, scrollChild:GetHeight() * 0.65))
             rootDescription:SetAccordion(true)
             for _, data in ipairs(GamePadBindingList) do
                if data.cat and locale:GetText(data.cat) ~= "" then
@@ -456,22 +501,28 @@ function ActionUI:CreatePadBindings(configFrame, anchorFrame, bindingRows)
          end
 
          local BindingDropDown = CreateFrame(
-            "DropdownButton", nil, bindingframe, "CrossHotbarDropdownTemplate"
+            "DropdownButton", nil, scrollChild, "CrossHotbarDropdownTemplate"
          )
          BindingDropDown:SetDefaultText("NONE")
          BindingDropDown:SetSelectedTextGetter(function()
             return config.PadActions[button].BIND
          end)
-         BindingDropDown:SetPoint("TOP", bindinganchor, "BOTTOM", 0, 0)
-         BindingDropDown:SetSize(DropDownWidth, 32)
+         if bindinganchor then
+            BindingDropDown:SetPoint("TOP", bindinganchor, "BOTTOM", 0, 0)
+         else
+            BindingDropDown:SetPoint(
+               "TOPLEFT", scrollChild, "TOPLEFT", dropLeftX, -ROW_PAD_Y
+            )
+         end
+         BindingDropDown:SetSize(DropDownWidth, ROW_HEIGHT)
          BindingDropDown:SetupMenu(GeneratorFunction)
 
-         local iconLabel = bindingframe:CreateFontString(
+         local iconLabel = scrollChild:CreateFontString(
             nil, "ARTWORK", "GameFontNormal"
          )
-         iconLabel:SetSize(cfgUI.SymbolWidth, 32)
+         iconLabel:SetSize(cfgUI.SymbolWidth, ROW_HEIGHT)
          iconLabel:SetPoint(
-            "RIGHT", BindingDropDown, "LEFT", -iconGap, 0
+            "RIGHT", BindingDropDown, "LEFT", -BIND_ICON_GAP, 0
          )
          iconLabel:SetJustifyH("CENTER")
          iconLabel:SetJustifyV("MIDDLE")
@@ -491,34 +542,12 @@ function ActionUI:CreatePadBindings(configFrame, anchorFrame, bindingRows)
          bindinganchor = BindingDropDown
       end
    end
-
-   return bindingframe
 end
 
-function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
-   local DropDownWidth = configFrame:GetWidth() / 2 - cfgUI.DropDownSpacing
-
-   local actionsubtitle = configFrame:CreateFontString(
-      nil, "ARTWORK", "GameFontNormal"
-   )
-   actionsubtitle:SetSize(DropDownWidth, cfgUI.TextHeight)
-   actionsubtitle:SetPoint(
-      "TOPLEFT", anchorFrame, "TOPLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing
-   )
-   actionsubtitle:SetJustifyH("CENTER")
-   actionsubtitle:SetJustifyV("TOP")
-   actionsubtitle:SetText(locale.ACTION_ACTION_HEADER)
-   cfgUI:AddToolTip(actionsubtitle, locale.ACTION_ACTION_TOOLTIP, true)
-
-   local hotbarsubtitle = configFrame:CreateFontString(
-      nil, "ARTWORK", "GameFontNormal"
-   )
-   hotbarsubtitle:SetSize(DropDownWidth, cfgUI.TextHeight)
-   hotbarsubtitle:SetPoint("TOPLEFT", actionsubtitle, "TOPRIGHT", 0, 0)
-   hotbarsubtitle:SetJustifyH("CENTER")
-   hotbarsubtitle:SetJustifyV("TOP")
-   hotbarsubtitle:SetText(locale.ACTION_HOTBAR_HEADER)
-   cfgUI:AddToolTip(hotbarsubtitle, locale.ACTION_HOTBAR_ACTION_TOOLTIP, true)
+function ActionUI:CreatePadActions(scrollChild, actionOffsetX, frameWidth, actionRows)
+   local dropW = math.floor((frameWidth - ACTION_PAD_X * 2 - ACTION_COL_GAP) / 2)
+   local actionLeftX = actionOffsetX + ACTION_PAD_X
+   local hotbarLeftX = actionOffsetX + ACTION_PAD_X + dropW + ACTION_COL_GAP
 
    local function MakeSelectionFuncs(keySuffix)
       local function IsSelected(data)
@@ -557,7 +586,7 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
             mapTable = GamePadHotbarMap
          end
 
-         rootDescription:SetScrollMode(configFrame:GetHeight() * 0.75)
+         rootDescription:SetScrollMode(math.max(300, scrollChild:GetHeight() * 0.65))
          rootDescription:SetAccordion(true)
          local lists = {{ cat = "", values = { "NONE" } }}
          if ActionsAvailable(button, prefix, keySuffix) then
@@ -586,12 +615,12 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
       end
    end
 
-   local actionanchor = actionsubtitle
-   local hotbaranchor = hotbarsubtitle
+   local actionanchor = nil
+   local hotbaranchor = nil
    for _, button in ipairs(GamePadButtonList) do
       if config.PadActions[button] then
          local ActionDropDown = CreateFrame(
-            "DropdownButton", nil, configFrame, "CrossHotbarDropdownTemplate"
+            "DropdownButton", nil, scrollChild, "CrossHotbarDropdownTemplate"
          )
          ActionDropDown:SetDefaultText("NONE")
          ActionDropDown:SetSelectedTextGetter(function()
@@ -599,8 +628,14 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
             local val = config.PadActions[button][prefix .. "ACTION"]
             return FormatActionLabel(button, prefix, "ACTION", val)
          end)
-         ActionDropDown:SetPoint("TOP", actionanchor, "BOTTOM", 0, 0)
-         ActionDropDown:SetSize(DropDownWidth - cfgUI.DropDownSpacing, 32)
+         if actionanchor then
+            ActionDropDown:SetPoint("TOP", actionanchor, "BOTTOM", 0, 0)
+         else
+            ActionDropDown:SetPoint(
+               "TOPLEFT", scrollChild, "TOPLEFT", actionLeftX, -ROW_PAD_Y
+            )
+         end
+         ActionDropDown:SetSize(dropW, ROW_HEIGHT)
          ActionDropDown:SetupMenu(
             BuildActionGenerator(
                button, "ACTION", IsActionSelected, SetActionSelected
@@ -608,7 +643,7 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
          )
 
          local HotbarActionDropDown = CreateFrame(
-            "DropdownButton", nil, configFrame, "CrossHotbarDropdownTemplate"
+            "DropdownButton", nil, scrollChild, "CrossHotbarDropdownTemplate"
          )
          HotbarActionDropDown:SetDefaultText("NONE")
          HotbarActionDropDown:SetSelectedTextGetter(function()
@@ -616,10 +651,14 @@ function ActionUI:CreatePadActions(configFrame, anchorFrame, actionRows)
             local val = config.PadActions[button][prefix .. "TRIGACTION"]
             return FormatActionLabel(button, prefix, "TRIGACTION", val)
          end)
-         HotbarActionDropDown:SetPoint("TOP", hotbaranchor, "BOTTOM", 0, 0)
-         HotbarActionDropDown:SetSize(
-            DropDownWidth - cfgUI.DropDownSpacing, 32
-         )
+         if hotbaranchor then
+            HotbarActionDropDown:SetPoint("TOP", hotbaranchor, "BOTTOM", 0, 0)
+         else
+            HotbarActionDropDown:SetPoint(
+               "TOPLEFT", scrollChild, "TOPLEFT", hotbarLeftX, -ROW_PAD_Y
+            )
+         end
+         HotbarActionDropDown:SetSize(dropW, ROW_HEIGHT)
          HotbarActionDropDown:SetupMenu(
             BuildActionGenerator(
                button, "TRIGACTION", IsHotbarSelected, SetHotbarSelected

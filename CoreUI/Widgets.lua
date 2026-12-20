@@ -5,18 +5,33 @@ local CoreUI = addon.CoreUI
 -- Reusable UI Builders
 -------------------------------------------------------------------------------
 
+function CoreUI:CreatePageHeader(parent, text)
+   local title = parent:CreateFontString(
+      nil, "ARTWORK", "GameFontHighlightHuge"
+   )
+   title:SetPoint("TOPLEFT", parent, "TOPLEFT", self.Inset, -self.Inset)
+   title:SetText(text)
+   return title
+end
+
 function CoreUI:CreateSectionHeader(
    parent, text, width, point, relTo, relPoint, xOff, yOff
 )
-   local header = parent:CreateFontString(
-      nil, "ARTWORK", "GameFontHighlightLarge"
+   local fullWidth = (parent:GetWidth() or 0) - 2 * self.Inset
+   local headerW = math.max(width or 0, fullWidth)
+   local header = CreateFrame(
+      "Frame", nil, parent, "CrossHotbarSectionHeaderTemplate"
    )
-   header:SetHeight(self.TextHeight)
-   header:SetWidth(width)
+   header:SetSize(headerW, self.TextHeight)
    header:SetPoint(point, relTo, relPoint, xOff or 0, yOff or 0)
-   header:SetJustifyH("LEFT")
-   header:SetJustifyV("TOP")
-   header:SetText(text)
+   header.Label:SetFontObject("GameFontHighlightLarge")
+   header.Label:SetTextColor(1, 1, 1)
+   header.Label:ClearAllPoints()
+   header.Label:SetPoint("LEFT", header, "LEFT", 0, 0)
+   header.Label:SetText(text)
+   header.Line:ClearAllPoints()
+   header.Line:SetPoint("LEFT", header.Label, "RIGHT", 10, -1)
+   header.Line:SetPoint("RIGHT", header, "RIGHT", 0, -1)
    return header
 end
 
@@ -113,60 +128,20 @@ function CoreUI:CreateLabeledButton(
 end
 
 function CoreUI:SetTabButtonSelected(btn, isSelected)
-   if not btn:IsEnabled() then
-      btn:SetBackdropColor(0.08, 0.08, 0.08, 0.7)
-      btn:SetBackdropBorderColor(0.35, 0.35, 0.35, 0.6)
-      btn.label:SetTextColor(0.45, 0.45, 0.45)
-      btn:SetHeight(24)
-   elseif isSelected then
-      btn:SetBackdropColor(0.16, 0.14, 0.08, 1)
-      btn:SetBackdropBorderColor(1, 0.82, 0, 1)
-      btn.label:SetTextColor(1, 0.85, 0.1)
-      btn:SetHeight(28)
-   else
-      btn:SetBackdropColor(0.1, 0.1, 0.12, 0.9)
-      btn:SetBackdropBorderColor(0.55, 0.55, 0.55, 0.9)
-      btn.label:SetTextColor(0.8, 0.8, 0.8)
-      btn:SetHeight(24)
-   end
+   btn:SetSelected(isSelected)
 end
 
 function CoreUI:CreateTabButton(parent, name, text, width, tooltip, onClick)
-   local btn = CreateFrame("Button", name, parent, "BackdropTemplate")
-   btn:SetSize(width, 24)
-   btn:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 16, edgeSize = 12,
-      insets = { left = 2, right = 2, top = 2, bottom = 0 }
-   })
-
-   local bottomCover = btn:CreateTexture(nil, "OVERLAY")
-   bottomCover:SetColorTexture(0.12, 0.11, 0.08, 1)
-   bottomCover:SetHeight(4)
-   bottomCover:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 3, 0)
-   bottomCover:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -3, 0)
-
-   local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-   label:SetPoint("CENTER", 0, 1)
-   label:SetText(text)
-   btn.label = label
-
-   btn:SetHighlightTexture(
-      "Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD"
-   )
+   local btn = CreateFrame("Button", name, parent, "CrossHotbarTabTemplate")
+   btn.tabStyle = "underline"
+   btn.baseHeight = 25
+   btn.selectedHeight = 28
+   btn:SetSize(width, btn.baseHeight)
+   btn.Label:SetText(text)
    self:AddToolTip(btn, tooltip, true)
-
    if onClick then
       btn:SetScript("OnClick", onClick)
    end
-   btn:HookScript("OnEnable", function(selfBtn)
-      CoreUI:SetTabButtonSelected(selfBtn, selfBtn.isSelected)
-   end)
-   btn:HookScript("OnDisable", function(selfBtn)
-      CoreUI:SetTabButtonSelected(selfBtn, false)
-   end)
-
-   self:SetTabButtonSelected(btn, false)
+   btn:SetSelected(false)
    return btn
 end

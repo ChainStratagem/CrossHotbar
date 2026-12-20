@@ -31,11 +31,7 @@ function PresetUI:CreateFrame()
    self.PresetFrame:Hide()
 
    self.PresetFrame:SetScript("OnShow", function(PresetFrame)
-      local title = PresetFrame:CreateFontString(
-         nil, "ARTWORK", "GameFontHighlightHuge"
-      )
-      title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText(locale.PRESET_PAGE_TITLE)
+      local title = cfgUI:CreatePageHeader(PresetFrame, locale.PRESET_PAGE_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
          PresetFrame, nil, PresetFrame
@@ -215,14 +211,8 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    descripttitle:SetText(locale.PRESET_DESCRIPTION_LABEL)
 
    local backdropframe = CreateFrame(
-      "Frame", nil, configFrame, "BackdropTemplate"
+      "Frame", nil, configFrame, "CrossHotbarInsetBoxTemplate"
    )
-   backdropframe:SetBackdrop({
-      bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
-      edgeFile = "Interface/DialogFrame/UI-DialogBox-Border",
-      tile = false, tileEdge = false, tileSize = 0, edgeSize = 8,
-      insets = { left = 0, right = 0, top = 0, bottom = 0 }
-   })
    backdropframe:SetPoint(
       "TOPLEFT", descripttitle, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )

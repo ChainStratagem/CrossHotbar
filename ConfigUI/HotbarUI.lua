@@ -23,11 +23,7 @@ function HotbarUI:CreateFrame()
       scrollChild:SetWidth(HotbarFrame:GetWidth() - cfgUI.Inset)
       scrollChild:SetHeight(1)
 
-      local title = scrollChild:CreateFontString(
-         nil, "ARTWORK", "GameFontHighlightHuge"
-      )
-      title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText(locale.HOTBAR_SETTINGS_TITLE)
+      local title = cfgUI:CreatePageHeader(scrollChild, locale.HOTBAR_SETTINGS_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
          HotbarFrame, scrollFrame, scrollChild

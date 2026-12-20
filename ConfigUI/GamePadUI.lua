@@ -23,11 +23,7 @@ function GamePadUI:CreateFrame()
       scrollChild:SetWidth(GamePadFrame:GetWidth() - cfgUI.Inset)
       scrollChild:SetHeight(1)
 
-      local title = scrollChild:CreateFontString(
-         nil, "ARTWORK", "GameFontHighlightHuge"
-      )
-      title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText(locale.GAMEPAD_SETTINGS_TITLE)
+      local title = cfgUI:CreatePageHeader(scrollChild, locale.GAMEPAD_SETTINGS_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
          GamePadFrame, scrollFrame, scrollChild

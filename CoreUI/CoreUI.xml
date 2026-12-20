@@ -82,6 +82,75 @@
     </Layers>
   </Frame>
 
+  <Frame name="CrossHotbarInsetBoxTemplate" inherits="BackdropTemplate" virtual="true" useParentLevel="true">
+    <KeyValues>
+      <KeyValue key="borderStyle" value="slate" type="string"/>
+    </KeyValues>
+    <Scripts>
+      <OnLoad>
+        self:SetBackdrop({
+          bgFile = "Interface\\Buttons\\WHITE8X8",
+          edgeFile = "Interface\\Buttons\\WHITE8X8",
+          edgeSize = 1,
+        })
+        self:SetBackdropColor(0.05, 0.06, 0.08, 0.88)
+        if self.borderStyle == "gold" then
+          self:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.70)
+        else
+          self:SetBackdropBorderColor(0.32, 0.34, 0.40, 0.75)
+        end
+      </OnLoad>
+    </Scripts>
+  </Frame>
+
+  <Button name="CrossHotbarTabTemplate" inherits="BackdropTemplate" mixin="CrossHotbarTabMixin" virtual="true">
+    <Size x="88" y="24"/>
+    <KeyValues>
+      <KeyValue key="tabStyle" value="underline" type="string"/>
+      <KeyValue key="baseHeight" value="24" type="number"/>
+      <KeyValue key="selectedHeight" value="24" type="number"/>
+    </KeyValues>
+    <Layers>
+      <Layer level="HIGHLIGHT">
+        <Texture parentKey="Highlight" file="Interface\Buttons\WHITE8X8" alphaMode="ADD">
+          <Color r="1" g="1" b="1" a="0.08"/>
+          <Anchors>
+            <Anchor point="TOPLEFT" x="1" y="-1"/>
+            <Anchor point="BOTTOMRIGHT" x="-1" y="1"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+      <Layer level="OVERLAY">
+        <FontString parentKey="Label" inherits="GameFontNormalSmall">
+          <Anchors>
+            <Anchor point="CENTER"/>
+          </Anchors>
+        </FontString>
+        <Texture parentKey="Underline" hidden="true">
+          <Size y="2"/>
+          <Color r="0.95" g="0.80" b="0.30" a="1"/>
+          <Anchors>
+            <Anchor point="BOTTOMLEFT" x="1" y="1"/>
+            <Anchor point="BOTTOMRIGHT" x="-1" y="1"/>
+          </Anchors>
+        </Texture>
+        <Texture parentKey="BottomCover" hidden="true">
+          <Size y="2"/>
+          <Color r="0.11" g="0.10" b="0.08" a="1"/>
+          <Anchors>
+            <Anchor point="BOTTOMLEFT" x="1" y="-1"/>
+            <Anchor point="BOTTOMRIGHT" x="-1" y="-1"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+    </Layers>
+    <Scripts>
+      <OnLoad method="OnLoad"/>
+      <OnEnable method="OnEnable"/>
+      <OnDisable method="OnDisable"/>
+    </Scripts>
+  </Button>
+
   <Frame name="CrossHotbarFooterTemplate" virtual="true" useParentLevel="true" mixin="CrossHotbarFooterMixin">
     <Size y="34"/>
     <Frames>

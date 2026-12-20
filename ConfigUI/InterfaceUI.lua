@@ -12,11 +12,9 @@ function InterfaceUI:CreateFrame()
    self.InterfaceFrame:Hide()
 
    self.InterfaceFrame:SetScript("OnShow", function(InterfaceFrame)
-      local title = InterfaceFrame:CreateFontString(
-         nil, "ARTWORK", "GameFontHighlightHuge"
+      local title = cfgUI:CreatePageHeader(
+         InterfaceFrame, locale.INTERFACE_SETTINGS_TITLE
       )
-      title:SetPoint("TOPLEFT", cfgUI.Inset, -cfgUI.Inset)
-      title:SetText(locale.INTERFACE_SETTINGS_TITLE)
 
       local nav = cfgUI:AttachGamepadGrid(
          InterfaceFrame, nil, InterfaceFrame

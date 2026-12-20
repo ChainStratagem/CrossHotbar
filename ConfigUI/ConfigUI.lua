@@ -135,7 +135,7 @@ function ConfigUI:RegisterPage(frame, name)
 
    if pageIndex == 1 then
       navBtn:SetPoint(
-         "BOTTOMLEFT", self.NavLeftHint, "BOTTOMRIGHT", 4, -3
+         "BOTTOMLEFT", self.NavLeftHint, "BOTTOMRIGHT", 4, 0
       )
    else
       navBtn:SetPoint(
@@ -146,7 +146,7 @@ function ConfigUI:RegisterPage(frame, name)
    if self.NavRightHint then
       self.NavRightHint:ClearAllPoints()
       self.NavRightHint:SetPoint(
-         "BOTTOMLEFT", navBtn, "BOTTOMRIGHT", 4, 3
+         "BOTTOMLEFT", navBtn, "BOTTOMRIGHT", 4, 0
       )
    end
 

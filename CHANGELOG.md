@@ -1,5 +1,19 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.34-release
+* Organized the Hotbar Edit Mode Action Palette into titled subgroups.
+   * Spells group by spellbook tab with class/spec/pet tabs before General.
+   * Items group into Equipped gear followed by bag item types.
+   * Macros split into General and character-specific sections.
+   * Added Transmog Outfits under Sets (on clients that support Outfits).
+   * Mounts now display Favorites followed by Other Mounts, including indoors.
+   * D-Pad Up/Down preserves your column across uneven subgroup rows.
+* Pinned modifier tabs and column headers on the Actions settings page.
+   * Stay visible while scrolling through button bindings and actions.
+* Refined Settings and Edit Mode visual styling.
+   * Unified borders, tabs, and gold section dividers across Settings panels.
+   * Matched compact Edit Hotbar instruction wrapping to the expanded palette.
+
 ## Crosshotbar-1.0.33-release
 * Added Action Bar Slots option under Hotbar settings.
    * Switch between Auto, Keyboard Action Slots, and Gamepad Action Slots.

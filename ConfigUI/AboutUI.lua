@@ -8,17 +8,12 @@ local AboutUI = {}
 local function CreateCard(
    parent, width, height, point, relTo, relPoint, xOff, yOff
 )
-   local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+   local card = CreateFrame(
+      "Frame", nil, parent, "CrossHotbarInsetBoxTemplate"
+   )
    card:SetSize(width, height)
    card:SetPoint(point, relTo, relPoint, xOff or 0, yOff or 0)
-   card:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 16, edgeSize = 12,
-      insets = { left = 3, right = 3, top = 3, bottom = 3 }
-   })
-   card:SetBackdropColor(0.08, 0.09, 0.11, 0.85)
-   card:SetBackdropBorderColor(0.48, 0.34, 0.16, 0.9)
+   card:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.55)
    return card
 end
 

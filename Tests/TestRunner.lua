@@ -158,16 +158,9 @@ local function GetOutputFrame()
    frame.TitleText:SetText("CrossHotbar Sanity Tests")
    tinsert(UISpecialFrames, frame:GetName())
 
-   local scrollBg = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+   local scrollBg = CreateFrame("Frame", nil, frame, "CrossHotbarInsetBoxTemplate")
    scrollBg:SetPoint("TOPLEFT", 16, -46)
    scrollBg:SetPoint("BOTTOMRIGHT", -16, 46)
-   scrollBg:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\Buttons\\WHITE8X8",
-      edgeSize = 1,
-   })
-   scrollBg:SetBackdropColor(0.04, 0.05, 0.07, 0.92)
-   scrollBg:SetBackdropBorderColor(0.30, 0.32, 0.38, 0.80)
 
    local scrollFrame = CreateFrame(
       "ScrollFrame", ADDON .. "TestOutputScrollFrame", scrollBg, "UIPanelScrollFrameTemplate"

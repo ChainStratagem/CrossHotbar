@@ -911,34 +911,19 @@ function EditPaletteMixin:OnLoad()
 
    local tabWidth = math.floor((DEFAULT_TABBAR_WIDTH - ((#TABS - 1) * TAB_GAP)) / #TABS)
    for idx, tab in ipairs(TABS) do
-      local btn = CreateFrame("Button", nil, self.tabBar, "CrossHotbarEditPaletteTabTemplate")
+      local btn = CreateFrame("Button", nil, self.tabBar, "CrossHotbarTabTemplate")
       btn:SetSize(tabWidth, 24)
       if idx == 1 then
          btn:SetPoint("LEFT", self.tabBar, "LEFT", 0, 0)
       else
          btn:SetPoint("LEFT", self.tabButtons[idx - 1], "RIGHT", TAB_GAP, 0)
       end
-      btn:SetBackdrop({
-         bgFile = "Interface\\Buttons\\WHITE8X8",
-         edgeFile = "Interface\\Buttons\\WHITE8X8",
-         edgeSize = 1,
-      })
-      btn:SetBackdropColor(0.11, 0.12, 0.15, 0.90)
-      btn:SetBackdropBorderColor(0.30, 0.32, 0.38, 0.65)
       btn.Label:SetText(locale[tab.labelKey] or tab.id)
       btn:SetScript("OnClick", function()
          self:SelectTab(idx)
       end)
       self.tabButtons[idx] = btn
    end
-
-   self.gridBg:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\Buttons\\WHITE8X8",
-      edgeSize = 1,
-   })
-   self.gridBg:SetBackdropColor(0.05, 0.06, 0.08, 0.85)
-   self.gridBg:SetBackdropBorderColor(0.28, 0.30, 0.36, 0.60)
 
    self.scrollChild:SetWidth(COLS * CELL_STEP + GRID_PAD_X * 2)
    self.scrollChild:SetHeight(100)
@@ -1067,18 +1052,7 @@ end
 
 function EditPaletteMixin:UpdateTabVisuals()
    for idx, btn in ipairs(self.tabButtons) do
-      local selected = (idx == self.tabIndex)
-      if selected then
-         btn:SetBackdropColor(0.20, 0.19, 0.14, 0.95)
-         btn:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.95)
-         btn.Label:SetTextColor(1, 0.85, 0.30)
-         btn.Underline:Show()
-      else
-         btn:SetBackdropColor(0.11, 0.12, 0.15, 0.90)
-         btn:SetBackdropBorderColor(0.30, 0.32, 0.38, 0.65)
-         btn.Label:SetTextColor(0.80, 0.80, 0.80)
-         btn.Underline:Hide()
-      end
+      btn:SetSelected(idx == self.tabIndex)
    end
 end
 
