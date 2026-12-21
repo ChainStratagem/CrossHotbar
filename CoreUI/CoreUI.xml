@@ -103,6 +103,72 @@
     </Scripts>
   </Frame>
 
+  <Frame name="CrossHotbarCalloutBoxTemplate" inherits="CrossHotbarInsetBoxTemplate" virtual="true">
+    <KeyValues>
+      <KeyValue key="borderStyle" value="gold" type="string"/>
+    </KeyValues>
+    <Frames>
+      <Frame parentKey="Glow" inherits="BackdropTemplate">
+        <Anchors>
+          <Anchor point="TOPLEFT" x="-2" y="2"/>
+          <Anchor point="BOTTOMRIGHT" x="2" y="-2"/>
+        </Anchors>
+      </Frame>
+    </Frames>
+    <Layers>
+      <Layer level="ARTWORK" textureSubLevel="1">
+        <Texture parentKey="OuterTip" file="Interface\Buttons\WHITE8X8">
+          <Size x="10" y="10"/>
+          <Anchors>
+            <Anchor point="CENTER" relativePoint="LEFT" x="0" y="0"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+      <Layer level="ARTWORK" textureSubLevel="2">
+        <Texture parentKey="InnerTip" file="Interface\Buttons\WHITE8X8">
+          <Size x="9" y="9"/>
+          <Anchors>
+            <Anchor point="CENTER" relativePoint="LEFT" x="1.5" y="0"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+      <Layer level="ARTWORK" textureSubLevel="3">
+        <Texture parentKey="SeamMask">
+          <Size x="8" y="14"/>
+          <Color r="0.05" g="0.06" b="0.08" a="1"/>
+          <Anchors>
+            <Anchor point="LEFT" x="1" y="0"/>
+          </Anchors>
+        </Texture>
+      </Layer>
+      <Layer level="OVERLAY">
+        <FontString parentKey="Label" inherits="GameFontHighlightSmall" justifyH="LEFT" justifyV="TOP" wordwrap="true">
+          <Color r="0.86" g="0.86" b="0.88" a="1"/>
+          <Anchors>
+            <Anchor point="TOPLEFT" x="10" y="-8"/>
+          </Anchors>
+        </FontString>
+      </Layer>
+    </Layers>
+    <Scripts>
+      <OnLoad inherit="append">
+        self:SetBackdropColor(0.05, 0.06, 0.08, 0.98)
+        self:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.85)
+        self.Glow:SetFrameLevel(math.max(0, self:GetFrameLevel() - 1))
+        self.Glow:SetBackdrop({
+          edgeFile = "Interface\\Buttons\\WHITE8X8",
+          edgeSize = 2,
+        })
+        self.Glow:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.18)
+        self.OuterTip:SetVertexColor(0.95, 0.80, 0.30, 0.85)
+        self.OuterTip:SetRotation(math.pi / 4)
+        self.InnerTip:SetVertexColor(0.05, 0.06, 0.08, 1)
+        self.InnerTip:SetRotation(math.pi / 4)
+        self.Label:SetSpacing(2)
+      </OnLoad>
+    </Scripts>
+  </Frame>
+
   <Button name="CrossHotbarTabTemplate" inherits="BackdropTemplate" mixin="CrossHotbarTabMixin" virtual="true">
     <Size x="88" y="24"/>
     <KeyValues>

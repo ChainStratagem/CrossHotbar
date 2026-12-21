@@ -42,9 +42,12 @@ function GamePadUI:CreateFrame()
 end
 
 function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
-   local OptionWidth = configFrame:GetWidth() / 4 - 2 * cfgUI.Inset
-   local DropDownWidth = configFrame:GetWidth() / 3 - 2 * cfgUI.Inset
-   local EditBoxWidth = DropDownWidth - 2 * cfgUI.Inset
+   local FullWidth     = configFrame:GetWidth() - 2 * cfgUI.Inset
+   local BtnGap        = 12
+   local OptionWidth   = (FullWidth - 3 * BtnGap) / 4
+   local DropDownWidth = FullWidth / 3
+   local EditBoxWidth  = DropDownWidth - cfgUI.DropDownSpacing
+   local InputLeftPad  = 5
 
    local bindings = {
       "NONE", "PAD1", "PAD2", "PAD3", "PAD4", "PAD5", "PAD6",
@@ -58,14 +61,13 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    -- Controls section
    local controlHeader = cfgUI:CreateSectionHeader(
-      configFrame, locale.GAMEPAD_SECTION_CONTROLS, OptionWidth,
+      configFrame, locale.GAMEPAD_SECTION_CONTROLS, FullWidth,
       "TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local gpEnableSub, gamepadenablebutton = cfgUI:CreateLabeledButton(
       configFrame, locale.GAMEPAD_ENABLE_LABEL, OptionWidth, locale.GAMEPAD_ENABLE_TOOLTIP,
-      "TOPLEFT", controlHeader, "BOTTOMLEFT",
-      cfgUI.Inset, -cfgUI.ConfigSpacing,
+      "TOPLEFT", controlHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing,
       function()
          config.GamePad.GPEnable = (config.GamePad.GPEnable == 1) and 0 or 1
          cfgUI:Refresh(true)
@@ -74,7 +76,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    local cvarEnableSub, cvarenablebutton = cfgUI:CreateLabeledButton(
       configFrame, locale.GAMEPAD_CVAR_SETUP_LABEL, OptionWidth, locale.GAMEPAD_CVAR_SETUP_TOOLTIP,
-      "TOPLEFT", gpEnableSub, "TOPRIGHT", 0, 0,
+      "TOPLEFT", gpEnableSub, "TOPRIGHT", BtnGap, 0,
       function()
          config.GamePad.CVSetup = not config.GamePad.CVSetup
          cfgUI:Refresh(true)
@@ -83,7 +85,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    local gpLookSub, gamepadlookbutton = cfgUI:CreateLabeledButton(
       configFrame, locale.GAMEPAD_LOOK_LABEL, OptionWidth, locale.GAMEPAD_LOOK_TOOLTIP,
-      "TOPLEFT", cvarEnableSub, "TOPRIGHT", 0, 0,
+      "TOPLEFT", cvarEnableSub, "TOPRIGHT", BtnGap, 0,
       function()
          config.GamePad.GamePadLook = not config.GamePad.GamePadLook
          cfgUI:Refresh(true)
@@ -92,7 +94,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    local _, mouselookbutton = cfgUI:CreateLabeledButton(
       configFrame, locale.GAMEPAD_MOUSE_LOOK_LABEL, OptionWidth, locale.GAMEPAD_MOUSE_LOOK_TOOLTIP,
-      "TOPLEFT", gpLookSub, "TOPRIGHT", 0, 0,
+      "TOPLEFT", gpLookSub, "TOPRIGHT", BtnGap, 0,
       function()
          config.GamePad.MouseLook = not config.GamePad.MouseLook
          cfgUI:Refresh(true)
@@ -101,9 +103,8 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
 
    -- CVars section
    local cvarHeader = cfgUI:CreateSectionHeader(
-      configFrame, locale.GAMEPAD_SECTION_CVARS, OptionWidth,
-      "TOPLEFT", gamepadenablebutton, "BOTTOMLEFT",
-      -cfgUI.Inset, -cfgUI.ConfigSpacing
+      configFrame, locale.GAMEPAD_SECTION_CVARS, FullWidth,
+      "TOPLEFT", gamepadenablebutton, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local deviceSub, DeviceDropDown = cfgUI:CreateLabeledDropdown(
@@ -192,7 +193,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
       end
 
       local sub, eb = cfgUI:CreateLabeledEditBox(
-         configFrame, label, EditBoxWidth, EditBoxWidth,
+         configFrame, label, DropDownWidth, EditBoxWidth - InputLeftPad,
          tooltip, false,
          point, relTo, relPoint, xOff, yOff,
          function(self)
@@ -216,6 +217,12 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
             end
          end
       )
+      sub:SetJustifyH("CENTER")
+      eb:ClearAllPoints()
+      eb:SetPoint(
+         "TOPLEFT", sub, "BOTTOMLEFT",
+         cfgUI.DropDownSpacing / 2 + InputLeftPad, 0
+      )
       eb:SetJustifyH("CENTER")
       local ph = eb:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
       ph:SetPoint("CENTER", eb, "CENTER", 0, 0)
@@ -238,26 +245,26 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
       locale.GAMEPAD_YAW_SPEED_LABEL, locale.GAMEPAD_YAW_SPEED_TOOLTIP,
       "GPYawSpeed", 0, nil,
       "TOPLEFT", DeviceDropDown, "BOTTOMLEFT",
-      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
    local pitchSub, pitcheditbox = CreateOptionalNumericBox(
       locale.GAMEPAD_PITCH_SPEED_LABEL, locale.GAMEPAD_PITCH_SPEED_TOOLTIP,
       "GPPitchSpeed", nil, nil,
-      "TOPLEFT", yawSub, "TOPRIGHT", 2 * cfgUI.Inset, 0
+      "TOPLEFT", yawSub, "TOPRIGHT", 0, 0
    )
 
    local _, overlapmouseeditbox = CreateOptionalNumericBox(
       locale.GAMEPAD_OVERLAP_MOUSE_LABEL, locale.GAMEPAD_OVERLAP_MOUSE_TOOLTIP,
       "GPOverlapMouse", 0, nil,
-      "TOPLEFT", pitchSub, "TOPRIGHT", 2 * cfgUI.Inset, 0
+      "TOPLEFT", pitchSub, "TOPRIGHT", 0, 0
    )
 
    -- Optional CVars section ("DEFAULT" leaves WoW's CVar untouched)
    local optHeader = cfgUI:CreateSectionHeader(
-      configFrame, locale.GAMEPAD_SECTION_OPTIONAL_CVARS, DropDownWidth * 2,
-      "TOPLEFT", yaweditbox, "BOTTOMLEFT",
-      -cfgUI.Inset, -cfgUI.ConfigSpacing
+      configFrame, locale.GAMEPAD_SECTION_OPTIONAL_CVARS, FullWidth,
+      "TOPLEFT", yawSub, "BOTTOMLEFT",
+      0, -(cfgUI.EditBoxHeight + cfgUI.ConfigSpacing)
    )
 
    local function OptionalEnumGenerator(titleText, cfgKey, options)
@@ -318,7 +325,7 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
       "TOPLEFT", invertYawSub, "TOPRIGHT", 0, 0
    )
 
-   local _, TouchCursorDropDown = cfgUI:CreateLabeledDropdown(
+   local touchSub, TouchCursorDropDown = cfgUI:CreateLabeledDropdown(
       configFrame, locale.GAMEPAD_TOUCH_CURSOR_LABEL, DropDownWidth,
       locale.GAMEPAD_OPT_DEFAULT, locale.GAMEPAD_TOUCH_CURSOR_TOOLTIP,
       OptionalEnumGenerator(locale.GAMEPAD_TOUCH_CURSOR_LABEL, "GPTouchCursor", touchOptions),
@@ -326,37 +333,35 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
-   local _, faceAngleEditBox = CreateOptionalNumericBox(
+   local faceAngleSub, faceAngleEditBox = CreateOptionalNumericBox(
       locale.GAMEPAD_FACE_ANGLE_LABEL, locale.GAMEPAD_FACE_ANGLE_TOOLTIP,
       "GPFaceMoveAngle", 0, 180,
-      "TOPLEFT", InvertYawDropDown, "BOTTOMLEFT",
-      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing
+      "TOPLEFT", touchSub, "TOPRIGHT", 0, 0
    )
 
    local _, faceAngleCombatEditBox = CreateOptionalNumericBox(
       locale.GAMEPAD_FACE_ANGLE_COMBAT_LABEL, locale.GAMEPAD_FACE_ANGLE_COMBAT_TOOLTIP,
       "GPFaceMoveAngleCombat", 0, 180,
-      "TOPLEFT", TurnWithCameraDropDown, "BOTTOMLEFT",
-      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing
+      "TOPLEFT", faceAngleSub, "TOPRIGHT", 0, 0
    )
 
    local curStartSub, curStartEditBox = CreateOptionalNumericBox(
       locale.GAMEPAD_CURSOR_SPEED_START_LABEL, locale.GAMEPAD_CURSOR_SPEED_START_TOOLTIP,
       "GPCursorSpeedStart", 0, nil,
       "TOPLEFT", TouchCursorDropDown, "BOTTOMLEFT",
-      -cfgUI.DropDownSpacing / 2 + cfgUI.Inset, -cfgUI.ConfigSpacing
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
    local curAccelSub, curAccelEditBox = CreateOptionalNumericBox(
       locale.GAMEPAD_CURSOR_SPEED_ACCEL_LABEL, locale.GAMEPAD_CURSOR_SPEED_ACCEL_TOOLTIP,
       "GPCursorSpeedAccel", 0, nil,
-      "TOPLEFT", curStartSub, "TOPRIGHT", 2 * cfgUI.Inset, 0
+      "TOPLEFT", curStartSub, "TOPRIGHT", 0, 0
    )
 
    local _, curMaxEditBox = CreateOptionalNumericBox(
       locale.GAMEPAD_CURSOR_SPEED_MAX_LABEL, locale.GAMEPAD_CURSOR_SPEED_MAX_TOOLTIP,
       "GPCursorSpeedMax", 0, nil,
-      "TOPLEFT", curAccelSub, "TOPRIGHT", 2 * cfgUI.Inset, 0
+      "TOPLEFT", curAccelSub, "TOPRIGHT", 0, 0
    )
 
    nav:AddRow(

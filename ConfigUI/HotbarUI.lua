@@ -180,47 +180,19 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
       "TOPLEFT", condLayoutSub, "TOPRIGHT", 0, 0
    )
 
-   -- ActionPage section
-   local pageHeader = cfgUI:CreateSectionHeader(
-      configFrame, locale.HOTBAR_SECTION_ACTIONPAGE, DropDownWidth,
-      "TOPLEFT", CondLayoutDropDown, "BOTTOMLEFT",
-      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
-   )
-
-   local lpageSub, LPageDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, locale.HOTBAR_LEFT_PAGE_LABEL, DropDownWidth,
-      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_TOOLTIP,
-      PageGenerator("LPageIndex"),
-      "TOPLEFT", pageHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
-   )
-
-   local _, RPageDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, locale.HOTBAR_RIGHT_PAGE_LABEL, DropDownWidth,
-      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_TOOLTIP,
-      PageGenerator("RPageIndex"),
-      "TOPLEFT", lpageSub, "TOPRIGHT", 0, 0
-   )
-
-   local lrpageSub, LRPageDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, locale.HOTBAR_LR_PAGE_LABEL, DropDownWidth,
-      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_BACKBAR_TOOLTIP,
-      PageGenerator("LRPageIndex"),
-      "TOPLEFT", LPageDropDown, "BOTTOMLEFT",
-      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
-   )
-
-   local _, RLPageDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, locale.HOTBAR_RL_PAGE_LABEL, DropDownWidth,
-      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_BACKBAR_TOOLTIP,
-      PageGenerator("RLPageIndex"),
-      "TOPLEFT", lrpageSub, "TOPRIGHT", 0, 0
-   )
-
+   -- Action Bar Slots section (global across presets)
    local ActionSlots = addon.ActionSlots
    local SlotBankDropDown
-   local condAnchor = RLPageDropDown
-   local condAnchorX = -(DropDownWidth + cfgUI.DropDownSpacing / 2)
+   local pageAnchor = CondLayoutDropDown
+   local pageAnchorX = -cfgUI.DropDownSpacing / 2
+   local pageAnchorY = -cfgUI.ConfigSpacing
    if ActionSlots and ActionSlots.IsGamepadPoolAvailable() then
+      local slotsHeader = cfgUI:CreateSectionHeader(
+         configFrame, locale.HOTBAR_SECTION_SLOTS, DropDownWidth,
+         "TOPLEFT", CondLayoutDropDown, "BOTTOMLEFT",
+         -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
+      )
+
       local function SlotBankGenerator(owner, rootDescription)
          for _, data in ipairs(addon.HotbarSlotBanks) do
             if locale:GetText(data.cat) ~= "" then
@@ -266,19 +238,62 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
          configFrame, locale.HOTBAR_SLOT_BANK_LABEL, DropDownWidth,
          locale.HOTBAR_SLOT_BANK_DEFAULT, locale.HOTBAR_SLOT_BANK_TOOLTIP,
          SlotBankGenerator,
-         "TOPLEFT", LRPageDropDown, "BOTTOMLEFT",
-         -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
+         "TOPLEFT", slotsHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
       )
 
-      condAnchor = SlotBankDropDown
-      condAnchorX = -cfgUI.DropDownSpacing / 2
+      local callout = cfgUI:CreateCalloutBox(
+         configFrame, DropDownWidth - cfgUI.DropDownSpacing,
+         locale.HOTBAR_SLOT_BANK_NOTE,
+         "LEFT", SlotBankDropDown, "RIGHT", 16, 0
+      )
+
+      local extraBottom = math.max(0, math.ceil((callout:GetHeight() - 26) / 2))
+      pageAnchor = SlotBankDropDown
+      pageAnchorX = -cfgUI.DropDownSpacing / 2
+      pageAnchorY = -(cfgUI.ConfigSpacing + extraBottom)
    end
 
-   -- Conditionals section
+   -- Action Pages section
+   local pageHeader = cfgUI:CreateSectionHeader(
+      configFrame, locale.HOTBAR_SECTION_ACTIONPAGE, DropDownWidth,
+      "TOPLEFT", pageAnchor, "BOTTOMLEFT",
+      pageAnchorX, pageAnchorY
+   )
+
+   local lpageSub, LPageDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.HOTBAR_LEFT_PAGE_LABEL, DropDownWidth,
+      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_TOOLTIP,
+      PageGenerator("LPageIndex"),
+      "TOPLEFT", pageHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
+   )
+
+   local _, RPageDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.HOTBAR_RIGHT_PAGE_LABEL, DropDownWidth,
+      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_TOOLTIP,
+      PageGenerator("RPageIndex"),
+      "TOPLEFT", lpageSub, "TOPRIGHT", 0, 0
+   )
+
+   local lrpageSub, LRPageDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.HOTBAR_LR_PAGE_LABEL, DropDownWidth,
+      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_BACKBAR_TOOLTIP,
+      PageGenerator("LRPageIndex"),
+      "TOPLEFT", LPageDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
+   )
+
+   local _, RLPageDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.HOTBAR_RL_PAGE_LABEL, DropDownWidth,
+      locale.HOTBAR_PAGE_DROPDOWN_TITLE, locale.HOTBAR_PAGE_INDEX_BACKBAR_TOOLTIP,
+      PageGenerator("RLPageIndex"),
+      "TOPLEFT", lrpageSub, "TOPRIGHT", 0, 0
+   )
+
+   -- Conditional Paging section
    local condHeader = cfgUI:CreateSectionHeader(
       configFrame, locale.HOTBAR_SECTION_CONDITIONALS, DropDownWidth,
-      "TOPLEFT", condAnchor, "BOTTOMLEFT",
-      condAnchorX, -cfgUI.ConfigSpacing
+      "TOPLEFT", LRPageDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
    local _, lhotbareditbox = cfgUI:CreateLabeledEditBox(
@@ -319,11 +334,11 @@ function HotbarUI:CreateHotbarSettings(configFrame, anchorFrame, nav)
    nav:AddRow(DDAADropDown, HKeyDropDown)
    nav:AddRow(WXHBDropDown, DCLKDropDown)
    nav:AddRow(CondLayoutDropDown, WXHBSizeDropDown)
-   nav:AddRow(LPageDropDown, RPageDropDown)
-   nav:AddRow(LRPageDropDown, RLPageDropDown)
    if SlotBankDropDown then
       nav:AddRow(SlotBankDropDown)
    end
+   nav:AddRow(LPageDropDown, RPageDropDown)
+   nav:AddRow(LRPageDropDown, RLPageDropDown)
    nav:AddRow(lhotbareditbox)
    nav:AddRow(rhotbareditbox)
    nav:AddRow(lrhotbareditbox)

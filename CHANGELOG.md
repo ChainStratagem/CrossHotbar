@@ -12,6 +12,7 @@
    * Stay visible while scrolling through button bindings and actions.
 * Refined Settings and Edit Mode visual styling.
    * Unified borders, tabs, and gold section dividers across Settings panels.
+   * Reorganized Hotbar settings with a dedicated Action Bar Slots section.
    * Matched compact Edit Hotbar instruction wrapping to the expanded palette.
 * Unified active hotbar highlight across adjacent paired clusters.
    * Shows a seamless glow on DADA front bars, backbars, and 8-Button expanded.

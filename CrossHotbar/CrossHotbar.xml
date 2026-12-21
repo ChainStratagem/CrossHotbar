@@ -68,7 +68,7 @@
   
   <Button name="WXHBCrossHotbarMover" mixin="CrossHotbarMoverMixin" parent="UIParent" frameStrata="MEDIUM" hidden="false" enableMouse="true" movable="true" clampedToScreen="true">
     <Size x="16" y="79"/>
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
+    <Anchors><Anchor point="BOTTOM" relativePoint="BOTTOM" x="0" y="175" /></Anchors>
     <Scripts>
       <OnLoad method="OnLoad"/>
       <OnDragStart method="OnDragStart"/>
@@ -95,7 +95,7 @@
     </Layers>
   </Button>
 
-  <Frame name="CrossHotbarQuickPanel" inherits="CrossHotbarTitledDialogTemplate" mixin="CrossHotbarQuickPanelMixin" parent="UIParent" frameStrata="DIALOG">
+  <Frame name="CrossHotbarQuickPanel" inherits="CrossHotbarTitledDialogTemplate" mixin="CrossHotbarQuickPanelMixin" parent="UIParent" frameStrata="DIALOG" clampedToScreen="true">
     <Size x="300" y="374"/>
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
     <Layers>

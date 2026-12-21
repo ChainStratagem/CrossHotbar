@@ -407,7 +407,7 @@ function ActionUI:CreateActionPanel(parentFrame, anchorFrame, frameWidth, onTabC
       btn.tabStyle = "attached"
       btn.baseHeight = TAB_HEIGHT
       btn.selectedHeight = TAB_SELECTED_HEIGHT
-      btn:SetSize(cfgUI.TabWidth, TAB_HEIGHT)
+      btn:SetHeight(TAB_HEIGHT)
       btn.Label:SetText(spec.text)
       cfgUI:AddToolTip(btn, spec.tip, true)
       btn:SetScript("OnClick", function()

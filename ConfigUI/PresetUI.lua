@@ -52,13 +52,21 @@ function PresetUI:CreateFrame()
 end
 
 function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
-   local DropDownWidth = configFrame:GetWidth() / 2 - 2 * cfgUI.Inset
-   local FieldWidth    = DropDownWidth - cfgUI.DropDownSpacing
+   local fullWidth  = configFrame:GetWidth() - 2 * cfgUI.Inset
+   local colWidth   = fullWidth / 2
+   local fieldWidth = colWidth - cfgUI.DropDownSpacing
+   local btnGap     = 8
+
+   -- Load & Save section
+   local manageHeader = cfgUI:CreateSectionHeader(
+      configFrame, locale.PRESET_SECTION_MANAGE, fullWidth,
+      "TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
+   )
 
    -- Presets dropdown + Load / Delete buttons
    local presetdeletebutton
    local _, PresetsDropDown = cfgUI:CreateLabeledDropdown(
-      configFrame, locale.PRESET_DROPDOWN_LABEL, DropDownWidth,
+      configFrame, locale.PRESET_DROPDOWN_LABEL, colWidth,
       locale.PRESET_DROPDOWN_LABEL, nil,
       function(owner, rootDescription)
          rootDescription:CreateTitle(locale.PRESET_DROPDOWN_TITLE)
@@ -79,13 +87,13 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
             )
          end
       end,
-      "TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
+      "TOPLEFT", manageHeader, "BOTTOMLEFT", 0, -16
    )
 
    local presetloadbutton = CreateFrame(
       "Button", nil, configFrame, "UIPanelButtonTemplate"
    )
-   presetloadbutton:SetPoint("TOPLEFT", PresetsDropDown, "TOPRIGHT", 24, 0)
+   presetloadbutton:SetPoint("LEFT", PresetsDropDown, "RIGHT", 16, 0)
    presetloadbutton:SetSize(cfgUI.ButtonWidth, cfgUI.ButtonHeight)
    presetloadbutton:SetText(locale.PRESET_LOAD_BUTTON)
    presetloadbutton:SetScript("OnClick", function()
@@ -99,7 +107,7 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    presetdeletebutton = CreateFrame(
       "Button", nil, configFrame, "UIPanelButtonTemplate"
    )
-   presetdeletebutton:SetPoint("TOPLEFT", presetloadbutton, "TOPRIGHT", 0, 0)
+   presetdeletebutton:SetPoint("LEFT", presetloadbutton, "RIGHT", btnGap, 0)
    presetdeletebutton:SetSize(cfgUI.ButtonWidth, cfgUI.ButtonHeight)
    presetdeletebutton:SetEnabled(false)
    presetdeletebutton:SetText(locale.COMMON_DELETE)
@@ -139,13 +147,22 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
       )
    end)
 
-   -- Preset Name EditBox + Save button
+   -- Preset Name EditBox + Save button (InputBoxTemplate border overhangs 5px
+   -- on the left, so offset +5 and trim width by 5 to align flush with the
+   -- dropdown above and keep Load / Save vertically lined up).
+   local inputLeftPad = 5
    local nameSub, presetfileeditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, locale.PRESET_NAME_LABEL, DropDownWidth, FieldWidth,
+      configFrame, locale.PRESET_NAME_LABEL, colWidth, fieldWidth - inputLeftPad,
       nil, false,
-      "TOPLEFT", PresetsDropDown, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
+      "TOPLEFT", PresetsDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
    nameSub:SetJustifyH("CENTER")
+   presetfileeditbox:ClearAllPoints()
+   presetfileeditbox:SetPoint(
+      "TOPLEFT", nameSub, "BOTTOMLEFT",
+      cfgUI.DropDownSpacing / 2 + inputLeftPad, 0
+   )
    presetfileeditbox:SetText(config.Name or "")
 
    local descriptfileeditbox
@@ -153,7 +170,7 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    local presetsavebutton = CreateFrame(
       "Button", nil, configFrame, "UIPanelButtonTemplate"
    )
-   presetsavebutton:SetPoint("LEFT", presetfileeditbox, "RIGHT", 24, 0)
+   presetsavebutton:SetPoint("LEFT", presetfileeditbox, "RIGHT", 16, 0)
    presetsavebutton:SetSize(cfgUI.ButtonWidth, cfgUI.ButtonHeight)
    presetsavebutton:SetText(locale.PRESET_SAVE_BUTTON)
    presetsavebutton:SetScript("OnClick", function()
@@ -189,7 +206,7 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
       end
       cfgUI:Refresh(false)
    end)
-   
+
    local unsavedLabel = configFrame:CreateFontString(
       nil, "ARTWORK", "GameFontNormalSmall"
    )
@@ -198,41 +215,30 @@ function PresetUI:CreatePresets(configFrame, anchorFrame, nav)
    unsavedLabel:SetText(locale.PRESET_UNSAVED_CHANGES)
    unsavedLabel:Hide()
 
-   -- Description multi-line box
-   local descripttitle = configFrame:CreateFontString(
-      nil, "ARTWORK", "GameFontNormal"
+   -- Description section
+   local descriptHeader = cfgUI:CreateSectionHeader(
+      configFrame, locale.PRESET_DESCRIPTION_LABEL, fullWidth,
+      "TOPLEFT", nameSub, "BOTTOMLEFT",
+      0, -(cfgUI.EditBoxHeight + cfgUI.ConfigSpacing + 4)
    )
-   descripttitle:SetPoint(
-      "TOPLEFT", presetfileeditbox, "BOTTOMLEFT", 0, -4 * cfgUI.ConfigSpacing
-   )
-   descripttitle:SetWidth(2 * DropDownWidth - cfgUI.DropDownSpacing)
-   descripttitle:SetJustifyH("CENTER")
-   descripttitle:SetJustifyV("TOP")
-   descripttitle:SetText(locale.PRESET_DESCRIPTION_LABEL)
 
    local backdropframe = CreateFrame(
       "Frame", nil, configFrame, "CrossHotbarInsetBoxTemplate"
    )
-   backdropframe:SetPoint(
-      "TOPLEFT", descripttitle, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
-   )
-   backdropframe:SetSize(2 * DropDownWidth - cfgUI.DropDownSpacing, 200)
+   backdropframe:SetPoint("TOPLEFT", descriptHeader, "BOTTOMLEFT", 0, -12)
+   backdropframe:SetSize(fullWidth, 200)
 
    local scrollFrame = CreateFrame(
       "ScrollFrame", nil, backdropframe, "UIPanelScrollFrameTemplate"
    )
-   scrollFrame:SetSize(
-      backdropframe:GetWidth() - 40, backdropframe:GetHeight() - 20
-   )
-   scrollFrame:SetPoint("TOPLEFT", backdropframe, "TOPLEFT", 10, -10)
+   scrollFrame:SetPoint("TOPLEFT", backdropframe, "TOPLEFT", 12, -10)
+   scrollFrame:SetPoint("BOTTOMRIGHT", backdropframe, "BOTTOMRIGHT", -30, 10)
 
    descriptfileeditbox = CreateFrame("EditBox", nil, scrollFrame)
    descriptfileeditbox:SetMultiLine(true)
    descriptfileeditbox:SetAutoFocus(false)
    descriptfileeditbox:SetFontObject(ChatFontNormal)
-   descriptfileeditbox:SetSize(
-      backdropframe:GetWidth() - 40, backdropframe:GetHeight() - 20
-   )
+   descriptfileeditbox:SetSize(fullWidth - 42, 180)
    descriptfileeditbox:SetText(config.Description or "")
    descriptfileeditbox:SetScript("OnEditFocusLost", function(self)
       config.Description = self:GetText()

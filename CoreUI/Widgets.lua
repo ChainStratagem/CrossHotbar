@@ -35,6 +35,24 @@ function CoreUI:CreateSectionHeader(
    return header
 end
 
+function CoreUI:CreateCalloutBox(
+   parent, width, text, point, relTo, relPoint, xOff, yOff
+)
+   local padX = 10
+   local padY = 8
+
+   local box = CreateFrame(
+      "Frame", nil, parent, "CrossHotbarCalloutBoxTemplate"
+   )
+   box:SetPoint(point, relTo, relPoint, xOff or 0, yOff or 0)
+   box.Label:SetWidth(width - padX * 2)
+   box.Label:SetText(text)
+
+   local height = math.max(48, math.ceil(box.Label:GetStringHeight()) + padY * 2)
+   box:SetSize(width, height)
+   return box
+end
+
 function CoreUI:CreateLabeledDropdown(
    parent, label, width, defaultText, tooltip, generatorFunc,
    point, relTo, relPoint, xOff, yOff

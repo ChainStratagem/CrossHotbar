@@ -77,7 +77,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       ListGenerator(
          addon.ActionBarHides, locale.INTERFACE_ACTIONBAR_HIDE_LABELS, "ActionBarHide"
       ),
-      "TOPLEFT", blizHeader, "BOTTOMLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing
+      "TOPLEFT", blizHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local _, VehicleBarHideDropDown = cfgUI:CreateLabeledDropdown(
@@ -140,7 +140,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    local unitHeader = cfgUI:CreateSectionHeader(
       configFrame, locale.INTERFACE_SECTION_HIGHLIGHT, DropDownWidth,
       "TOPLEFT", BlizzardUIEnableDropDown, "BOTTOMLEFT",
-      -(cfgUI.Inset + cfgUI.DropDownSpacing / 2), -cfgUI.ConfigSpacing
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
    local partySub, PartyOrienDropDown = cfgUI:CreateLabeledDropdown(
@@ -150,7 +150,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
          addon.PartyOrientation, locale.INTERFACE_PARTY_ORIENTATION_LABELS,
          "UnitPartyOrientation"
       ),
-      "TOPLEFT", unitHeader, "BOTTOMLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing
+      "TOPLEFT", unitHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
    )
 
    local _, RaidOrienDropDown = cfgUI:CreateLabeledDropdown(
@@ -261,7 +261,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    )
    padSub:SetJustifyH("CENTER")
    HighlightPaddingEditbox:ClearAllPoints()
-   HighlightPaddingEditbox:SetPoint("TOP", padSub, "BOTTOM", 0, 0)
+   HighlightPaddingEditbox:SetPoint("TOP", padSub, "BOTTOM", 2, 0)
    HighlightPaddingEditbox:SetText(config.Interface.UnitTargetPadding)
 
    nav:AddRow(ActionBarHideDropDown, VehicleBarHideDropDown)
