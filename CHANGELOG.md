@@ -1,5 +1,11 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.35-release
+* Fixed ConsolePort overriding CrossHotbar's unmodified gamepad actions.
+   * Restores face and menu bindings after login, reload, or zoning.
+   * Reapplies bindings when closing ConsolePort's UI cursor or menus.
+   * Prevents ConsolePort or WoW default bindings from replacing your preset.
+
 ## Crosshotbar-1.0.34-release
 * Organized the Hotbar Edit Mode Action Palette into titled subgroups.
    * Spells group by spellbook tab with class/spec/pet tabs before General.
