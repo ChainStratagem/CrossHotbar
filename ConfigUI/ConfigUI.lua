@@ -276,10 +276,6 @@ function ConfigUI:CreateFrame()
       local cmd = msg and msg:match("^%s*(.-)%s*$") or ""
       if cmd == "clear layout" then
          self:ClearLayout()
-      elseif cmd == "test sync" then
-         if addon.GamePad and addon.GamePad.TestContext9Bug then
-            addon.GamePad:TestContext9Bug()
-         end
       elseif cmd == "test" or cmd:sub(1, 5) == "test " then
          if addon.Tests and addon.Tests.Run then
             addon.Tests:Run(cmd:sub(6))

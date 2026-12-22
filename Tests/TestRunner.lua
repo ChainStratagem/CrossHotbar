@@ -281,7 +281,6 @@ end
 function Tests:PrintUsage()
    print(COLOR_HEADER .. "CrossHotbar Dev Tests:" .. COLOR_RESET)
    print("  /chb test [suite|all] [lod] [verbose] [chat]")
-   print("  /chb test sync  - Forever Context-9 override binding check")
    for _, key in ipairs(self.suiteOrder) do
       local suite = self.suites[key]
       print(string.format("  /chb test %s - %s", suite.key, suite.description))
