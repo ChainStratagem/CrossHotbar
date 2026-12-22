@@ -1,5 +1,29 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.34-release
+* Organized the Hotbar Edit Mode Action Palette into titled subgroups.
+   * Spells group by spellbook tab with class/spec/pet tabs before General.
+   * Items group into Equipped gear followed by bag item types.
+   * Macros split into General and character-specific sections.
+   * Added Transmog Outfits under Sets (on clients that support Outfits).
+   * Mounts now display Favorites followed by Other Mounts, including indoors.
+   * D-Pad Up/Down preserves your column across uneven subgroup rows.
+* Pinned modifier tabs and column headers on the Actions settings page.
+   * Stay visible while scrolling through button bindings and actions.
+* Refined Settings and Edit Mode layout and visual styling.
+   * Unified borders, tabs, gold dividers, and column alignment across pages.
+   * Reorganized Hotbar settings with a dedicated Action Bar Slots section.
+   * Matched compact Edit Hotbar instruction wrapping to the expanded palette.
+* Unified active hotbar highlight across adjacent paired clusters.
+   * Shows a seamless glow on DADA front bars, backbars, and 8-Button expanded.
+   * Falls back to single-cluster highlights when one cluster has no bindings.
+   * Nudged the SET indicator slightly lower below the active highlight.
+* Improved Quick Settings positioning and default bar placement.
+   * Opens Quick Settings clear of the hotbar instead of covering screen center.
+   * Fresh installs now start with the CrossHotbar lower on the screen.
+* Fixed trigger-bound Quick Settings losing trigger state after closing Options.
+* Prevented ConsolePort's UI cursor from snapping inside CrossHotbar Settings.
+
 ## Crosshotbar-1.0.33-release
 * Added Action Bar Slots option under Hotbar settings.
    * Switch between Auto, Keyboard Action Slots, and Gamepad Action Slots.

@@ -9,12 +9,8 @@ if not Tests then return end
 local REQUIRED_SYNC_METHODS = {
    "AddSyncHandlers",
    "ConfigSyncBindings",
-   "ConfigNativeBarResync",
    "UpdateActionBarFocusedState",
    "SyncGamePadCVars",
-   "IsBlizzardGamepadUIActive",
-   "IsConsolePortPresent",
-   "IsConsolePortActive",
    "IsExternalGamepadNavActive",
    "SetEditSyncActive",
    "ApplyGamepadModeBindings",
@@ -38,6 +34,7 @@ local IGNORED_CROSSHOTBAR_FRAMES = {
    "CrossHotbarBindingDialogFrame",
    "CrossHotbarEditPaletteContainer",
    "CrossHotbarQuickPanel",
+   "CrossHotbarConfigFrame",
 }
 
 -- begin: RunGamePadSyncTests helpers
@@ -135,14 +132,15 @@ local function CheckForeverContracts(T, ctx)
 end
 
 local function CheckConsolePortContracts(T, ctx, gp, opts)
-   if not gp or not gp:IsConsolePortPresent() then
+   local cpSync = addon.GamePadSyncBackends and addon.GamePadSyncBackends.ConsolePort
+   if not gp or not cpSync or not cpSync.IsPresent() then
       T.Skip(ctx, "ConsolePort contracts", "ConsolePort not loaded")
       return
    end
 
-   local focusFrames = gp.ConsolePortFocusFrames
+   local focusFrames = cpSync.FocusFrames
    if not focusFrames or #focusFrames == 0 then
-      T.Fail(ctx, "GamePad.ConsolePortFocusFrames", "table missing or empty")
+      T.Fail(ctx, "ConsolePortSync.FocusFrames", "table missing or empty")
       return
    end
 
@@ -184,16 +182,94 @@ local function CheckConsolePortContracts(T, ctx, gp, opts)
       },
    }, true)
 end
+
+local context9CmdFrame = nil
+local context9ClkFrame = nil
+
+-- Probes Forever's Context-9 ClearOverrideBindings / rebind priority bug on an
+-- unused key to track whether Blizzard has fixed it on future builds.
+local function CheckForeverContext9Bug(T, ctx)
+   if not addon:IsForever() then
+      T.Skip(ctx, "Forever Context-9 override bug probe", "not running on Camelot")
+      return
+   end
+   if InCombatLockdown() then
+      T.Skip(ctx, "Forever Context-9 override bug probe", "cannot probe in combat")
+      return
+   end
+
+   local used = {}
+   local padActions = addon.Config and addon.Config.PadActions
+   if padActions then
+      for _, attrs in pairs(padActions) do
+         if attrs.BIND and attrs.BIND ~= "" and attrs.BIND ~= "NONE" then
+            used[attrs.BIND] = true
+         end
+      end
+   end
+
+   local testKey = nil
+   for _, key in ipairs({ "PADPADDLE4", "PADPADDLE3", "PAD6", "PAD5" }) do
+      if not used[key]
+         and GetBindingAction(key, true, 0) == ""
+         and GetBindingAction(key, true, 9) == "" then
+         testKey = key
+         break
+      end
+   end
+   testKey = testKey or "PADPADDLE4"
+
+   context9CmdFrame = context9CmdFrame or CreateFrame("Frame")
+   context9ClkFrame = context9ClkFrame or CreateFrame("Frame")
+
+   -- Check 1: Does ClearOverrideBindings leak/resurrect a Context-9 binding?
+   SetOverrideBinding(context9CmdFrame, false, testKey, "TOGGLEPINGSYSTEM")
+   ClearOverrideBindings(context9CmdFrame)
+   SetOverrideBinding(context9CmdFrame, false, testKey, "INTERACTSOFTTARGET")
+   local ghostC9 = GetBindingAction(testKey, true, 9) or ""
+   ClearOverrideBindings(context9CmdFrame)
+
+   -- Check 2: Does a re-bound non-priority Context-9 override beat a priority Context-0 click?
+   SetOverrideBinding(context9CmdFrame, false, testKey, "OPENRADIAL")
+   SetOverrideBindingClick(context9ClkFrame, true, testKey, "UIParent", "LeftButton")
+   local firstC9 = GetBindingAction(testKey, true, 9) or ""
+   ClearOverrideBindings(context9ClkFrame)
+   ClearOverrideBindings(context9CmdFrame)
+
+   SetOverrideBinding(context9CmdFrame, false, testKey, "OPENRADIAL")
+   SetOverrideBindingClick(context9ClkFrame, true, testKey, "UIParent", "LeftButton")
+   local rebindC9 = GetBindingAction(testKey, true, 9) or ""
+   ClearOverrideBindings(context9ClkFrame)
+   ClearOverrideBindings(context9CmdFrame)
+
+   local hasGhostBug = (ghostC9 == "TOGGLEPINGSYSTEM")
+   local hasRebindBug = (rebindC9 == "OPENRADIAL")
+   local detail = string.format(
+      "key=%s, ghost=[%s], first=[%s], rebind=[%s]",
+      testKey, ghostC9, firstC9, rebindC9
+   )
+
+   if hasGhostBug or hasRebindBug then
+      T.Pass(ctx, "Forever Context-9 override bug probe", "bug still present (" .. detail .. ")")
+   else
+      T.Warn(
+         ctx,
+         "Forever Context-9 override bug probe",
+         "bug appears FIXED — workaround can be reviewed (" .. detail .. ")"
+      )
+   end
+end
 -- end: RunGamePadSyncTests helpers
 
 local function RunGamePadSyncTests(T, ctx, opts)
    local gp = CheckInternalWiring(T, ctx)
    CheckForeverContracts(T, ctx)
+   CheckForeverContext9Bug(T, ctx)
    CheckConsolePortContracts(T, ctx, gp, opts)
 end
 
 Tests:Register(
    "GamePadSync",
-   "Verify GamePadSync wiring, Forever GamepadMode hooks, and ConsolePort frames",
+   "Verify GamePadSync wiring, Forever GamepadMode/Context-9, and ConsolePort frames",
    RunGamePadSyncTests
 )

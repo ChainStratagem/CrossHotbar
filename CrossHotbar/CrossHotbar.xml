@@ -68,7 +68,7 @@
   
   <Button name="WXHBCrossHotbarMover" mixin="CrossHotbarMoverMixin" parent="UIParent" frameStrata="MEDIUM" hidden="false" enableMouse="true" movable="true" clampedToScreen="true">
     <Size x="16" y="79"/>
-    <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
+    <Anchors><Anchor point="BOTTOM" relativePoint="BOTTOM" x="0" y="175" /></Anchors>
     <Scripts>
       <OnLoad method="OnLoad"/>
       <OnDragStart method="OnDragStart"/>
@@ -95,7 +95,7 @@
     </Layers>
   </Button>
 
-  <Frame name="CrossHotbarQuickPanel" inherits="CrossHotbarTitledDialogTemplate" mixin="CrossHotbarQuickPanelMixin" parent="UIParent" frameStrata="DIALOG">
+  <Frame name="CrossHotbarQuickPanel" inherits="CrossHotbarTitledDialogTemplate" mixin="CrossHotbarQuickPanelMixin" parent="UIParent" frameStrata="DIALOG" clampedToScreen="true">
     <Size x="300" y="374"/>
     <Anchors><Anchor point="CENTER" relativePoint="CENTER" x="0" y="0" /></Anchors>
     <Layers>
@@ -286,5 +286,27 @@
       </Frame>
     </Frames>
   </Frame>
-  
+
+  <Button parentKey="PageStatusFrame" parent="WXHBCrossHotbarMover" inherits="SecureHandlerClickTemplate" hidden="true">
+    <Size x="60" y="18"/>
+    <Anchors>
+      <Anchor point="TOP" relativeTo="WXHBCrossHotbar" relativePoint="BOTTOM" x="0" y="-7"/>
+    </Anchors>
+    <Layers>
+      <Layer level="BACKGROUND">
+        <FontString parentKey="frameText" inherits="GameFontNormal" justifyH="CENTER">
+          <Color r="1.0" g="1.0" b="0.8" a="1.0"/>
+          <Anchors>
+            <Anchor point="CENTER" x="0" y="0"/>
+          </Anchors>
+        </FontString>
+        <FontString parentKey="detailText" inherits="GameFontNormal" justifyH="LEFT" hidden="true">
+          <Color r="1.0" g="1.0" b="0.8" a="1.0"/>
+          <Anchors>
+            <Anchor point="LEFT" relativePoint="CENTER" x="6" y="0"/>
+          </Anchors>
+        </FontString>
+      </Layer>
+    </Layers>
+  </Button>
 </Ui>

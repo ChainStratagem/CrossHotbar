@@ -312,8 +312,107 @@ local function SplitPairState(s)
 end
 -- end: OnShow helpers
 
+-- begin: QuickPanel positioning helpers
+local MIN_PANEL_GAP = 16
+local SCREEN_MARGIN = 16
+
+local function Clamp(val, lo, hi)
+   if hi < lo then return lo end
+   if val < lo then return lo end
+   if val > hi then return hi end
+   return val
+end
+
+local function FitGap(avail, size, desiredGap)
+   local extra = avail - size
+   if extra < MIN_PANEL_GAP then return nil end
+   return math.min(desiredGap, extra)
+end
+
+local function PositionQuickPanelNearBar(panel, chb)
+   if not chb or not chb:GetLeft() then
+      panel:ClearAllPoints()
+      panel:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+      return
+   end
+
+   local uiW, uiH = UIParent:GetWidth(), UIParent:GetHeight()
+   local uiScale = UIParent:GetEffectiveScale()
+   local chbScale = chb:GetEffectiveScale() / uiScale
+   local panelW, panelH = panel:GetWidth(), panel:GetHeight()
+   local moverH = WXHBCrossHotbarMover and WXHBCrossHotbarMover:GetHeight() or 79
+   local desiredGap = math.max(MIN_PANEL_GAP, moverH)
+
+   local left   = chb:GetLeft()   * chbScale
+   local right  = chb:GetRight()  * chbScale
+   local top    = chb:GetTop()    * chbScale
+   local bottom = chb:GetBottom() * chbScale
+
+   local ps = chb.PageStatusFrame
+   if ps and ps:IsVisible() and ps:GetBottom() then
+      local psScale = ps:GetEffectiveScale() / uiScale
+      bottom = math.min(bottom, ps:GetBottom() * psScale)
+   end
+
+   local centerX = (left + right) * 0.5
+   local centerY = (top + bottom) * 0.5
+   local xCentered = Clamp(centerX - panelW * 0.5, SCREEN_MARGIN, uiW - panelW - SCREEN_MARGIN)
+
+   local aboveTop = top
+   if config.Hotbar and config.Hotbar.WXHBType ~= "HIDE" and chb.Hotbars then
+      for _, bar in ipairs(chb.Hotbars) do
+         local c3 = bar.Clusters and bar.Clusters[3]
+         if c3 and c3:GetLeft() then
+            local cScale = c3:GetEffectiveScale() / uiScale
+            local cLeft  = c3:GetLeft()  * cScale
+            local cRight = c3:GetRight() * cScale
+            local cTop   = c3:GetTop()   * cScale
+            if cRight > xCentered and cLeft < (xCentered + panelW) then
+               aboveTop = math.max(aboveTop, cTop)
+            end
+         end
+      end
+   end
+
+   local x, y
+   local gap = FitGap((uiH - SCREEN_MARGIN) - aboveTop, panelH, desiredGap)
+   if gap then
+      x, y = xCentered, aboveTop + gap
+   else
+      gap = aboveTop > top and FitGap((uiH - SCREEN_MARGIN) - top, panelH, desiredGap) or nil
+      if gap then
+         x, y = xCentered, top + gap
+      else
+         gap = FitGap(bottom - SCREEN_MARGIN, panelH, desiredGap)
+         if gap then
+            x, y = xCentered, bottom - gap - panelH
+         else
+            local availRight = (uiW - SCREEN_MARGIN) - right
+            local availLeft  = left - SCREEN_MARGIN
+            gap = FitGap(math.max(availRight, availLeft), panelW, desiredGap)
+            if gap then
+               x = (availRight >= availLeft) and (right + gap) or (left - gap - panelW)
+               y = Clamp(centerY - panelH * 0.5, SCREEN_MARGIN, uiH - panelH - SCREEN_MARGIN)
+            else
+               x = xCentered
+               if (uiH - top) >= bottom then
+                  y = uiH - SCREEN_MARGIN - panelH
+               else
+                  y = SCREEN_MARGIN
+               end
+            end
+         end
+      end
+   end
+
+   panel:ClearAllPoints()
+   panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", math.floor(x + 0.5), math.floor(y + 0.5))
+end
+-- end: QuickPanel positioning helpers
+
 function CrossHotbarQuickPanelMixin:OnShow()
    local chb = self.crosshotbar or addon.Crosshotbar
+   PositionQuickPanelNearBar(self, chb)
    WXHBCrossHotbarMover.DragTexture:Show()
    chb:ShowGrid(true, true)
    if CrossHotbarBindingInfoFrame and CrossHotbarBindingInfoFrame:IsShown() then
@@ -406,8 +505,13 @@ function CrossHotbarQuickPanelMixin:OnHide()
    end
    if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
       addon.GamePad:UpdateActionBarFocusedState()
+      local cfgFrame = addon.ConfigUI and addon.ConfigUI.ConfigFrame
       local openingSettings = (SettingsPanel and SettingsPanel:IsShown())
-         or (addon.ConfigUI and addon.ConfigUI.ConfigFrame and addon.ConfigUI.ConfigFrame:IsShown())
+         or (cfgFrame and cfgFrame:IsVisible())
+      -- Only restore modifiers that were already held before QuickPanel opened
+      -- (saved*Held). A modifier pressed fresh while QuickPanel had focus did
+      -- not trigger a keydown on the secure binding button, so WoW will not
+      -- deliver its keyup to that button and restoring it would stick active.
       if not openingSettings then
          local rSh = ResolvePairState(
             self.savedShLeftHeld, self.savedShRightHeld, self.savedShoulderState
@@ -506,32 +610,21 @@ local PAGE_STATUS_FONT = "Interface\\AddOns\\" .. ADDON
 CrossHotbarPageStatusMixin = {}
 
 function CrossHotbarPageStatusMixin:SetupPageStatus()
-   local statusFrame = CreateFrame(
-      "Button", nil, self:GetParent(), "SecureHandlerClickTemplate"
-   )
+   local statusFrame = self:GetParent().PageStatusFrame
    self.PageStatusFrame = statusFrame
 
-   statusFrame.frameText = statusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   statusFrame.frameText:SetPoint("CENTER", statusFrame, "CENTER", 0, 0)
-   statusFrame.frameText:SetJustifyH("CENTER")
-   statusFrame.frameText:SetTextColor(1.0, 1.0, 0.8, 1.0)
    statusFrame.frameText:SetFont(PAGE_STATUS_FONT, 14, "")
    statusFrame.frameText:SetText(PageNames["1"])
-
-   statusFrame.detailText = statusFrame:CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-   statusFrame.detailText:SetPoint("LEFT", statusFrame, "CENTER", 6, 0)
-   statusFrame.detailText:SetJustifyH("LEFT")
-   statusFrame.detailText:SetTextColor(1.0, 1.0, 0.8, 1.0)
    statusFrame.detailText:SetFont(PAGE_STATUS_FONT, 14, "")
    statusFrame.detailText:SetText("")
    statusFrame.detailText:Hide()
 
-   self.PageStatusFrame:SetSize(math.max(60, self.PageStatusFrame.frameText:GetWidth() + 8),
-                                self.PageStatusFrame.frameText:GetHeight() + 4)
-   self.PageStatusFrame:SetPoint("TOP", self, "BOTTOM", 0, -2)
-
-   self.PageStatusFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-   SecureHandlerSetFrameRef(self.PageStatusFrame, 'Crosshotbar', addon.Crosshotbar)
+   statusFrame:SetSize(
+      math.max(60, statusFrame.frameText:GetWidth() + 8),
+      statusFrame.frameText:GetHeight() + 4
+   )
+   statusFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+   SecureHandlerSetFrameRef(statusFrame, 'Crosshotbar', addon.Crosshotbar)
    SecureHandlerWrapScript(self.PageStatusFrame, "OnClick", self.PageStatusFrame, [[
      local Crosshotbar = self:GetFrameRef('Crosshotbar')
      local numSets = Crosshotbar:GetAttribute("numSets") or 7

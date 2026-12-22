@@ -49,21 +49,23 @@
     </Frames>
     <Layers>
       <Layer level="ARTWORK">
-        <FontString parentKey="BindInstructionText" inherits="GameFontNormalLarge" text="">
+        <FontString parentKey="BindInstructionText" inherits="GameFontNormalLarge" justifyH="CENTER" wordwrap="true" maxLines="2" text="">
           <Color color="WHITE_FONT_COLOR"/>
           <Anchors>
-            <Anchor point="TOP" y="-50"/>
+            <Anchor point="TOPLEFT" x="22" y="-48"/>
+            <Anchor point="TOPRIGHT" x="-22" y="-48"/>
           </Anchors>
         </FontString>
-        <FontString parentKey="ActionName" inherits="GameFontNormalLarge2">
+        <FontString parentKey="ActionName" inherits="GameFontNormalLarge2" justifyH="CENTER" wordwrap="false" maxLines="1">
           <Anchors>
-            <Anchor point="CENTER" x="0" y="8"/>
+            <Anchor point="TOPLEFT" x="22" y="-90"/>
+            <Anchor point="TOPRIGHT" x="-22" y="-90"/>
           </Anchors>
         </FontString>
         <Texture parentKey="ActionIcon">
-          <Size x="40" y="40"/>
+          <Size x="44" y="44"/>
           <Anchors>
-            <Anchor point="TOP" relativeKey="$parent.ActionName" relativePoint="BOTTOM" x="0" y="-8"/>
+            <Anchor point="TOP" relativeKey="$parent.ActionName" relativePoint="BOTTOM" x="0" y="-6"/>
           </Anchors>
         </Texture>
       </Layer>
@@ -77,29 +79,8 @@
     </Frames>
   </Frame>
 
-  <Button name="CrossHotbarEditPaletteTabTemplate" inherits="BackdropTemplate" virtual="true">
-    <Size x="92" y="24"/>
-    <Layers>
-      <Layer level="OVERLAY">
-        <FontString parentKey="Label" inherits="GameFontHighlightSmall">
-          <Anchors>
-            <Anchor point="CENTER"/>
-          </Anchors>
-        </FontString>
-        <Texture parentKey="Underline" hidden="true">
-          <Size y="2"/>
-          <Color r="0.95" g="0.80" b="0.30" a="1"/>
-          <Anchors>
-            <Anchor point="BOTTOMLEFT"/>
-            <Anchor point="BOTTOMRIGHT"/>
-          </Anchors>
-        </Texture>
-      </Layer>
-    </Layers>
-  </Button>
-
   <Frame name="CrossHotbarBindingInfoFrame" inherits="CrossHotbarEditBindingsInfoTemplate" frameStrata="HIGH">
-    <Size x="485" y="220"/>
+    <Size x="520" y="220"/>
     <Anchors>
       <Anchor point="CENTER" x="0" y="75"/>
     </Anchors>
@@ -123,7 +104,7 @@
               <Anchor point="TOPRIGHT" x="-4" y="-6"/>
             </Anchors>
           </Frame>
-          <Frame parentKey="GridBg" inherits="BackdropTemplate">
+          <Frame parentKey="GridBg" inherits="CrossHotbarInsetBoxTemplate">
             <Anchors>
               <Anchor point="TOPLEFT" relativeKey="$parent.TabBar" relativePoint="BOTTOMLEFT" x="0" y="-6"/>
               <Anchor point="BOTTOMRIGHT" x="-4" y="24"/>

@@ -4,15 +4,11 @@ local CoreUI = {
    Inset = 16,
    ConfigSpacing = 20,
    TextHeight = 20,
-   SymbolHeight = 32,
    SymbolWidth = 32,
    ButtonWidth = 80,
    ButtonHeight = 24,
-   TabWidth = 64,
-   TabHeight = 32,
    DropDownSpacing = 20,
    EditBoxHeight = 30,
-   EditBoxSpacing = 30,
    ActivePopup = nil,
    modals = {},
 }
@@ -206,4 +202,67 @@ function CrossHotbarFooterMixin:SetItems(items)
       end
    end
    self.Legend:SetText(table.concat(formatted, "    "))
+end
+
+-------------------------------------------------------------------------------
+-- Shared Modern 1px Tab Mixin (CrossHotbarTabTemplate)
+-------------------------------------------------------------------------------
+
+CrossHotbarTabMixin = {}
+addon.CrossHotbarTabMixin = CrossHotbarTabMixin
+
+function CrossHotbarTabMixin:OnLoad()
+   self.isSelected = false
+   self:SetBackdrop({
+      bgFile = "Interface\\Buttons\\WHITE8X8",
+      edgeFile = "Interface\\Buttons\\WHITE8X8",
+      edgeSize = 1,
+   })
+   self:ApplyVisualState()
+end
+
+function CrossHotbarTabMixin:OnEnable()
+   self:ApplyVisualState()
+end
+
+function CrossHotbarTabMixin:OnDisable()
+   self:ApplyVisualState()
+end
+
+function CrossHotbarTabMixin:SetSelected(selected)
+   self.isSelected = selected and true or false
+   self:ApplyVisualState()
+end
+
+function CrossHotbarTabMixin:ApplyVisualState()
+   local baseH = self.baseHeight or 24
+   local selH = self.selectedHeight or baseH
+   local attached = (self.tabStyle == "attached")
+
+   if not self:IsEnabled() then
+      self:SetBackdropColor(0.06, 0.07, 0.09, 0.65)
+      self:SetBackdropBorderColor(0.22, 0.23, 0.27, 0.50)
+      self.Label:SetTextColor(0.42, 0.44, 0.48)
+      self.Underline:Hide()
+      self.BottomCover:Hide()
+      self:SetHeight(baseH)
+   elseif self.isSelected then
+      if attached then
+         self:SetBackdropColor(0.14, 0.13, 0.09, 0.98)
+      else
+         self:SetBackdropColor(0.18, 0.16, 0.11, 0.95)
+      end
+      self:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.95)
+      self.Label:SetTextColor(1, 0.85, 0.30)
+      self.Underline:SetShown(not attached)
+      self.BottomCover:SetShown(attached)
+      self:SetHeight(selH)
+   else
+      self:SetBackdropColor(0.09, 0.10, 0.13, 0.90)
+      self:SetBackdropBorderColor(0.32, 0.34, 0.40, 0.70)
+      self.Label:SetTextColor(0.80, 0.80, 0.80)
+      self.Underline:Hide()
+      self.BottomCover:Hide()
+      self:SetHeight(baseH)
+   end
 end

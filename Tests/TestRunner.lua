@@ -158,16 +158,9 @@ local function GetOutputFrame()
    frame.TitleText:SetText("CrossHotbar Sanity Tests")
    tinsert(UISpecialFrames, frame:GetName())
 
-   local scrollBg = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+   local scrollBg = CreateFrame("Frame", nil, frame, "CrossHotbarInsetBoxTemplate")
    scrollBg:SetPoint("TOPLEFT", 16, -46)
    scrollBg:SetPoint("BOTTOMRIGHT", -16, 46)
-   scrollBg:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\Buttons\\WHITE8X8",
-      edgeSize = 1,
-   })
-   scrollBg:SetBackdropColor(0.04, 0.05, 0.07, 0.92)
-   scrollBg:SetBackdropBorderColor(0.30, 0.32, 0.38, 0.80)
 
    local scrollFrame = CreateFrame(
       "ScrollFrame", ADDON .. "TestOutputScrollFrame", scrollBg, "UIPanelScrollFrameTemplate"
@@ -288,7 +281,6 @@ end
 function Tests:PrintUsage()
    print(COLOR_HEADER .. "CrossHotbar Dev Tests:" .. COLOR_RESET)
    print("  /chb test [suite|all] [lod] [verbose] [chat]")
-   print("  /chb test sync  - Forever Context-9 override binding check")
    for _, key in ipairs(self.suiteOrder) do
       local suite = self.suites[key]
       print(string.format("  /chb test %s - %s", suite.key, suite.description))

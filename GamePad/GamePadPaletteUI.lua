@@ -10,6 +10,10 @@ local CELL_GAP = 5
 local CELL_STEP = CELL_SIZE + CELL_GAP
 local GRID_PAD_X = 6
 local GRID_PAD_Y = 6
+local HEADER_HEIGHT = 20
+local HEADER_GAP = 4
+local GROUP_GAP = 10
+local CONTENT_WIDTH = COLS * CELL_STEP - CELL_GAP
 local TAB_GAP = 4
 local DEFAULT_TABBAR_WIDTH = 480
 local REPEAT_DELAY = 0.50
@@ -17,7 +21,14 @@ local REPEAT_RATE_X = 0.08
 local REPEAT_RATE_Y = 0.18
 
 local RANDOM_FAVORITE_MOUNT_SPELL_ID = 150544
-local MAX_FALLBACK_MOUNTS = 64
+
+local ITEM_CLASS_PRIORITY = {
+   [0] = 1,   -- Consumable
+   [12] = 2,  -- Quest
+   [2] = 3,   -- Weapon
+   [4] = 4,   -- Armor
+   [15] = 5,  -- Miscellaneous
+}
 
 local TABS = {
    { id = "SPELLS", labelKey = "WXHB_EDIT_PALETTE_SPELLS" },
@@ -59,72 +70,135 @@ end
 local Collectors = {}
 
 function Collectors.SPELLS()
-   local list = {}
+   local groups = {}
    local seenSpell = {}
 
    if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines then
       local playerBank = Enum.SpellBookSpellBank.Player
+      local generalIdx = Enum.SpellBookSkillLineIndex
+         and Enum.SpellBookSkillLineIndex.General
       local numLines = C_SpellBook.GetNumSpellBookSkillLines() or 0
+      local combatLines = {}
+      local generalLines = {}
+
       for lineIdx = 1, numLines do
          local line = C_SpellBook.GetSpellBookSkillLineInfo(lineIdx)
          if line and not line.shouldHide and not line.offSpecID then
-            local offset = line.itemIndexOffset or 0
-            local count = line.numSpellBookItems or 0
-            for slot = offset + 1, offset + count do
-               local info = C_SpellBook.GetSpellBookItemInfo(slot, playerBank)
-               if info and not info.isPassive and not info.isOffSpec then
-                  local isSpell = info.itemType == Enum.SpellBookItemType.Spell
-                  local isFlyout = info.itemType == Enum.SpellBookItemType.Flyout
-                  if isSpell or isFlyout then
-                     local key = isFlyout and ("flyout:" .. tostring(info.actionID or slot))
-                        or ("spell:" .. tostring(info.spellID or info.actionID or slot))
-                     if not seenSpell[key] then
-                        seenSpell[key] = true
-                        table.insert(list, {
-                           kind = "SPELLBOOK",
-                           slotIndex = slot,
-                           spellBank = playerBank,
-                           spellID = info.spellID,
-                           actionID = info.actionID,
-                           isFlyout = isFlyout,
-                           name = info.name or "",
-                           subName = info.subName or (line.name or ""),
-                           icon = info.iconID,
-                        })
-                     end
-                  end
-               end
+            local isGeneral = (generalIdx and lineIdx == generalIdx)
+               or line.isGuild
+               or (GENERAL and line.name == GENERAL)
+               or (not generalIdx and not GENERAL and lineIdx == 1)
+            if isGeneral then
+               table.insert(generalLines, line)
+            else
+               table.insert(combatLines, line)
             end
          end
       end
 
+      local function CollectSkillLine(line)
+         local entries = {}
+         local offset = line.itemIndexOffset or 0
+         local count = line.numSpellBookItems or 0
+         for slot = offset + 1, offset + count do
+            local info = C_SpellBook.GetSpellBookItemInfo(slot, playerBank)
+            if info and not info.isPassive and not info.isOffSpec then
+               local isSpell = info.itemType == Enum.SpellBookItemType.Spell
+               local isFlyout = info.itemType == Enum.SpellBookItemType.Flyout
+               if isSpell or isFlyout then
+                  local key = isFlyout and ("flyout:" .. tostring(info.actionID or slot))
+                     or ("spell:" .. tostring(info.spellID or info.actionID or slot))
+                  if not seenSpell[key] then
+                     seenSpell[key] = true
+                     table.insert(entries, {
+                        kind = "SPELLBOOK",
+                        slotIndex = slot,
+                        spellBank = playerBank,
+                        spellID = info.spellID,
+                        actionID = info.actionID,
+                        isFlyout = isFlyout,
+                        name = info.name or "",
+                        subName = info.subName or "",
+                        icon = info.iconID,
+                     })
+                  end
+               end
+            end
+         end
+         if #entries > 0 then
+            table.insert(groups, {
+               title = line.name or SPELLS or "Spells",
+               entries = entries,
+            })
+         end
+      end
+
+      -- Class / spec / school skill lines first in Blizzard spellbook order
+      for _, line in ipairs(combatLines) do
+         CollectSkillLine(line)
+      end
+
+      -- Pet spells before General
       if C_SpellBook.HasPetSpells and C_SpellBook.HasPetSpells() then
          local petBank = Enum.SpellBookSpellBank.Pet
          local numPet = select(1, C_SpellBook.HasPetSpells()) or 0
+         local petEntries = {}
          for slot = 1, numPet do
             local info = C_SpellBook.GetSpellBookItemInfo(slot, petBank)
             if info and not info.isPassive and info.itemType == Enum.SpellBookItemType.Spell then
                local key = "pet:" .. tostring(info.spellID or slot)
                if not seenSpell[key] then
                   seenSpell[key] = true
-                  table.insert(list, {
+                  table.insert(petEntries, {
                      kind = "SPELLBOOK",
                      slotIndex = slot,
                      spellBank = petBank,
                      spellID = info.spellID,
                      name = info.name or "",
-                     subName = info.subName or PET or "Pet",
+                     subName = info.subName or "",
                      icon = info.iconID,
                   })
                end
             end
          end
+         if #petEntries > 0 then
+            table.insert(groups, {
+               title = PET or "Pet",
+               entries = petEntries,
+            })
+         end
+      end
+
+      -- General / Guild skill lines last
+      for _, line in ipairs(generalLines) do
+         CollectSkillLine(line)
       end
    elseif GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemInfo then
       local numTabs = GetNumSpellTabs() or 0
+      local combatTabs = {}
+      local generalTabs = {}
+
       for tab = 1, numTabs do
          local tabName, _, offset, numSlots = GetSpellTabInfo(tab)
-         for slot = (offset or 0) + 1, (offset or 0) + (numSlots or 0) do
+         if tabName then
+            local isGeneral = (GENERAL and tabName == GENERAL)
+               or (not GENERAL and tab == 1)
+            local tabInfo = {
+               name = tabName,
+               offset = offset or 0,
+               numSlots = numSlots or 0,
+            }
+            if isGeneral then
+               table.insert(generalTabs, tabInfo)
+            else
+               table.insert(combatTabs, tabInfo)
+            end
+         end
+      end
+
+      local function CollectLegacyTab(tabInfo)
+         local entries = {}
+         for slot = tabInfo.offset + 1, tabInfo.offset + tabInfo.numSlots do
             local itemType, actionID = GetSpellBookItemInfo(slot, "spell")
             if (itemType == "SPELL" or itemType == "FLYOUT")
                and not IsPassiveSpell(slot, "spell")
@@ -134,41 +208,70 @@ function Collectors.SPELLS()
                local key = tostring(itemType) .. ":" .. tostring(actionID or slot)
                if not seenSpell[key] then
                   seenSpell[key] = true
-                  table.insert(list, {
+                  table.insert(entries, {
                      kind = "SPELL",
                      spellID = actionID,
                      name = name or "",
-                     subName = subName or tabName or "",
+                     subName = subName or "",
                      icon = icon,
                   })
                end
             end
          end
+         if #entries > 0 then
+            table.insert(groups, {
+               title = tabInfo.name,
+               entries = entries,
+            })
+         end
+      end
+
+      for _, tabInfo in ipairs(combatTabs) do
+         CollectLegacyTab(tabInfo)
+      end
+      for _, tabInfo in ipairs(generalTabs) do
+         CollectLegacyTab(tabInfo)
       end
    end
 
-   return list
+   return groups
 end
 
 function Collectors.ITEMS()
-   local list = {}
+   local groups = {}
+   local equippedEntries = {}
+   local bagGroupsByType = {}
+   local bagGroups = {}
    local seen = {}
 
-   local function TryAddItem(itemID, iconOverride, subLabel)
-      if not itemID or seen[itemID] then return end
+   local function MakeItemEntry(itemID, iconOverride)
+      if not itemID or seen[itemID] then return nil end
       local spellName = C_Item and C_Item.GetItemSpell and C_Item.GetItemSpell(itemID)
-      if not spellName then return end
+      if not spellName then return nil end
       seen[itemID] = true
-      local itemName, _, _, _, _, _, _, _, _, itemIcon = C_Item.GetItemInfo(itemID)
+
+      local itemName, _, _, _, _, itemType, itemSubType, _, _, itemIcon, _, classID =
+         C_Item.GetItemInfo(itemID)
+      if (not itemType or not classID) and C_Item.GetItemInfoInstant then
+         local _, instType, instSubType, _, instIcon, instClassID =
+            C_Item.GetItemInfoInstant(itemID)
+         itemType = itemType or instType
+         itemSubType = itemSubType or instSubType
+         itemIcon = itemIcon or instIcon
+         classID = classID or instClassID
+      end
+
       local count = C_Item.GetItemCount and C_Item.GetItemCount(itemID) or 0
-      table.insert(list, {
+      local entry = {
          kind = "ITEM",
          itemID = itemID,
          name = itemName or ("Item " .. itemID),
-         subName = subLabel or "",
+         subName = (itemSubType and itemSubType ~= "" and itemSubType ~= itemType)
+            and itemSubType or "",
          icon = iconOverride or itemIcon or 134400,
          count = count,
-      })
+      }
+      return entry, itemType or MISCELLANEOUS or "Miscellaneous", classID
    end
 
    -- Equipped on-use gear (trinkets, rings, engineering tinkers, etc.)
@@ -176,11 +279,21 @@ function Collectors.ITEMS()
       local itemID = GetInventoryItemID and GetInventoryItemID("player", invSlot)
       if itemID then
          local tex = GetInventoryItemTexture and GetInventoryItemTexture("player", invSlot)
-         TryAddItem(itemID, tex, EQUIPPED or "Equipped")
+         local entry = MakeItemEntry(itemID, tex)
+         if entry then
+            table.insert(equippedEntries, entry)
+         end
       end
    end
 
-   -- Usable bag items
+   if #equippedEntries > 0 then
+      table.insert(groups, {
+         title = EQUIPPED or "Equipped",
+         entries = equippedEntries,
+      })
+   end
+
+   -- Usable bag items grouped by localized itemType
    local maxBag = NUM_BAG_SLOTS or 4
    local getNumSlots = C_Container and C_Container.GetContainerNumSlots
    for bag = 0, maxBag do
@@ -188,102 +301,219 @@ function Collectors.ITEMS()
       for slot = 1, numSlots do
          local info = C_Container.GetContainerItemInfo(bag, slot)
          if info and info.itemID then
-            TryAddItem(info.itemID, info.iconFileID, "")
+            local entry, itemType, classID = MakeItemEntry(info.itemID, info.iconFileID)
+            if entry then
+               local group = bagGroupsByType[itemType]
+               if not group then
+                  group = {
+                     title = itemType,
+                     priority = (classID and ITEM_CLASS_PRIORITY[classID]) or 6,
+                     entries = {},
+                  }
+                  bagGroupsByType[itemType] = group
+                  table.insert(bagGroups, group)
+               end
+               table.insert(group.entries, entry)
+            end
          end
       end
    end
 
-   return list
+   table.sort(bagGroups, function(a, b)
+      if a.priority ~= b.priority then
+         return a.priority < b.priority
+      end
+      return a.title < b.title
+   end)
+
+   for _, group in ipairs(bagGroups) do
+      table.insert(groups, group)
+   end
+
+   return groups
+end
+
+local function GetCharacterMacroTitle()
+   local fmt = CHARACTER_SPECIFIC_MACROS
+   if fmt and fmt:find("%%s") then
+      local playerName = UnitName and UnitName("player")
+      if playerName and playerName ~= "" then
+         return string.format(fmt, playerName)
+      end
+      return locale.WXHB_EDIT_PALETTE_GROUP_CHAR_MACROS or "Character Macros"
+   end
+   return fmt or locale.WXHB_EDIT_PALETTE_GROUP_CHAR_MACROS or "Character Macros"
 end
 
 function Collectors.MACROS()
-   local list = {}
+   local groups = {}
+   local generalEntries = {}
+   local charEntries = {}
+
    ForEachMacro(function(i, name, icon, body, isChar)
-      table.insert(list, {
+      local entry = {
          kind = "MACRO",
          macroIndex = i,
          name = name,
-         subName = isChar and (CHARACTER_SPECIFIC_MACROS or "Character")
-            or (GENERAL_MACROS or "General"),
+         subName = "",
          icon = icon or 134400,
          body = body or "",
-      })
+      }
+      if isChar then
+         table.insert(charEntries, entry)
+      else
+         table.insert(generalEntries, entry)
+      end
    end)
-   return list
+
+   if #generalEntries > 0 then
+      table.insert(groups, {
+         title = GENERAL_MACROS or "General Macros",
+         entries = generalEntries,
+      })
+   end
+   if #charEntries > 0 then
+      table.insert(groups, {
+         title = GetCharacterMacroTitle(),
+         entries = charEntries,
+      })
+   end
+
+   return groups
 end
 
 function Collectors.SETS()
-   local list = {}
-   if not (C_EquipmentSet and C_EquipmentSet.GetEquipmentSetIDs) then
-      return list
-   end
-   local ids = C_EquipmentSet.GetEquipmentSetIDs() or {}
-   for _, setID in ipairs(ids) do
-      local name, icon = C_EquipmentSet.GetEquipmentSetInfo(setID)
-      if name then
-         table.insert(list, {
-            kind = "EQUIP",
-            setID = setID,
-            name = name,
-            subName = EQUIPMENT_MANAGER or "Equipment Set",
-            icon = icon or 134400,
+   local groups = {}
+
+   if C_EquipmentSet and C_EquipmentSet.GetEquipmentSetIDs then
+      local equipEntries = {}
+      local ids = C_EquipmentSet.GetEquipmentSetIDs() or {}
+      for _, setID in ipairs(ids) do
+         local name, icon = C_EquipmentSet.GetEquipmentSetInfo(setID)
+         if name then
+            table.insert(equipEntries, {
+               kind = "EQUIP",
+               setID = setID,
+               name = name,
+               subName = "",
+               icon = icon or 134400,
+            })
+         end
+      end
+      if #equipEntries > 0 then
+         table.insert(groups, {
+            title = locale.WXHB_EDIT_PALETTE_GROUP_EQUIP_SETS
+               or EQUIPMENT_MANAGER
+               or "Equipment Sets",
+            entries = equipEntries,
          })
       end
    end
-   return list
+
+   if C_TransmogOutfitInfo
+      and C_TransmogOutfitInfo.GetOutfitsInfo
+      and C_TransmogOutfitInfo.PickupOutfit
+   then
+      local outfitEntries = {}
+      local outfits = C_TransmogOutfitInfo.GetOutfitsInfo() or {}
+      for _, info in ipairs(outfits) do
+         if info and info.outfitID ~= nil and info.name and info.name ~= "" then
+            table.insert(outfitEntries, {
+               kind = "OUTFIT",
+               outfitID = info.outfitID,
+               name = info.name,
+               subName = "",
+               icon = info.icon or 134400,
+            })
+         end
+      end
+      if #outfitEntries > 0 then
+         table.insert(groups, {
+            title = locale.WXHB_EDIT_PALETTE_GROUP_OUTFITS or "Outfits",
+            entries = outfitEntries,
+         })
+      end
+   end
+
+   return groups
+end
+
+local function CompareByName(a, b)
+   return a.name < b.name
 end
 
 function Collectors.MOUNTS()
-   local list = {}
+   local groups = {}
    if not (C_MountJournal and C_MountJournal.GetMountIDs) then
-      return list
+      return groups
    end
 
-   -- Summon Random Favorite Mount first (if known)
+   local favEntries = {}
+   local favorites = {}
+   local others = {}
+
+   -- Summon Random Favorite Mount first in Favorites (if known)
    if C_Spell and C_Spell.GetSpellInfo then
       local rInfo = C_Spell.GetSpellInfo(RANDOM_FAVORITE_MOUNT_SPELL_ID)
       if rInfo then
-         table.insert(list, {
+         table.insert(favEntries, {
             kind = "SPELL",
             spellID = RANDOM_FAVORITE_MOUNT_SPELL_ID,
             isRandomMount = true,
             name = rInfo.name or "Summon Random Favorite Mount",
-            subName = FAVORITES or "Favorites",
+            subName = "",
             icon = rInfo.iconID or 134400,
          })
       end
    end
 
-   local favorites = {}
-   local others = {}
+   local playerFaction = UnitFactionGroup and UnitFactionGroup("player")
+   local playerFactionID = (playerFaction == "Horde" and 0)
+      or (playerFaction == "Alliance" and 1)
+      or nil
+
    local mountIDs = C_MountJournal.GetMountIDs() or {}
    for _, mountID in ipairs(mountIDs) do
-      local name, spellID, icon, _, isUsable, _, isFavorite, _, _, shouldHideOnChar, isCollected =
-         C_MountJournal.GetMountInfoByID(mountID)
-      if isCollected and not shouldHideOnChar and spellID and name then
+      local name, spellID, icon, _, _, _, isFavorite, isFactionSpecific, faction,
+         shouldHideOnChar, isCollected = C_MountJournal.GetMountInfoByID(mountID)
+      local factionOk = not isFactionSpecific or faction == playerFactionID
+      if isCollected and not shouldHideOnChar and factionOk and spellID and name then
          local entry = {
             kind = "SPELL",
             spellID = spellID,
             mountID = mountID,
             name = name,
-            subName = isFavorite and (FAVORITES or "Favorite") or (MOUNTS or "Mount"),
+            subName = "",
             icon = icon or 134400,
          }
          if isFavorite then
             table.insert(favorites, entry)
-         elseif #others < MAX_FALLBACK_MOUNTS and isUsable then
+         else
             table.insert(others, entry)
          end
       end
    end
 
-   local source = #favorites > 0 and favorites or others
-   table.sort(source, function(a, b) return a.name < b.name end)
-   for _, entry in ipairs(source) do
-      table.insert(list, entry)
+   table.sort(favorites, CompareByName)
+   for _, entry in ipairs(favorites) do
+      table.insert(favEntries, entry)
+   end
+   if #favEntries > 0 then
+      table.insert(groups, {
+         title = FAVORITES or "Favorites",
+         entries = favEntries,
+      })
    end
 
-   return list
+   if #others > 0 then
+      table.sort(others, CompareByName)
+      table.insert(groups, {
+         title = locale.WXHB_EDIT_PALETTE_GROUP_OTHER_MOUNTS or "Other Mounts",
+         entries = others,
+      })
+   end
+
+   return groups
 end
 -- end: Category Collectors
 
@@ -438,6 +668,8 @@ function ActionMatch.AddSlotKeys(slot, out)
       ActionMatch.MatchMacroSlots(slot, id, subType, out)
    elseif actionType == "equipmentset" and id then
       out["equip:" .. tostring(id)] = true
+   elseif actionType == "outfit" and id ~= nil then
+      out["outfit:" .. tostring(id)] = true
    elseif actionType == "summonmount" and id then
       if id == RANDOM_MOUNT_ID then
          out["mount:random"] = true
@@ -454,8 +686,11 @@ function ActionMatch.AddSlotKeys(slot, out)
    end
 end
 
-function ActionMatch.GetEntryKeys(entry)
-   local keys = {}
+function ActionMatch.GetEntryKeys(entry, out)
+   local keys = out or {}
+   if out then
+      wipe(keys)
+   end
    if not entry then return keys end
 
    if entry.kind == "SPELLBOOK" then
@@ -483,6 +718,8 @@ function ActionMatch.GetEntryKeys(entry)
       end
    elseif entry.kind == "EQUIP" and entry.name then
       keys["equip:" .. entry.name] = true
+   elseif entry.kind == "OUTFIT" and entry.outfitID ~= nil then
+      keys["outfit:" .. tostring(entry.outfitID)] = true
    end
 
    return keys
@@ -490,6 +727,8 @@ end
 -- end: ActionMatch helpers
 
 -- begin: UpdateBarFlash helpers
+local flashEntryKeys = {}
+local flashSlotKeys = {}
 local function GetHotbarButtonSlot(button)
    if not button then return nil end
    local slot = button:GetAttribute("action")
@@ -550,21 +789,20 @@ function EditPaletteMixin:UpdateBarFlash(entry)
       return
    end
 
-   local entryKeys = ActionMatch.GetEntryKeys(entry)
+   local entryKeys = ActionMatch.GetEntryKeys(entry, flashEntryKeys)
    if not next(entryKeys) then return end
 
    self:EnsureHotbarButtons()
-   local slotKeys = {}
 
    for _, btn in ipairs(self.hotbarButtons) do
       if btn and btn:IsVisible() then
          local slot = GetHotbarButtonSlot(btn)
          if slot then
-            wipe(slotKeys)
-            ActionMatch.AddSlotKeys(slot, slotKeys)
+            wipe(flashSlotKeys)
+            ActionMatch.AddSlotKeys(slot, flashSlotKeys)
             local matched = false
             for k in pairs(entryKeys) do
-               if slotKeys[k] then
+               if flashSlotKeys[k] then
                   matched = true
                   break
                end
@@ -593,8 +831,12 @@ function EditPaletteMixin:RefreshBoundActions()
    end
 end
 
+-- begin: IsEntryBound helpers
+local boundEntryKeys = {}
+-- end: IsEntryBound helpers
+
 function EditPaletteMixin:IsEntryBound(entry)
-   local keys = ActionMatch.GetEntryKeys(entry)
+   local keys = ActionMatch.GetEntryKeys(entry, boundEntryKeys)
    for k in pairs(keys) do
       if self.boundKeys[k] then
          return true
@@ -647,8 +889,12 @@ function EditPaletteMixin:OnLoad()
    self.isOpen = false
    self.tabIndex = 1
    self.focusIndex = 1
+   self.preferredCol = 1
    self.items = {}
+   self.rows = {}
+   self.entryLayout = {}
    self.cellPool = {}
+   self.headerPool = {}
    self.tabButtons = {}
    self.boundKeys = {}
    self.hotbarButtons = nil
@@ -665,34 +911,19 @@ function EditPaletteMixin:OnLoad()
 
    local tabWidth = math.floor((DEFAULT_TABBAR_WIDTH - ((#TABS - 1) * TAB_GAP)) / #TABS)
    for idx, tab in ipairs(TABS) do
-      local btn = CreateFrame("Button", nil, self.tabBar, "CrossHotbarEditPaletteTabTemplate")
+      local btn = CreateFrame("Button", nil, self.tabBar, "CrossHotbarTabTemplate")
       btn:SetSize(tabWidth, 24)
       if idx == 1 then
          btn:SetPoint("LEFT", self.tabBar, "LEFT", 0, 0)
       else
          btn:SetPoint("LEFT", self.tabButtons[idx - 1], "RIGHT", TAB_GAP, 0)
       end
-      btn:SetBackdrop({
-         bgFile = "Interface\\Buttons\\WHITE8X8",
-         edgeFile = "Interface\\Buttons\\WHITE8X8",
-         edgeSize = 1,
-      })
-      btn:SetBackdropColor(0.11, 0.12, 0.15, 0.90)
-      btn:SetBackdropBorderColor(0.30, 0.32, 0.38, 0.65)
       btn.Label:SetText(locale[tab.labelKey] or tab.id)
       btn:SetScript("OnClick", function()
          self:SelectTab(idx)
       end)
       self.tabButtons[idx] = btn
    end
-
-   self.gridBg:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\Buttons\\WHITE8X8",
-      edgeSize = 1,
-   })
-   self.gridBg:SetBackdropColor(0.05, 0.06, 0.08, 0.85)
-   self.gridBg:SetBackdropBorderColor(0.28, 0.30, 0.36, 0.60)
 
    self.scrollChild:SetWidth(COLS * CELL_STEP + GRID_PAD_X * 2)
    self.scrollChild:SetHeight(100)
@@ -720,6 +951,30 @@ function EditPaletteMixin:OnEvent(event)
       self:ScheduleBoundRefresh()
    end
 end
+
+-- begin: AcquireCell helpers
+local function FocusCellFromMouse(btn)
+   local palette = btn.palette
+   if not palette or not btn.paletteIdx then return false end
+   palette.focusIndex = btn.paletteIdx
+   local layout = palette.entryLayout[btn.paletteIdx]
+   if layout then
+      palette.preferredCol = layout.col
+   end
+   palette:UpdateFocus()
+   return true
+end
+
+local function CellOnEnter(btn)
+   FocusCellFromMouse(btn)
+end
+
+local function CellOnClick(btn)
+   if FocusCellFromMouse(btn) then
+      btn.palette:PickFocused()
+   end
+end
+-- end: AcquireCell helpers
 
 function EditPaletteMixin:AcquireCell(index)
    local cell = self.cellPool[index]
@@ -772,22 +1027,23 @@ function EditPaletteMixin:AcquireCell(index)
    flyoutMark:Hide()
    cell.FlyoutMark = flyoutMark
 
-   cell:SetScript("OnEnter", function(btn)
-      if btn.paletteIdx then
-         self.focusIndex = btn.paletteIdx
-         self:UpdateFocus()
-      end
-   end)
-   cell:SetScript("OnClick", function(btn)
-      if btn.paletteIdx then
-         self.focusIndex = btn.paletteIdx
-         self:UpdateFocus()
-         self:PickFocused()
-      end
-   end)
+   cell.palette = self
+   cell:SetScript("OnEnter", CellOnEnter)
+   cell:SetScript("OnClick", CellOnClick)
 
    self.cellPool[index] = cell
    return cell
+end
+
+function EditPaletteMixin:AcquireHeader(index)
+   local header = self.headerPool[index]
+   if header then return header end
+
+   header = CreateFrame("Frame", nil, self.scrollChild, "CrossHotbarSectionHeaderTemplate")
+   header:SetSize(CONTENT_WIDTH, HEADER_HEIGHT)
+
+   self.headerPool[index] = header
+   return header
 end
 
 -------------------------------------------------------------------------------
@@ -796,18 +1052,7 @@ end
 
 function EditPaletteMixin:UpdateTabVisuals()
    for idx, btn in ipairs(self.tabButtons) do
-      local selected = (idx == self.tabIndex)
-      if selected then
-         btn:SetBackdropColor(0.20, 0.19, 0.14, 0.95)
-         btn:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.95)
-         btn.Label:SetTextColor(1, 0.85, 0.30)
-         btn.Underline:Show()
-      else
-         btn:SetBackdropColor(0.11, 0.12, 0.15, 0.90)
-         btn:SetBackdropBorderColor(0.30, 0.32, 0.38, 0.65)
-         btn.Label:SetTextColor(0.80, 0.80, 0.80)
-         btn.Underline:Hide()
-      end
+      btn:SetSelected(idx == self.tabIndex)
    end
 end
 
@@ -832,6 +1077,8 @@ function EditPaletteMixin:ShowEntryTooltip(entry)
       tooltip:SetItemByID(entry.itemID)
    elseif entry.kind == "EQUIP" and entry.setID and tooltip.SetEquipmentSet then
       tooltip:SetEquipmentSet(entry.setID)
+   elseif entry.kind == "OUTFIT" and entry.outfitID ~= nil and tooltip.SetOutfit then
+      tooltip:SetOutfit(entry.outfitID)
    elseif entry.kind == "MACRO" then
       tooltip:SetText(entry.name or "", 1, 0.82, 0)
       if entry.body and entry.body ~= "" then
@@ -863,18 +1110,21 @@ function EditPaletteMixin:UpdateFocus()
    self.focusFrame:SetPoint("CENTER", cell, "CENTER", 0, 0)
    self.focusFrame:Show()
 
-   -- Auto-scroll ScrollFrame to keep focused row visible
-   local rowIdx = math.floor((self.focusIndex - 1) / COLS)
-   local rowTop = GRID_PAD_Y + rowIdx * CELL_STEP
-   local rowBottom = rowTop + CELL_SIZE
-   local curScroll = self.scrollFrame:GetVerticalScroll() or 0
-   local viewHeight = self.scrollFrame:GetHeight() or 200
-   local maxScroll = self.scrollFrame:GetVerticalScrollRange() or 0
+   -- Auto-scroll ScrollFrame to keep focused row (and subgroup header on first row) visible
+   local layout = self.entryLayout[self.focusIndex]
+   local row = layout and self.rows[layout.row]
+   if row then
+      local curScroll = self.scrollFrame:GetVerticalScroll() or 0
+      local viewHeight = self.scrollFrame:GetHeight() or 200
+      local maxScroll = self.scrollFrame:GetVerticalScrollRange() or 0
 
-   if rowTop < curScroll + GRID_PAD_Y then
-      self.scrollFrame:SetVerticalScroll(math.max(0, rowTop - GRID_PAD_Y))
-   elseif rowBottom > curScroll + viewHeight - GRID_PAD_Y then
-      self.scrollFrame:SetVerticalScroll(math.min(maxScroll, rowBottom - viewHeight + GRID_PAD_Y))
+      if row.scrollTop < curScroll + GRID_PAD_Y then
+         self.scrollFrame:SetVerticalScroll(math.max(0, row.scrollTop - GRID_PAD_Y))
+      elseif row.bottom > curScroll + viewHeight - GRID_PAD_Y then
+         self.scrollFrame:SetVerticalScroll(
+            math.min(maxScroll, row.bottom - viewHeight + GRID_PAD_Y)
+         )
+      end
    end
 
    local nameStr = "|cffffd200" .. (entry.name or "") .. "|r"
@@ -889,53 +1139,110 @@ end
 function EditPaletteMixin:RebuildGrid()
    local tab = TABS[self.tabIndex] or TABS[1]
    local collector = Collectors[tab.id]
-   self.items = collector and collector() or {}
+   local groups = collector and collector() or {}
+
+   wipe(self.items)
+   wipe(self.rows)
+   wipe(self.entryLayout)
    self:RefreshBoundActions()
 
-   local count = #self.items
-   for i = 1, count do
-      local entry = self.items[i]
-      local cell = self:AcquireCell(i)
-      local row = math.floor((i - 1) / COLS)
-      local col = (i - 1) % COLS
-      local x = GRID_PAD_X + col * CELL_STEP
-      local y = -(GRID_PAD_Y + row * CELL_STEP)
-      cell:ClearAllPoints()
-      cell:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", x, y)
-      cell.paletteIdx = i
-      cell.Icon:SetTexture(entry.icon or 134400)
+   local y = GRID_PAD_Y
+   local headerCount = 0
+   local cellCount = 0
 
-      if entry.kind == "ITEM" and entry.count and entry.count > 1 then
-         cell.Count:SetText(entry.count)
-         cell.Count:Show()
-      else
-         cell.Count:Hide()
+   for _, group in ipairs(groups) do
+      local groupCount = group.entries and #group.entries or 0
+      if groupCount > 0 then
+         if headerCount > 0 then
+            y = y + GROUP_GAP
+         end
+
+         headerCount = headerCount + 1
+         local headerY = y
+         local header = self:AcquireHeader(headerCount)
+         header:ClearAllPoints()
+         header:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", GRID_PAD_X, -headerY)
+         header.Label:SetText(group.title .. "  |cff7a7d85(" .. groupCount .. ")|r")
+         header:Show()
+
+         y = y + HEADER_HEIGHT + HEADER_GAP
+
+         local groupRows = math.ceil(groupCount / COLS)
+         for r = 1, groupRows do
+            local rowTop = y
+            local scrollTop = (r == 1) and headerY or rowTop
+            local rowEntries = {}
+            local rowNum = #self.rows + 1
+
+            for c = 0, COLS - 1 do
+               local localIdx = (r - 1) * COLS + c + 1
+               if localIdx > groupCount then break end
+
+               local entry = group.entries[localIdx]
+               cellCount = cellCount + 1
+               self.items[cellCount] = entry
+               self.entryLayout[cellCount] = {
+                  row = rowNum,
+                  col = c + 1,
+               }
+               rowEntries[c + 1] = cellCount
+
+               local cell = self:AcquireCell(cellCount)
+               local x = GRID_PAD_X + c * CELL_STEP
+               cell:ClearAllPoints()
+               cell:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", x, -rowTop)
+               cell.paletteIdx = cellCount
+               cell.Icon:SetTexture(entry.icon or 134400)
+
+               if entry.kind == "ITEM" and entry.count and entry.count > 1 then
+                  cell.Count:SetText(entry.count)
+                  cell.Count:Show()
+               else
+                  cell.Count:Hide()
+               end
+
+               if entry.kind == "MACRO" then
+                  cell.MacroLabel:SetText(entry.name or "")
+                  cell.MacroLabel:Show()
+               else
+                  cell.MacroLabel:Hide()
+               end
+
+               cell.FlyoutMark:SetShown(entry.isFlyout and true or false)
+               cell.BoundBorder:SetShown(self:IsEntryBound(entry))
+               cell:Show()
+            end
+
+            self.rows[rowNum] = {
+               top = rowTop,
+               bottom = rowTop + CELL_SIZE,
+               scrollTop = scrollTop,
+               entries = rowEntries,
+            }
+            y = y + ((r < groupRows) and CELL_STEP or CELL_SIZE)
+         end
       end
-
-      if entry.kind == "MACRO" then
-         cell.MacroLabel:SetText(entry.name or "")
-         cell.MacroLabel:Show()
-      else
-         cell.MacroLabel:Hide()
-      end
-
-      cell.FlyoutMark:SetShown(entry.isFlyout and true or false)
-      cell.BoundBorder:SetShown(self:IsEntryBound(entry))
-      cell:Show()
    end
 
-   for i = count + 1, #self.cellPool do
+   for i = headerCount + 1, #self.headerPool do
+      self.headerPool[i]:Hide()
+   end
+   for i = cellCount + 1, #self.cellPool do
       self.cellPool[i].paletteIdx = nil
       self.cellPool[i].BoundBorder:Hide()
       self.cellPool[i]:Hide()
    end
 
-   local rows = math.max(1, math.ceil(count / COLS))
-   self.scrollChild:SetHeight(GRID_PAD_Y * 2 + rows * CELL_STEP)
+   local totalHeight = math.max(100, y + GRID_PAD_Y)
+   self.scrollChild:SetHeight(totalHeight)
+   if self.scrollFrame.UpdateScrollChildRect then
+      self.scrollFrame:UpdateScrollChildRect()
+   end
    self.scrollFrame:SetVerticalScroll(0)
-   self.emptyText:SetShown(count == 0)
+   self.emptyText:SetShown(cellCount == 0)
 
    self.focusIndex = 1
+   self.preferredCol = 1
    self:UpdateTabVisuals()
    self:UpdateFocus()
 end
@@ -961,17 +1268,17 @@ function EditPaletteMixin:Move(dx, dy)
    if count == 0 then return end
 
    local idx = self.focusIndex or 1
-   local row = math.floor((idx - 1) / COLS)
-   local col = (idx - 1) % COLS
-   local totalRows = math.ceil(count / COLS)
 
    if dy ~= 0 then
-      row = (row + dy) % totalRows
-      local nextIdx = row * COLS + col + 1
-      if nextIdx > count then
-         nextIdx = count
-      end
-      self.focusIndex = nextIdx
+      local totalRows = #self.rows
+      if totalRows == 0 then return end
+      local layout = self.entryLayout[idx]
+      local curRow = layout and layout.row or 1
+      local curCol = self.preferredCol or (layout and layout.col) or 1
+      local targetRowNum = ((curRow - 1 + dy) % totalRows) + 1
+      local targetRow = self.rows[targetRowNum]
+      local targetCol = math.min(curCol, #targetRow.entries)
+      self.focusIndex = targetRow.entries[targetCol]
    elseif dx ~= 0 then
       local nextIdx = idx + dx
       if nextIdx < 1 then
@@ -980,6 +1287,10 @@ function EditPaletteMixin:Move(dx, dy)
          nextIdx = 1
       end
       self.focusIndex = nextIdx
+      local layout = self.entryLayout[nextIdx]
+      if layout then
+         self.preferredCol = layout.col
+      end
    end
 
    self:UpdateFocus()
@@ -1056,6 +1367,8 @@ function EditPaletteMixin:PickFocused()
       addon.GamePad:BindMacro(entry.macroIndex)
    elseif entry.kind == "EQUIP" then
       addon.GamePad:BindEquipmentSet(entry.setID)
+   elseif entry.kind == "OUTFIT" and addon.GamePad.BindOutfit then
+      addon.GamePad:BindOutfit(entry.outfitID)
    end
 end
 

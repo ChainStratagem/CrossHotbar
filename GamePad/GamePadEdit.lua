@@ -374,7 +374,20 @@ function GamePadEditMixin:SetEditIcon(bindingInfo)
             name = C_Item.GetItemInfo(id)
          elseif actionType == "equipmentset" then
             tooltipFunc = GameTooltip.SetEquipmentSet
-            name = id 
+            name = id
+         elseif actionType == "outfit" then
+            tooltipFunc = GameTooltip.SetOutfit
+            if id == 0 then
+               local clearID = Constants
+                  and Constants.TransmogOutfitDataConsts
+                  and Constants.TransmogOutfitDataConsts.CLEAR_TRANSMOG_OUTFIT_MANUAL_SPELL_ID
+               local spellInfo = clearID and C_Spell and C_Spell.GetSpellInfo
+                  and C_Spell.GetSpellInfo(clearID)
+               name = spellInfo and spellInfo.name or nil
+            elseif C_TransmogOutfitInfo and C_TransmogOutfitInfo.GetOutfitInfo then
+               local outfitInfo = C_TransmogOutfitInfo.GetOutfitInfo(id)
+               name = outfitInfo and outfitInfo.name or nil
+            end
          end
 
          self:GPPlaySound(1186)
