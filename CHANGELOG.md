@@ -10,14 +10,19 @@
    * D-Pad Up/Down preserves your column across uneven subgroup rows.
 * Pinned modifier tabs and column headers on the Actions settings page.
    * Stay visible while scrolling through button bindings and actions.
-* Refined Settings and Edit Mode visual styling.
-   * Unified borders, tabs, and gold section dividers across Settings panels.
+* Refined Settings and Edit Mode layout and visual styling.
+   * Unified borders, tabs, gold dividers, and column alignment across pages.
    * Reorganized Hotbar settings with a dedicated Action Bar Slots section.
    * Matched compact Edit Hotbar instruction wrapping to the expanded palette.
 * Unified active hotbar highlight across adjacent paired clusters.
    * Shows a seamless glow on DADA front bars, backbars, and 8-Button expanded.
    * Falls back to single-cluster highlights when one cluster has no bindings.
    * Nudged the SET indicator slightly lower below the active highlight.
+* Improved Quick Settings positioning and default bar placement.
+   * Opens Quick Settings clear of the hotbar instead of covering screen center.
+   * Fresh installs now start with the CrossHotbar lower on the screen.
+* Fixed trigger-bound Quick Settings losing trigger state after closing Options.
+* Prevented ConsolePort's UI cursor from snapping inside CrossHotbar Settings.
 
 ## Crosshotbar-1.0.33-release
 * Added Action Bar Slots option under Hotbar settings.
