@@ -1,0 +1,330 @@
+local _, addon = ...
+
+local Handlers = {}
+addon.GroupHandlers = Handlers
+
+-------------------------------------------------------------------------------
+-- Secure Handler Snippets
+-------------------------------------------------------------------------------
+
+-- begin: Install helpers
+local SET_ACTION_BINDINGS_SNIPPET = [[
+   local prefix = ...
+   self:SetAttribute("event-ncount", 0)
+   if prefix == "" or prefix == "TRIG" then
+      self:ClearBindings()
+   end
+   local binding = self:GetAttribute(prefix .. "UNITNAVUP")
+   if binding and binding ~= "" then
+      self:SetBindingClick(true, binding, self:GetName(), "Button4")
+   end
+   binding = self:GetAttribute(prefix .. "UNITNAVDOWN")
+   if binding and binding ~= "" then
+      self:SetBindingClick(true, binding, self:GetName(), "Button5")
+   end
+   binding = self:GetAttribute(prefix .. "UNITNAVLEFT")
+   if binding and binding ~= "" then
+      self:SetBindingClick(true, binding, self:GetName(), "LeftButton")
+   end
+   binding = self:GetAttribute(prefix .. "UNITNAVRIGHT")
+   if binding and binding ~= "" then
+      self:SetBindingClick(true, binding, self:GetName(), "RightButton")
+   end
+]]
+
+local ON_ATTRIBUTE_CHANGED_SNIPPET = [[
+   if name == "event-ready" then
+      if value == 1 and _ncount > 0 then
+         _ncount = _ncount - 1
+         -- Note: SecureStateDriverManager re-evaluates on PLAYER_TARGET_CHANGED
+         -- (consuming 100->99 immediately on target change), so auto-advance begins
+         -- on the next 0.2s tick (0-200ms). If taps double-advance, arm _ncount=100
+         -- and event-ready=0 in SecureHandlerWrapScript's postBody (return nil,"arm"
+         -- from preBody) so our own target change finishes first (consistent 200-400ms).
+         if _ncount < 99 then
+            self:RunAttribute("processGroups", _button, true)
+         end
+         self:SetAttribute("event-ready", 0)
+      end
+   elseif name == "event-ncount" then
+      if value > 0 then
+         _ncount = value
+         self:SetAttribute("event-ready", 0)
+      else
+         _ncount = 0
+         self:SetAttribute("event-ready", 1)
+      end
+   end
+]]
+
+local ON_CLICK_PRE_SNIPPET = [[
+   _button = button
+   if PlayerInGroup() then
+      if down then
+         _ncount = 100
+         self:SetAttribute("useOnKeyDown", true)
+         self:SetAttribute("event-ready", 0)
+         self:RunAttribute("processGroups", _button, true)
+         return nil, "check"
+      else
+         _ncount = 0
+         self:SetAttribute("useOnKeyDown", false)
+         self:SetAttribute("event-ready", 1)
+         return nil, "check"
+      end
+   else
+      _ncount = 0
+      _stuck_frame = nil
+      self:SetAttribute("useOnKeyDown", false)
+      self:RunAttribute("ApplySoloFallback")
+   end
+]]
+
+local ON_CLICK_POST_SNIPPET = [[
+   if message == "check" then
+      if UnitPlayerOrPetInRaid("target") or UnitPlayerOrPetInParty("target") then
+         _stuck_frame = nil
+      else
+         _stuck_frame = self:GetAttribute("target_frame")
+      end
+   end
+]]
+
+local APPLY_SOLO_FALLBACK_SNIPPET = [[
+   self:SetAttribute("*type1", "macro")
+   self:SetAttribute("*type2", "macro")
+   if UnitExists("target") and PlayerCanAssist("target") then
+      self:SetAttribute("*type4", "macro")
+      self:SetAttribute("*type5", "macro")
+   else
+      self:SetAttribute("*type4", "target")
+      self:SetAttribute("*type5", "target")
+   end
+   self:SetAttribute("unit", "player")
+   self:SetAttribute("target_frame", nil)
+   self:CallMethod("UpdateSoftTarget", nil)
+]]
+
+local REBUILD_GROUP_GRID_SNIPPET = [[
+   if not group_units then group_units = table.new() end
+   if not hidden_units then hidden_units = table.new() end
+   if not frame_keys then frame_keys = table.new() end
+   if not _player_unit then _player_unit = 1 end
+   if not _player_group then _player_group = 1 end
+
+   local recalc = self:GetAttribute("group_change")
+
+   if not recalc then
+      for _, frame in ipairs(hidden_units) do
+         if frame and frame:IsVisible() then
+            recalc = true
+            break
+         end
+      end
+   end
+
+   if not recalc then
+      for _, grp in ipairs(group_units) do
+         for _, frame in ipairs(grp) do
+            if not frame or not frame:IsVisible() then
+               recalc = true
+               break
+            end
+         end
+         if recalc then break end
+      end
+   end
+
+   if not recalc then
+      return
+   end
+
+   local max_group = self:GetAttribute("max_group") or 0
+   local max_unit = self:GetAttribute("max_unit") or 0
+   local player_id = self:GetAttribute("player_id")
+   local player_frame = self:GetFrameRef("player_frame")
+   local target_frame = self:GetAttribute("target_frame")
+
+   group_units = table.new()
+   hidden_units = table.new()
+   frame_keys = table.new()
+   _player_group = 1
+   _player_unit = 1
+
+   for x = 1, max_group do
+      local col = nil
+      local col_max = self:GetAttribute("group_count_" .. x) or max_unit
+      for y = 1, col_max do
+         local key = x .. "_" .. y
+         local frame = self:GetFrameRef(key)
+         if frame then
+            if frame:IsVisible() then
+               if not col then
+                  col = table.new()
+                  table.insert(group_units, col)
+               end
+               table.insert(col, frame)
+               frame_keys[frame] = key
+
+               local u = frame:GetAttribute("unit")
+               if (player_frame and frame == player_frame)
+                  or (u and (u == "player" or (player_id and u == player_id)))
+               then
+                  _player_group = #group_units
+                  _player_unit = #col
+               end
+
+               if target_frame and frame == target_frame then
+                  lastgroup = #group_units
+                  lastunit = #col
+               end
+            else
+               table.insert(hidden_units, frame)
+            end
+         end
+      end
+   end
+
+   self:SetAttribute("group_change", false)
+]]
+
+local STEP_GROUP_GRID_SNIPPET = [[
+   local button = ...
+   local num_groups = #group_units
+   local group_vertical = self:GetAttribute("group_vertical")
+
+   if lastgroup < 1 or lastgroup > num_groups then
+      lastgroup = math.min(_player_group, num_groups)
+   end
+
+   local num_units = #(group_units[lastgroup])
+   if num_units == 0 then
+      return false, false
+   end
+
+   if lastunit < 1 or lastunit > num_units then
+      lastunit = math.min(_player_unit, num_units)
+   end
+
+   local unitfound = false
+   local frame = group_units[lastgroup][lastunit]
+   if frame and frame:IsVisible() then
+      local target_frame = self:GetAttribute("target_frame")
+      if target_frame == frame then
+         unitfound = true
+      end
+   end
+
+   local advanced_from_stuck = false
+   if not unitfound then
+      _stuck_frame = nil
+      lastgroup = math.min(_player_group, num_groups)
+      num_units = #(group_units[lastgroup])
+      lastunit = math.min(_player_unit, num_units)
+   else
+      local in_group_target = UnitPlayerOrPetInRaid("target")
+         or UnitPlayerOrPetInParty("target")
+      if in_group_target or (_stuck_frame and _stuck_frame == frame) then
+         advanced_from_stuck = not in_group_target
+         local step_unit = 0
+         local step_group = 0
+
+         if group_vertical then
+            if button == "Button4" then step_unit = -1
+            elseif button == "Button5" then step_unit = 1
+            elseif button == "LeftButton" then step_group = -1
+            elseif button == "RightButton" then step_group = 1
+            end
+         else
+            if button == "LeftButton" then step_unit = -1
+            elseif button == "RightButton" then step_unit = 1
+            elseif button == "Button4" then step_group = -1
+            elseif button == "Button5" then step_group = 1
+            end
+         end
+
+         if step_group ~= 0 then
+            lastgroup = ((lastgroup - 1 + step_group) % num_groups) + 1
+            num_units = #(group_units[lastgroup])
+            if lastunit > num_units then
+               lastunit = num_units
+            end
+         elseif step_unit ~= 0 then
+            lastunit = ((lastunit - 1 + step_unit) % num_units) + 1
+         end
+      end
+   end
+
+   return true, advanced_from_stuck
+]]
+
+local APPLY_TARGET_FRAME_SNIPPET = [[
+   local advanced_from_stuck = ...
+   local frame = group_units[lastgroup] and group_units[lastgroup][lastunit]
+   if frame and frame:IsVisible() then
+      local newunit = frame:GetAttribute("unit") or "player"
+      self:SetAttribute("unit", newunit)
+      self:SetAttribute("target_frame", frame)
+      if advanced_from_stuck then
+         _stuck_frame = frame
+      end
+      self:CallMethod("UpdateSoftTarget", frame_keys[frame])
+   else
+      _stuck_frame = nil
+      self:SetAttribute("unit", "player")
+      self:SetAttribute("target_frame", nil)
+      self:SetAttribute("group_change", true)
+      self:CallMethod("UpdateSoftTarget", nil)
+   end
+]]
+
+local PROCESS_GROUPS_SNIPPET = [[
+   local button, down = ...
+   if not down then return end
+
+   if not lastunit then lastunit = 1 end
+   if not lastgroup then lastgroup = 1 end
+
+   self:RunAttribute("RebuildGroupGrid")
+
+   local num_groups = #group_units
+   if num_groups == 0 or (PlayerInGroup() ~= "party" and PlayerInGroup() ~= "raid") then
+      self:RunAttribute("ApplySoloFallback")
+      return
+   end
+
+   self:SetAttribute("*type1", "target")
+   self:SetAttribute("*type2", "target")
+   self:SetAttribute("*type4", "target")
+   self:SetAttribute("*type5", "target")
+
+   local ok, advanced_from_stuck = self:RunAttribute("StepGroupGrid", button)
+   if not ok then
+      self:SetAttribute("unit", "player")
+      self:SetAttribute("target_frame", nil)
+      self:CallMethod("UpdateSoftTarget", nil)
+      return
+   end
+
+   self:RunAttribute("ApplyTargetFrame", advanced_from_stuck)
+]]
+-- end: Install helpers
+
+function Handlers.Install(nav)
+   nav:SetAttribute("modstate", 0)
+   nav:SetAttribute("modname", "")
+   nav:SetAttribute("SetActionBindings", SET_ACTION_BINDINGS_SNIPPET)
+
+   nav:SetAttribute("event-ready", 0)
+   nav:SetAttribute("event-ncount", 0)
+   RegisterAttributeDriver(nav, "event-ready", 1)
+   nav:Execute([[ _ncount = 0;  _button = nil;  _stuck_frame = nil ]])
+   nav:SetAttributeNoHandler("_onattributechanged", ON_ATTRIBUTE_CHANGED_SNIPPET)
+   SecureHandlerUnwrapScript(nav, "OnClick")
+   SecureHandlerWrapScript(nav, "OnClick", nav, ON_CLICK_PRE_SNIPPET, ON_CLICK_POST_SNIPPET)
+   nav:SetAttributeNoHandler("ApplySoloFallback", APPLY_SOLO_FALLBACK_SNIPPET)
+   nav:SetAttributeNoHandler("RebuildGroupGrid", REBUILD_GROUP_GRID_SNIPPET)
+   nav:SetAttributeNoHandler("StepGroupGrid", STEP_GROUP_GRID_SNIPPET)
+   nav:SetAttributeNoHandler("ApplyTargetFrame", APPLY_TARGET_FRAME_SNIPPET)
+   nav:SetAttributeNoHandler("processGroups", PROCESS_GROUPS_SNIPPET)
+end
