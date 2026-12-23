@@ -1,5 +1,4 @@
 local ADDON, addon = ...
-local config = addon.Config
 
 local Actions = {
    {"JUMP", true},

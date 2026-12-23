@@ -1,19 +1,18 @@
 local ADDON, addon = ...
 local config = addon.Config
 
-addon.GamePadSyncMixin = {
-   GamepadModeActions = {},
-}
+addon.GamePadSyncMixin = {}
 
 local GamePadSyncMixin = addon.GamePadSyncMixin
 
 -------------------------------------------------------------------------------
--- Forever (Camelot) Sync Backend
+-- Forever (Camelot) Sync Backend (used by GamePadSyncMixin)
 -------------------------------------------------------------------------------
 
 -- begin: ForeverSync
 local ForeverSync = {}
 
+local GAMEPAD_MODE_ACTIONS = {}
 if addon:IsForever() then
    local GamepadModeActions = {
       {"OPENRADIAL", true},
@@ -30,7 +29,7 @@ if addon:IsForever() then
    addon:ActionListAdd(
       "GamePadModifiers", "CATEGORY_ACTIONS_GAMEPADMODE", GamepadModeActions, "NONE"
    )
-   GamePadSyncMixin.GamepadModeActions = addon:ActionListToTable(GamepadModeActions)
+   GAMEPAD_MODE_ACTIONS = addon:ActionListToTable(GamepadModeActions)
 end
 
 local FOREVER_EDIT_HOOKS = {
@@ -52,6 +51,10 @@ local CONTEXT9_ACTIONS = {
    GAMEPADLEFTTARGETMODIFIER = true,
    GAMEPADRIGHTTARGETMODIFIER = true,
 }
+
+function ForeverSync.IsGamepadModeAction(action)
+   return GAMEPAD_MODE_ACTIONS[action] and true or false
+end
 
 function ForeverSync.IsActive()
    return addon:IsForever()
@@ -88,7 +91,7 @@ function ForeverSync.RegisterHooks(gp)
    hooksecurefunc(
       GamepadMainActionBarFrame,
       "UpdateActionBarFocusedState",
-      function(_, ...) gp:UpdateActionBarFocusedState(...) end
+      function(_, ...) gp:UpdateFocusState(...) end
    )
    for _, pair in ipairs(FOREVER_EDIT_HOOKS) do
       local srcMethod, dstMethod = pair[1], pair[2]
@@ -98,11 +101,6 @@ function ForeverSync.RegisterHooks(gp)
          function(_, ...) gp[dstMethod](gp, ...) end
       )
    end
-
-   -- We want the real enter and exit buttons
-   -- Enter GamepadActionBarEditFrameEnterEditMode
-   -- Enter GAMEPAD_FACE_TOP  "InputFunctionBindingButton_" .. key
-   -- Exit GAMEPAD_FACE_RIGHT "InputFunctionBindingButton_" .. key
 end
 
 function ForeverSync.ResolveFocus(gp, focus, force, modalOpen)
@@ -234,7 +232,7 @@ end
 -- end: ForeverSync
 
 -------------------------------------------------------------------------------
--- ConsolePort Sync Backend
+-- ConsolePort Sync Backend (used by GamePadSyncMixin)
 -------------------------------------------------------------------------------
 
 -- begin: ConsolePortSync
@@ -284,8 +282,6 @@ local SYNCED_GAMEPAD_CVAR_SET = {
    GamePadCursorRightClick = true,
 }
 
-ConsolePortSync.FocusFrames = CONSOLEPORT_FOCUS_FRAMES
-
 local function IsAddOnLoadedSafe(name)
    if C_AddOns and C_AddOns.IsAddOnLoaded then
       return C_AddOns.IsAddOnLoaded(name) and true or false
@@ -301,19 +297,8 @@ local function IgnoreFrameInConsolePort(frame, nodesOnly)
       frame:SetAttribute("nodeignore", true)
    end
    if nodesOnly then return end
-   if ConsolePort then
-      if ConsolePort.RemoveInterfaceCursorFrame then
-         pcall(ConsolePort.RemoveInterfaceCursorFrame, ConsolePort, frame)
-      end
-      if ConsolePort.RemoveFrame then
-         pcall(ConsolePort.RemoveFrame, ConsolePort, frame)
-      end
-      if ConsolePort.IgnoreFrame then
-         pcall(ConsolePort.IgnoreFrame, ConsolePort, frame)
-      end
-   end
-   if ConsolePortUIHandle and ConsolePortUIHandle.RemoveFrame then
-      pcall(ConsolePortUIHandle.RemoveFrame, ConsolePortUIHandle, frame)
+   if ConsolePort and ConsolePort.RemoveInterfaceCursorFrame then
+      pcall(ConsolePort.RemoveInterfaceCursorFrame, ConsolePort, frame)
    end
 end
 
@@ -323,8 +308,8 @@ local function HookFocusFrame(gp, frame)
    end
    gp.cpHookedFrames[frame] = true
    local onChanged = function()
-      if gp.syncBackend == "CONSOLEPORT" and not ForeverSync.IsActive() then
-         gp:UpdateActionBarFocusedState()
+      if not ForeverSync.IsActive() then
+         gp:UpdateFocusState()
       end
    end
    frame:HookScript("OnShow", onChanged)
@@ -362,9 +347,8 @@ function ConsolePortSync.IsPresent()
       and true or false
 end
 
-function ConsolePortSync.IsActive(gp)
-   return gp.syncBackend == "CONSOLEPORT"
-      and (ConsolePortCursor ~= nil or IsAddOnLoadedSafe("ConsolePort_Cursor"))
+function ConsolePortSync.IsActive()
+   return (ConsolePortCursor ~= nil or IsAddOnLoadedSafe("ConsolePort_Cursor"))
       and true or false
 end
 
@@ -396,7 +380,7 @@ function ConsolePortSync.HookFrames(gp)
 end
 
 function ConsolePortSync.SyncCVars(gp, hasFocus, modalOpen)
-   if gp.syncBackend ~= "CONSOLEPORT" or gp.configuringGamePad then
+   if gp.configuringGamePad then
       return
    end
 
@@ -413,159 +397,94 @@ function ConsolePortSync.SyncCVars(gp, hasFocus, modalOpen)
    end
 end
 
-local function IsIdleForBaseCheck(gp)
-   return gp.syncBackend == "CONSOLEPORT"
-      and not InCombatLockdown()
-      and gp:IsGamePadActive()
-      and not gp:GetAttribute("EditMode")
-      and (gp:GetAttribute("modname") or "") == ""
-      and (gp:GetAttribute("triggerstate") or 4) == 4
+-- WORKAROUND: ConsolePort Layers LEVEL_BASE Override Conflict
+--
+-- ConsolePort's Controller/Layers.lua mirrors WoW's saved gamepad bindings at
+-- LEVEL_BASE (priority = false). Because equal-priority overrides resolve
+-- last-applied-wins, ConsolePort overwrites CrossHotbar's priority = false
+-- base actions on delayed login/reload and when ConsolePortCursor closes
+-- (Layers:ReleaseAll).
+--
+-- Mitigation:
+--   Mirror CrossHotbar's base unmodified actions on a dedicated frame
+--   (CPBaseFrame) at priority = true at the bottom of the priority = true
+--   stack. Because it is only updated on config changes (deferred until
+--   focus returns if applied while a ConsolePort menu is open), ConsolePort's
+--   NAV/MODAL layers (priority = true) cleanly stack on top when they open,
+--   unclaimed keys like PADFORWARD (TOGGLEGAMEMENU) keep working to close
+--   menus, and CrossHotbar's own priority = true layers stack on top via
+--   UpdateModuleBindings/RefreshButtonState.
+--
+-- Remove this workaround section if ConsolePort adds a LEVEL_BASE opt-out.
+local function FlushCPBaseBindings(gp)
+   if not gp.cpBaseFrame or InCombatLockdown() then
+      return
+   end
+   gp.cpBaseDirty = nil
+   ClearOverrideBindings(gp.cpBaseFrame)
+   if gp.cpBaseBindings then
+      for bind, action in pairs(gp.cpBaseBindings) do
+         SetOverrideBinding(gp.cpBaseFrame, true, bind, action)
+      end
+   end
 end
 
-local function ReapplyBaseBindings(gp)
-   if gp.syncBackend ~= "CONSOLEPORT" or not gp:IsGamePadActive() then
-      return false
+function ConsolePortSync.ApplyBaseBindings(gp, baseBindings)
+   gp.cpBaseBindings = baseBindings
+   if gp:HasFocus() then
+      FlushCPBaseBindings(gp)
+   else
+      gp.cpBaseDirty = true
    end
-   if InCombatLockdown() then
-      gp.cpPendingBaseRebind = true
-      return false
-   end
-   gp.cpPendingBaseRebind = nil
-   if not IsIdleForBaseCheck(gp) or not gp.ReapplyBaseActionBindings then
-      return false
-   end
-   return gp:ReapplyBaseActionBindings(true)
 end
 
-local function ScheduleBaseRebind(gp)
-   if gp.cpRebindScheduled then return end
-   gp.cpRebindScheduled = true
-   C_Timer.After(0, function()
-      gp.cpRebindScheduled = nil
-      ReapplyBaseBindings(gp)
-   end)
+function ConsolePortSync.FlushPendingBaseBindings(gp)
+   if gp.cpBaseDirty then
+      FlushCPBaseBindings(gp)
+   end
 end
 
 function ConsolePortSync.DeferCVarSync(gp)
-   if gp.syncBackend ~= "CONSOLEPORT" then return end
    C_Timer.After(0, function()
-      if gp:IsGamePadActive() then
-         gp:SyncGamePadCVars(true, false)
-         ReapplyBaseBindings(gp)
+      if gp:HasFocus() then
+         ConsolePortSync.SyncCVars(gp, true, false)
       end
    end)
 end
 
-local BASE_WATCH_INTERVAL = 0.1
-local BASE_WATCH_MAX_TICKS = 25
-local BASE_WATCH_SETTLE_TICKS = 5
-
-local function StopBaseBindingWatch(gp)
-   if gp.cpBindingWatchTicker then
-      gp.cpBindingWatchTicker:Cancel()
-      gp.cpBindingWatchTicker = nil
-   end
-end
-
-local function StartBaseBindingWatch(gp)
-   StopBaseBindingWatch(gp)
-   if gp.syncBackend ~= "CONSOLEPORT" then return end
-   if InCombatLockdown() then
-      gp.cpPendingBaseWatch = true
-      return
-   end
-   gp.cpPendingBaseWatch = nil
-
-   local fixedOnce = false
-   local cleanTicks = 0
-   local ticks = 0
-   gp.cpBindingWatchTicker = C_Timer.NewTicker(BASE_WATCH_INTERVAL, function()
-      ticks = ticks + 1
-      if gp.syncBackend ~= "CONSOLEPORT" then
-         StopBaseBindingWatch(gp)
-         return
-      end
-      if InCombatLockdown() then
-         gp.cpPendingBaseWatch = true
-         StopBaseBindingWatch(gp)
-         return
-      end
-      if IsIdleForBaseCheck(gp) then
-         gp:SyncGamePadCVars(true, false)
-         if ReapplyBaseBindings(gp) then
-            fixedOnce = true
-            cleanTicks = 0
-         elseif fixedOnce then
-            cleanTicks = cleanTicks + 1
-            if cleanTicks >= BASE_WATCH_SETTLE_TICKS then
-               StopBaseBindingWatch(gp)
-               return
-            end
-         end
-      end
-      if ticks >= BASE_WATCH_MAX_TICKS then
-         gp.cpBindingWatchTicker = nil
-      end
-   end, BASE_WATCH_MAX_TICKS)
-end
-
 function ConsolePortSync.Init(gp)
+   if not gp.cpBaseFrame then
+      gp.cpBaseFrame = CreateFrame("Frame", ADDON .. "CPBaseFrame", gp)
+   end
    ConsolePortSync.HookFrames(gp)
 
-   -- Briefly watch after login/zone-in (self-cancels after a late ConsolePort
-   -- override is caught and stays clean for 0.5s, or after 2.5s; pauses if
-   -- interrupted by combat lockdown and resumes on PLAYER_REGEN_ENABLED).
-   StartBaseBindingWatch(gp)
-
    -- ConsolePort modules can load on demand after login, and ConsolePort may
-   -- apply CVars or base overrides asynchronously after reload, zoning,
-   -- binding updates, or closing its UI cursor.
+   -- update click/modifier CVars on zone-in or after config changes.
    if not gp.cpEventFrame then
       local ef = CreateFrame("Frame")
       ef:RegisterEvent("ADDON_LOADED")
       ef:RegisterEvent("CVAR_UPDATE")
       ef:RegisterEvent("PLAYER_ENTERING_WORLD")
-      ef:RegisterEvent("LOADING_SCREEN_DISABLED")
-      ef:RegisterEvent("UPDATE_BINDINGS")
-      ef:RegisterEvent("PLAYER_REGEN_ENABLED")
       ef:SetScript("OnEvent", function(_, event, arg1)
          if event == "CVAR_UPDATE" then
-            if SYNCED_GAMEPAD_CVAR_SET[arg1]
-               and gp.syncBackend == "CONSOLEPORT"
-               and gp:IsGamePadActive() then
-               gp:SyncGamePadCVars(true, false)
+            if SYNCED_GAMEPAD_CVAR_SET[arg1] and gp:HasFocus() then
+               ConsolePortSync.SyncCVars(gp, true, false)
             end
             return
-         elseif event == "PLAYER_ENTERING_WORLD" or event == "LOADING_SCREEN_DISABLED" then
-            if gp.syncBackend == "CONSOLEPORT" and gp:IsGamePadActive() then
-               gp:SyncGamePadCVars(true, false)
-               ReapplyBaseBindings(gp)
-            end
-            StartBaseBindingWatch(gp)
-            return
-         elseif event == "UPDATE_BINDINGS" then
-            if gp.syncBackend == "CONSOLEPORT" and gp:IsGamePadActive() then
-               ScheduleBaseRebind(gp)
-            end
-            return
-         elseif event == "PLAYER_REGEN_ENABLED" then
-            if gp.cpPendingBaseWatch then
-               gp.cpPendingBaseWatch = nil
-               ReapplyBaseBindings(gp)
-               StartBaseBindingWatch(gp)
-            elseif gp.cpPendingBaseRebind then
-               ReapplyBaseBindings(gp)
+         elseif event == "PLAYER_ENTERING_WORLD" then
+            if gp:HasFocus() then
+               ConsolePortSync.SyncCVars(gp, true, false)
             end
             return
          end
          local loadedName = arg1
          if CONSOLEPORT_ADDONS[loadedName] then
             ConsolePortSync.HookFrames(gp)
-            gp:UpdateActionBarFocusedState()
+            gp:UpdateFocusState()
             -- Defer a frame in case ConsolePort builds the frame in its own ADDON_LOADED.
             C_Timer.After(0, function()
                ConsolePortSync.HookFrames(gp)
-               gp:UpdateActionBarFocusedState()
+               gp:UpdateFocusState()
             end)
          end
       end)
@@ -582,21 +501,15 @@ function ConsolePortSync.ResolveFocus(gp, focus, force, modalOpen)
    end
    return focus
 end
-
-function ConsolePortSync.OnFocusApplied(gp, activeFocus)
-   if activeFocus then
-      ReapplyBaseBindings(gp)
-      ScheduleBaseRebind(gp)
-   end
-end
 -- end: ConsolePortSync
 
--- Exposed for dev test suite inspection (Tests/GamePadSyncTests.lua) without
--- adding backend-specific methods onto the GamePad frame mixin.
-addon.GamePadSyncBackends = {
-   Forever = ForeverSync,
-   ConsolePort = ConsolePortSync,
+--@debug@
+addon.TestExports = addon.TestExports or {}
+addon.TestExports.GamePadSync = {
+   ConsolePortPresent = ConsolePortSync.IsPresent,
+   ConsolePortFocusFrames = CONSOLEPORT_FOCUS_FRAMES,
 }
+--@end-debug@
 
 -------------------------------------------------------------------------------
 -- Backend-Agnostic GamePadSyncMixin
@@ -675,10 +588,47 @@ function GamePadSyncMixin:AddSyncHandlers()
       self.syncBackend = "NONE"
    end
 
-   self:UpdateActionBarFocusedState()
+   self:UpdateFocusState()
 end
 
+-- begin: ModuleBindings helpers
+-- Used by: ConfigSyncBindings, SetEditSyncActive
+local function RefreshModuleBindings(gp)
+   gp:Execute([[
+      if self:GetAttribute("FocusState") and self:GetAttribute("UpdateModuleBindings") then
+         self:RunAttribute("UpdateModuleBindings", true)
+      end
+   ]])
+end
+-- end: ModuleBindings helpers
+
+-- begin: ConfigSyncBindings helpers
+local function CollectSyncBaseBindings(gp)
+   local gamepadModeBindings = {}
+   local baseActionBindings = {}
+   if not gp.Actions or not config.PadActions then
+      return gamepadModeBindings, baseActionBindings
+   end
+   for _, attributes in pairs(config.PadActions) do
+      local bind = attributes.BIND
+      local action = attributes.ACTION
+      if bind and bind ~= "" and bind ~= "NONE" then
+         if ForeverSync.IsGamepadModeAction(action) then
+            gamepadModeBindings[bind] = action
+         elseif gp.Actions[action] then
+            baseActionBindings[bind] = action
+         end
+      end
+   end
+   return gamepadModeBindings, baseActionBindings
+end
+-- end: ConfigSyncBindings helpers
+
 function GamePadSyncMixin:ConfigSyncBindings()
+   local gamepadModeBindings, baseActionBindings = CollectSyncBaseBindings(self)
+   ForeverSync.ApplyBindings(self, gamepadModeBindings)
+
+   local needsModuleRefresh = false
    if self.SyncBindingsFrame and not InCombatLockdown() then
       ClearOverrideBindings(self.SyncBindingsFrame)
       self.SyncBindingsFrame:SetAttribute("hasBindings", false)
@@ -687,27 +637,33 @@ function GamePadSyncMixin:ConfigSyncBindings()
          "editCancelButton", ForeverSync.GetEditCancelButton()
       )
       if self.SyncBindingsFrame:GetAttribute("active") then
-         self:Execute([[
-            if self:GetAttribute("FocusState") and self:GetAttribute("UpdateModuleBindings") then
-               self:RunAttribute("UpdateModuleBindings", true)
-            end
-         ]])
+         needsModuleRefresh = true
       end
    end
-   ForeverSync.ConfigNativeBarResync(self)
-   ConsolePortSync.DeferCVarSync(self)
+
+   if self.syncBackend == "BLIZZARD" then
+      ForeverSync.ConfigNativeBarResync(self)
+   elseif self.syncBackend == "CONSOLEPORT" then
+      ConsolePortSync.ApplyBaseBindings(self, baseActionBindings)
+      ConsolePortSync.DeferCVarSync(self)
+      if self:HasFocus() then
+         needsModuleRefresh = true
+      end
+   end
+
+   if needsModuleRefresh and not InCombatLockdown() then
+      RefreshModuleBindings(self)
+   end
 end
 
 function GamePadSyncMixin:SetEditSyncActive(enable)
    if self.SyncBindingsFrame and not InCombatLockdown() then
-      local isEditActive = enable and ForeverSync.IsEditActive()
+      local isEditActive = enable
+         and self.syncBackend == "BLIZZARD"
+         and ForeverSync.IsEditActive()
       self.SyncBindingsFrame:SetAttribute("active", isEditActive and true or false)
       if isEditActive then
-         self:Execute([[
-            if self:GetAttribute("FocusState") and self:GetAttribute("UpdateModuleBindings") then
-               self:RunAttribute("UpdateModuleBindings", true)
-            end
-         ]])
+         RefreshModuleBindings(self)
       else
          ClearOverrideBindings(self.SyncBindingsFrame)
          self.SyncBindingsFrame:SetAttribute("hasBindings", false)
@@ -715,61 +671,71 @@ function GamePadSyncMixin:SetEditSyncActive(enable)
    end
 end
 
-function GamePadSyncMixin:ApplyGamepadModeBindings(newBindings)
-   ForeverSync.ApplyBindings(self, newBindings)
-end
-
-function GamePadSyncMixin:SyncGamePadCVars(hasFocus, modalOpen)
-   ConsolePortSync.SyncCVars(self, hasFocus, modalOpen)
+function GamePadSyncMixin:IsEditSyncActive()
+   return self.SyncBindingsFrame
+      and self.SyncBindingsFrame:GetAttribute("active")
+      and true or false
 end
 
 -- Returns true when an external gamepad UI navigation backend (Forever's
 -- native GamepadMode UI, or ConsolePort_Cursor) owns UI/dialog navigation.
-function GamePadSyncMixin:IsExternalGamepadNavActive()
-   return ForeverSync.IsActive() or ConsolePortSync.IsActive(self)
-end
-
-function GamePadSyncMixin:UpdateActionBarFocusedState(force)
-   if not InCombatLockdown() then
-      local focus = true
-      if force ~= nil then
-         focus = force
-      end
-
-      local modalOpen = (CrossHotbarBindingDialogFrame and CrossHotbarBindingDialogFrame:IsShown())
-         or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
-
-      if self.syncBackend == "BLIZZARD" then
-         focus = ForeverSync.ResolveFocus(self, focus, force, modalOpen)
-      elseif self.syncBackend == "CONSOLEPORT" then
-         focus = ConsolePortSync.ResolveFocus(self, focus, force, modalOpen)
-      end
-
-      local activeFocus = (focus and not modalOpen) and true or false
-      if activeFocus then
-         self:SetAttribute("FocusState", true)
-         self:Execute([[
-            if self:GetAttribute('RefreshButtonState') then
-               self:RunAttribute('RefreshButtonState')
-            end
-         ]])
-      else
-         self:Execute([[
-            if self:GetAttribute('ResetButtonState') then
-               self:RunAttribute('ResetButtonState')
-            end
-         ]])
-         self:SetAttribute("FocusState", false)
-      end
-      self:SyncGamePadCVars(activeFocus, modalOpen)
-      if self.syncBackend == "CONSOLEPORT" then
-         ConsolePortSync.OnFocusApplied(self, activeFocus)
-      end
-      addon.Events:TriggerEvent("FOCUS_CHANGED", activeFocus)
+function GamePadSyncMixin:HasExternalNav()
+   if self.syncBackend == "BLIZZARD" then
+      return ForeverSync.IsActive()
+   elseif self.syncBackend == "CONSOLEPORT" then
+      return ConsolePortSync.IsActive()
    end
+   return false
 end
 
-function GamePadSyncMixin:IsGamePadActive()
+function GamePadSyncMixin:UpdateFocusState(force)
+   if InCombatLockdown() then
+      if force == true and self.syncBackend == "CONSOLEPORT" then
+         ConsolePortSync.SyncCVars(self, true, false)
+      end
+      return
+   end
+
+   local focus = true
+   if force ~= nil then
+      focus = force
+   end
+
+   local modalOpen = (CrossHotbarBindingDialogFrame and CrossHotbarBindingDialogFrame:IsShown())
+      or (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown())
+
+   if self.syncBackend == "BLIZZARD" then
+      focus = ForeverSync.ResolveFocus(self, focus, force, modalOpen)
+   elseif self.syncBackend == "CONSOLEPORT" then
+      focus = ConsolePortSync.ResolveFocus(self, focus, force, modalOpen)
+   end
+
+   local activeFocus = (focus and not modalOpen) and true or false
+   if activeFocus and self.syncBackend == "CONSOLEPORT" then
+      ConsolePortSync.FlushPendingBaseBindings(self)
+   end
+   if activeFocus then
+      self:SetAttribute("FocusState", true)
+      self:Execute([[
+         if self:GetAttribute('RefreshButtonState') then
+            self:RunAttribute('RefreshButtonState')
+         end
+      ]])
+   else
+      self:Execute([[
+         if self:GetAttribute('ResetButtonState') then
+            self:RunAttribute('ResetButtonState')
+         end
+      ]])
+      self:SetAttribute("FocusState", false)
+   end
+   if self.syncBackend == "CONSOLEPORT" then
+      ConsolePortSync.SyncCVars(self, activeFocus, modalOpen)
+   end
+   addon.Events:TriggerEvent("FOCUS_CHANGED", activeFocus)
+end
+
+function GamePadSyncMixin:HasFocus()
    local focus = self:GetAttribute("FocusState")
    return focus
 end

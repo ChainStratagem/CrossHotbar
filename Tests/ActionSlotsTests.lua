@@ -14,7 +14,6 @@ local REQUIRED_METHODS = {
    "SetMode",
    "GetEffectiveBank",
    "IsUsingGamepadSlots",
-   "HasSpellbookMismatch",
    "GetActiveSlotRange",
    "ResolveSlot",
    "CountPopulatedActions",
@@ -193,18 +192,21 @@ local function CheckLiveHotbarSync(T, ctx, slots)
    end
 
    local wantBank = slots.GetEffectiveBank()
+   local wantKey = (wantBank == slots.BANK_GAMEPAD)
+      and (wantBank .. ":" .. tostring(slots.GetFirstGamepadSlot()))
+      or wantBank
    local badBar = nil
    for _, bar in ipairs(chb.Hotbars) do
-      if bar.chSlotBank ~= wantBank then
-         badBar = string.format("%s chSlotBank=%s exp=%s",
-            tostring(bar.Type), tostring(bar.chSlotBank), tostring(wantBank))
+      if bar.chSlotBankKey ~= wantKey then
+         badBar = string.format("%s chSlotBankKey=%s exp=%s",
+            tostring(bar.Type), tostring(bar.chSlotBankKey), tostring(wantKey))
          break
       end
    end
    if badBar then
       T.Fail(ctx, "Hotbar slot table bank sync", badBar)
    else
-      T.Pass(ctx, "Hotbar slot table bank sync", "all 4 bars = " .. tostring(wantBank))
+      T.Pass(ctx, "Hotbar slot table bank sync", "all 4 bars = " .. tostring(wantKey))
    end
 end
 -- end: RunActionSlotsTests helpers

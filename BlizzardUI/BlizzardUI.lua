@@ -59,8 +59,8 @@ end
 
 function BlizzardUI:IsExternalNavActive()
    return addon.GamePad
-      and addon.GamePad.IsExternalGamepadNavActive
-      and addon.GamePad:IsExternalGamepadNavActive()
+      and addon.GamePad.HasExternalNav
+      and addon.GamePad:HasExternalNav()
       and true or false
 end
 
@@ -112,8 +112,8 @@ local function IsCrossHotbarModalOpen()
 end
 
 local function IsGamePadFocused()
-   if addon.GamePad and addon.GamePad.IsGamePadActive then
-      return addon.GamePad:IsGamePadActive() ~= false
+   if addon.GamePad and addon.GamePad.HasFocus then
+      return addon.GamePad:HasFocus() ~= false
    end
    return true
 end

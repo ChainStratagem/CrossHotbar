@@ -418,7 +418,7 @@ function CrossHotbarQuickPanelMixin:OnShow()
    if CrossHotbarBindingInfoFrame and CrossHotbarBindingInfoFrame:IsShown() then
       CrossHotbarBindingInfoFrame:Hide()
    end
-   if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
+   if addon.GamePad and addon.GamePad.UpdateFocusState and not InCombatLockdown() then
       if not self.modifierReleaseHooked then
          local gp = addon.GamePad
          if gp.LeftTriggerButton then
@@ -456,7 +456,7 @@ function CrossHotbarQuickPanelMixin:OnShow()
       self.localPadRightHeld = self.savedPadRightHeld
       local curMod = addon.GamePad:GetAttribute("modname") or ""
       self.localModPrefix = curMod:gsub("TRIG$", "")
-      addon.GamePad:UpdateActionBarFocusedState(false)
+      addon.GamePad:UpdateFocusState(false)
    end
    if self.PageText then
       self.PageText:SetText(chb:GetSetStatusText(nil, "FULL"))
@@ -503,8 +503,8 @@ function CrossHotbarQuickPanelMixin:OnHide()
    if not chb:IsGridPinned() then
       chb:ShowGrid(false, false)
    end
-   if addon.GamePad and addon.GamePad.UpdateActionBarFocusedState and not InCombatLockdown() then
-      addon.GamePad:UpdateActionBarFocusedState()
+   if addon.GamePad and addon.GamePad.UpdateFocusState and not InCombatLockdown() then
+      addon.GamePad:UpdateFocusState()
       local cfgFrame = addon.ConfigUI and addon.ConfigUI.ConfigFrame
       local openingSettings = (SettingsPanel and SettingsPanel:IsShown())
          or (cfgFrame and cfgFrame:IsVisible())

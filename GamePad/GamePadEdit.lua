@@ -228,7 +228,7 @@ function GamePadEditMixin:UpdateEditCancelActive(isPickup)
    if isPickup == nil then
       isPickup = self.editBinding ~= nil and self.editBinding.bindType == BINDTYPE.PICKUP
    end
-   local isBlizzardBind = self.SyncBindingsFrame and self.SyncBindingsFrame:GetAttribute("active")
+   local isBlizzardBind = self:IsEditSyncActive()
    local paletteAllowed = inEditMode and not isBlizzardBind
    local paletteOpen = paletteAllowed and addon.EditPalette and addon.EditPalette:IsOpen()
    self:SetEditCancelActive(inEditMode and (isPickup or not isBlizzardBind), paletteAllowed, paletteOpen)

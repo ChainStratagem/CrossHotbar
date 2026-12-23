@@ -9,12 +9,11 @@ if not Tests then return end
 local REQUIRED_SYNC_METHODS = {
    "AddSyncHandlers",
    "ConfigSyncBindings",
-   "UpdateActionBarFocusedState",
-   "SyncGamePadCVars",
-   "IsExternalGamepadNavActive",
+   "UpdateFocusState",
+   "HasExternalNav",
    "SetEditSyncActive",
-   "ApplyGamepadModeBindings",
-   "IsGamePadActive",
+   "IsEditSyncActive",
+   "HasFocus",
    "IsGamePadCursorActive",
    "ApplyGamePadCursorControl",
 }
@@ -132,15 +131,19 @@ local function CheckForeverContracts(T, ctx)
 end
 
 local function CheckConsolePortContracts(T, ctx, gp, opts)
-   local cpSync = addon.GamePadSyncBackends and addon.GamePadSyncBackends.ConsolePort
-   if not gp or not cpSync or not cpSync.IsPresent() then
+   local syncExports = addon.TestExports and addon.TestExports.GamePadSync
+   if not gp or not syncExports or not syncExports.ConsolePortPresent() then
       T.Skip(ctx, "ConsolePort contracts", "ConsolePort not loaded")
       return
    end
 
-   local focusFrames = cpSync.FocusFrames
+   if gp.syncBackend == "CONSOLEPORT" then
+      T.CheckFrame(ctx, "CPBaseFrame", gp.cpBaseFrame)
+   end
+
+   local focusFrames = syncExports.ConsolePortFocusFrames
    if not focusFrames or #focusFrames == 0 then
-      T.Fail(ctx, "ConsolePortSync.FocusFrames", "table missing or empty")
+      T.Fail(ctx, "TestExports.GamePadSync.ConsolePortFocusFrames", "table missing or empty")
       return
    end
 
@@ -163,24 +166,12 @@ local function CheckConsolePortContracts(T, ctx, gp, opts)
       end
    end
 
-   T.CheckAny(ctx, "ConsolePort ignore API", {
-      {
-         name = "ConsolePort.RemoveInterfaceCursorFrame",
-         ok = ConsolePort and type(ConsolePort.RemoveInterfaceCursorFrame) == "function",
-      },
-      {
-         name = "ConsolePort.RemoveFrame",
-         ok = ConsolePort and type(ConsolePort.RemoveFrame) == "function",
-      },
-      {
-         name = "ConsolePort.IgnoreFrame",
-         ok = ConsolePort and type(ConsolePort.IgnoreFrame) == "function",
-      },
-      {
-         name = "ConsolePortUIHandle.RemoveFrame",
-         ok = ConsolePortUIHandle and type(ConsolePortUIHandle.RemoveFrame) == "function",
-      },
-   }, true)
+   T.CheckFunc(
+      ctx,
+      "ConsolePort.RemoveInterfaceCursorFrame",
+      ConsolePort,
+      "RemoveInterfaceCursorFrame"
+   )
 end
 
 local context9CmdFrame = nil

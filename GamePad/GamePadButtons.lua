@@ -1,5 +1,4 @@
 local ADDON, addon = ...
-local config = addon.Config
 
 -- begin: Pair button snippets
 -- Used by: CreatePairButton, CreateLeft*/CreateRight*Button
@@ -196,13 +195,6 @@ function GamePadButtonsMixin:RegisterClickNotifiers()
    end
       
    addon.Crosshotbar:RegisterHotbarButtons(RegisterFunc)
-end
-
-function GamePadButtonsMixin:RemoveEventHandler(frame)
-   frame:SetAttribute("event-ready", 0)
-   frame:SetAttribute("event-ncount", 0)
-   UnregisterAttributeDriver(frame, "event-ready")
-   frame:SetAttributeNoHandler("_onattributechanged", nil)
 end
 
 function GamePadButtonsMixin:CreatePairButton(ButtonName)

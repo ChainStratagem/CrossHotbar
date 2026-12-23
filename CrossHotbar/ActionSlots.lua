@@ -107,16 +107,6 @@ function ActionSlots.IsUsingGamepadSlots(modeOverride)
    return ActionSlots.GetEffectiveBank(modeOverride) == BANK_GAMEPAD
 end
 
-function ActionSlots.HasSpellbookMismatch(modeOverride)
-   if not ActionSlots.IsGamepadPoolAvailable() then
-      return false
-   end
-   local effective = ActionSlots.GetEffectiveBank(modeOverride)
-   local gpUI = ActionSlots.IsBlizzardGamepadUIEnabled()
-   return (effective == BANK_GAMEPAD and not gpUI)
-      or (effective == BANK_MKB and gpUI)
-end
-
 -------------------------------------------------------------------------------
 -- Slot Mapping & Occupancy Helpers
 -------------------------------------------------------------------------------
@@ -222,7 +212,6 @@ function ActionSlots.ApplyBarAttributes(hotbar)
    if hotbar.chSlotBankKey ~= bankKey then
       hotbar:Execute(BuildSlotMapSnippet(useGamepad, base))
       hotbar.chSlotBankKey = bankKey
-      hotbar.chSlotBank = useGamepad and BANK_GAMEPAD or BANK_MKB
    end
 end
 
