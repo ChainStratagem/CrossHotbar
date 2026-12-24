@@ -396,8 +396,6 @@ function GroupNavigatorMixin:ApplyConfig()
    end
    if not addon.GamePad or addon.GamePad:HasFocus() then
       self:Execute([[ self:ClearBindings(); self:RunAttribute("SetActionBindings", "") ]])
-   else
-      self:Execute([[ self:RunAttribute("ClearActionBindings") ]])
    end
 
    GroupHighlight.ApplyConfig(self.SoftTargetFrame, config.Interface)

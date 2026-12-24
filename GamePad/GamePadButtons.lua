@@ -591,29 +591,6 @@ function GamePadButtonsMixin:AddResetButtonState()
          Crosshotbar:SetAttribute("state-shoulder", 4)
          Crosshotbar:SetAttribute("state-paddle", 4)
       end
-
-      local nbuttons = self:GetAttribute("NumModifierButtons") or 0
-      for i = 1, nbuttons do
-         local button = self:GetFrameRef("ModifierButton" .. i)
-         if button ~= nil and button:GetAttribute("hasBindings") then
-            button:ClearBindings()
-            button:SetAttribute("macrotext1", "")
-            button:SetAttribute("hasBindings", false)
-         end
-      end
-
-      local nmodules = self:GetAttribute("NumBindingModules") or 0
-      for i = 1, nmodules do
-         local module = self:GetFrameRef("BindingModule" .. i)
-         if module ~= nil then
-            if module:GetAttribute("ClearActionBindings") then
-               module:RunAttribute("ClearActionBindings")
-            elseif module:GetAttribute("hasBindings") then
-               module:ClearBindings()
-               module:SetAttribute("hasBindings", false)
-            end
-         end
-      end
    ]])
 end
 
