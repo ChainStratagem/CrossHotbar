@@ -201,6 +201,20 @@ function ActionUI:CreateFrame()
          ActionFrame, bindingOuter, actionW, OnTabChanged
       )
 
+      local statusBtn = CreateFrame(
+         "Button", nil, ActionFrame, "UIPanelButtonTemplate"
+      )
+      statusBtn:SetHeight(cfgUI.ButtonHeight)
+      statusBtn:SetPoint("BOTTOMLEFT", bindingOuter, "TOPLEFT", 0, 3)
+      statusBtn:SetPoint("BOTTOMRIGHT", bindingOuter, "TOPRIGHT", 0, 3)
+      statusBtn:SetText(locale.GAMEPAD_STATUS_BUTTON)
+      cfgUI:AddToolTip(statusBtn, locale.GAMEPAD_STATUS_TOOLTIP, true)
+      statusBtn:SetScript("OnClick", function()
+         if addon.GamePadStatusUI then
+            addon.GamePadStatusUI:Show()
+         end
+      end)
+
       -- Scrollable row viewport seamlessly inside the panels below the header strip
       local scrollFrame = CreateFrame(
          "ScrollFrame", nil, ActionFrame, "UIPanelScrollFrameTemplate"
@@ -237,7 +251,8 @@ function ActionUI:CreateFrame()
       self:CreatePadBindings(scrollChild, bindW, bindingRows)
       self:CreatePadActions(scrollChild, bindW + PANEL_GAP, actionW, actionRows)
 
-      -- Build the 3-column navigation grid once
+      -- Build the navigation grid once (header status button + 3-column rows)
+      nav:AddRow(statusBtn)
       for r = 1, #bindingRows do
          local pair = actionRows[r]
          if pair then

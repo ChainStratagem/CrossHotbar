@@ -25,9 +25,28 @@ function GamePadUI:CreateFrame()
 
       local title = cfgUI:CreatePageHeader(scrollChild, locale.GAMEPAD_SETTINGS_TITLE)
 
+      local statusBtn = CreateFrame(
+         "Button", nil, scrollChild, "UIPanelButtonTemplate"
+      )
+      statusBtn:SetText(locale.GAMEPAD_STATUS_BUTTON)
+      statusBtn:SetSize(
+         math.max(126, math.ceil(statusBtn:GetTextWidth()) + 24),
+         cfgUI.ButtonHeight
+      )
+      statusBtn:SetPoint(
+         "TOPRIGHT", scrollChild, "TOPRIGHT", -cfgUI.Inset, -14
+      )
+      cfgUI:AddToolTip(statusBtn, locale.GAMEPAD_STATUS_TOOLTIP, true)
+      statusBtn:SetScript("OnClick", function()
+         if addon.GamePadStatusUI then
+            addon.GamePadStatusUI:Show()
+         end
+      end)
+
       local nav = cfgUI:AttachGamepadGrid(
          GamePadFrame, scrollFrame, scrollChild
       )
+      nav:AddRow(statusBtn)
       self:CreateGamePadSettings(scrollChild, title, nav)
 
       GamePadFrame:SetScript("OnShow", function()
@@ -121,8 +140,8 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
             end,
             "DEFAULT"
          )
-         for i, device in ipairs(C_GamePad.GetAllDeviceIDs()) do
-            local state = C_GamePad.GetDeviceRawState(i - 1)
+         for _, device in ipairs(C_GamePad.GetAllDeviceIDs()) do
+            local state = C_GamePad.GetDeviceRawState(device)
             local name = state and state.name or ""
             if device == C_GamePad.GetCombinedDeviceID() then
                name = locale.GAMEPAD_DEVICE_COMBINED
