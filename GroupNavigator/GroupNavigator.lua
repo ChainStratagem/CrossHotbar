@@ -394,7 +394,11 @@ function GroupNavigatorMixin:ApplyConfig()
    if mode == "HARD" then
       self:Execute([[ self:RunAttribute("SetSoftState", 0, true, true) ]])
    end
-   self:Execute([[ self:ClearBindings(); self:RunAttribute("SetActionBindings", "") ]])
+   if not addon.GamePad or addon.GamePad:HasFocus() then
+      self:Execute([[ self:ClearBindings(); self:RunAttribute("SetActionBindings", "") ]])
+   else
+      self:Execute([[ self:RunAttribute("ClearActionBindings") ]])
+   end
 
    GroupHighlight.ApplyConfig(self.SoftTargetFrame, config.Interface)
 

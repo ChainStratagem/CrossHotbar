@@ -128,6 +128,15 @@ local SET_ACTION_BINDINGS_SNIPPET = [[
    self:RunAttribute("SyncSoftBindings")
 ]]
 
+local CLEAR_ACTION_BINDINGS_SNIPPET = [[
+   self:SetAttribute("event-ncount", 0)
+   self:ClearBindings()
+   local sb = self:GetFrameRef("SoftBindings")
+   if sb then
+      sb:ClearBindings()
+   end
+]]
+
 local ON_ATTRIBUTE_CHANGED_SNIPPET = [[
    if name == "event-ready" then
       if value == 1 and _ncount > 0 then
@@ -468,6 +477,7 @@ function Handlers.Install(nav)
    nav:SetAttributeNoHandler("SetSoftState", SET_SOFT_STATE_SNIPPET)
    nav:SetAttributeNoHandler("ResolveSoftAction", RESOLVE_SOFT_ACTION_SNIPPET)
    nav:SetAttribute("SetActionBindings", SET_ACTION_BINDINGS_SNIPPET)
+   nav:SetAttribute("ClearActionBindings", CLEAR_ACTION_BINDINGS_SNIPPET)
 
    nav:SetAttribute("event-ready", 0)
    nav:SetAttribute("event-ncount", 0)

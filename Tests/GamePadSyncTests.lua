@@ -26,6 +26,7 @@ local FOREVER_EDIT_HOOKS = {
    "BindSpellBookItem",
    "BindEquipmentSet",
    "BindOutfit",
+   "BindCompanionPet",
 }
 
 local IGNORED_CROSSHOTBAR_FRAMES = {
@@ -83,12 +84,30 @@ local function CheckForeverContracts(T, ctx)
 
    T.CheckFunc(ctx, "InputUtil.IsGamepadUIEnabled", InputUtil, "IsGamepadUIEnabled")
 
-   local ibm = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
+   local inputStack = nil
+   if type(import) == "function" then
+      local ok, stack = pcall(import, "Blizzard_GamepadInputStack")
+      if ok and type(stack) == "table" then
+         inputStack = stack
+      end
+   end
    T.CheckFunc(
       ctx,
-      "GamepadSharedUtility.InputBindingManager.IsOnlyCoreBindingSetActive",
-      ibm,
+      "Blizzard_GamepadInputStack.IsOnlyCoreBindingSetActive",
+      inputStack,
       "IsOnlyCoreBindingSetActive"
+   )
+   T.CheckFunc(
+      ctx,
+      "GamepadMode.GetOverrideAllowLeftRightModifiers",
+      GamepadMode,
+      "GetOverrideAllowLeftRightModifiers"
+   )
+   T.CheckFunc(
+      ctx,
+      "GamepadMode.SetOverrideAllowLeftRightModifiers",
+      GamepadMode,
+      "SetOverrideAllowLeftRightModifiers"
    )
 
    T.CheckFrame(
@@ -123,8 +142,7 @@ local function CheckForeverContracts(T, ctx)
    )
 
    if GAMEPAD_FACE_RIGHT then
-      local btnName = "InputFunctionBindingButton_" .. GAMEPAD_FACE_RIGHT
-      T.CheckFrame(ctx, btnName, _G[btnName], nil, true)
+      T.Pass(ctx, "GAMEPAD_FACE_RIGHT", tostring(GAMEPAD_FACE_RIGHT))
    else
       T.Fail(ctx, "GAMEPAD_FACE_RIGHT", "global missing")
    end

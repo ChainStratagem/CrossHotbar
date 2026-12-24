@@ -10,7 +10,8 @@ local BINDTYPE = {
    EQUIP = 4,
    OUTFIT = 5,
    PICKUP = 6,
-   MACRO = 7
+   MACRO = 7,
+   COMPANION_PET = 8
 }
 
 addon.GamePadEditMixin = {
@@ -354,6 +355,18 @@ function GamePadEditMixin:SetEditIcon(bindingInfo)
                                                                 GameTooltip.SetOutfit,
                                                                 bindingInfo.outfitID)
          end
+      elseif bindingInfo.bindType == BINDTYPE.COMPANION_PET then
+         local _, customName, _, _, _, _, _, petName, icon = C_PetJournal.GetPetInfoByPetID(
+            bindingInfo.petID
+         )
+         CrossHotbarBindingInfoFrame:UpdateActionDisplay(
+            locale.WXHB_EDIT_ASSIGN_INFO_FRAME_TITLE,
+            customName or petName,
+            nil,
+            icon,
+            GameTooltip.SetCompanionPet,
+            bindingInfo.petID
+         )
       elseif bindingInfo.bindType == BINDTYPE.PICKUP then
          local icon = C_ActionBar.GetActionTexture(bindingInfo.slotIndex)
          local actionType, id, subType = GetActionInfo(bindingInfo.slotIndex)
@@ -389,6 +402,12 @@ function GamePadEditMixin:SetEditIcon(bindingInfo)
             elseif C_TransmogOutfitInfo and C_TransmogOutfitInfo.GetOutfitInfo then
                local outfitInfo = C_TransmogOutfitInfo.GetOutfitInfo(id)
                name = outfitInfo and outfitInfo.name or nil
+            end
+         elseif actionType == "summonpet" then
+            tooltipFunc = GameTooltip.SetCompanionPet
+            if C_PetJournal and C_PetJournal.GetPetInfoByPetID then
+               local _, customName, _, _, _, _, _, petName = C_PetJournal.GetPetInfoByPetID(id)
+               name = customName or petName
             end
          end
 
@@ -492,6 +511,20 @@ function GamePadEditMixin:BindOutfit(outfitID)
    end
 end
 
+function GamePadEditMixin:BindCompanionPet(petID)
+   if not InCombatLockdown() then
+      ClearCursor()
+      if not self:GetAttribute("EditMode") then
+         self:EditMode(true)
+      end
+      self.editBinding = {
+         bindType = BINDTYPE.COMPANION_PET,
+         petID = petID,
+      }
+      self:SetEditIcon(self.editBinding)
+   end
+end
+
 function GamePadEditMixin:ConfirmDialog(message, confirmText, onConfirm, cancelText, onCancel)
    if InCombatLockdown() then
       return
@@ -547,6 +580,9 @@ local function PickupEditBinding(binding)
       return true
    elseif bt == BINDTYPE.OUTFIT then
       C_TransmogOutfitInfo.PickupOutfit(binding.outfitID)
+      return true
+   elseif bt == BINDTYPE.COMPANION_PET then
+      C_PetJournal.PickupPet(binding.petID)
       return true
    end
    return false

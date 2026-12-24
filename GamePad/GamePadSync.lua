@@ -40,7 +40,24 @@ local FOREVER_EDIT_HOOKS = {
    { "BindSpellBookItem", "BindSpellBookItem" },
    { "BindEquipmentSet",  "BindEquipmentSet" },
    { "BindOutfit",        "BindOutfit" },
+   { "BindCompanionPet",  "BindCompanionPet" },
 }
+
+local gamepadInputStack = nil
+local function GetGamepadInputStack()
+   if gamepadInputStack ~= nil then
+      return gamepadInputStack or nil
+   end
+   if addon:IsForever() and type(import) == "function" then
+      local ok, stack = pcall(import, "Blizzard_GamepadInputStack")
+      if ok and type(stack) == "table" and stack.IsOnlyCoreBindingSetActive then
+         gamepadInputStack = stack
+         return stack
+      end
+   end
+   gamepadInputStack = false
+   return nil
+end
 
 -- Forever (Camelot) Context-9 (GamepadModeInGameCore) bindings affected by the
 -- ClearOverrideBindings/SetOverrideBinding workaround below.
@@ -65,15 +82,15 @@ end
 
 function ForeverSync.HasHooks()
    return (addon:IsForever()
-      and GamepadSharedUtility
+      and GetGamepadInputStack() ~= nil
       and GamepadMainActionBarFrame
       and GamepadMainActionBarFrame.UpdateActionBarFocusedState)
       and true or false
 end
 
-function ForeverSync.GetEditCancelButton()
+function ForeverSync.GetBlizzardCancelKey()
    if addon:IsForever() and GAMEPAD_FACE_RIGHT then
-      return "InputFunctionBindingButton_" .. GAMEPAD_FACE_RIGHT
+      return GAMEPAD_FACE_RIGHT
    end
    return ""
 end
@@ -86,26 +103,47 @@ function ForeverSync.IsEditActive()
 end
 
 function ForeverSync.RegisterHooks(gp)
-   -- Note: InputBindingManager:BindToCoreBindingActive taints; hook
+   -- Note: GamepadInputStack.RegisterCoreBindingsActiveCallback writes to
+   -- the secure manager's CallbackRegistry without a secure delegate; hook
    -- GamepadMainActionBarFrame.UpdateActionBarFocusedState instead.
    hooksecurefunc(
       GamepadMainActionBarFrame,
       "UpdateActionBarFocusedState",
-      function(_, ...) gp:UpdateFocusState(...) end
+      function() gp:UpdateFocusState() end
    )
+   if GamepadMode and GamepadMode.SetOverrideAllowLeftRightModifiers then
+      hooksecurefunc(
+         GamepadMode,
+         "SetOverrideAllowLeftRightModifiers",
+         function(allowUsage)
+            if not allowUsage and gp:IsEditSyncActive() then
+               gp:EditMode(false)
+            end
+            gp:UpdateFocusState()
+         end
+      )
+   end
    for _, pair in ipairs(FOREVER_EDIT_HOOKS) do
       local srcMethod, dstMethod = pair[1], pair[2]
-      hooksecurefunc(
-         GamepadActionBarEditFrame,
-         srcMethod,
-         function(_, ...) gp[dstMethod](gp, ...) end
-      )
+      if GamepadActionBarEditFrame[srcMethod] then
+         hooksecurefunc(
+            GamepadActionBarEditFrame,
+            srcMethod,
+            function(_, ...) gp[dstMethod](gp, ...) end
+         )
+      end
    end
 end
 
 function ForeverSync.ResolveFocus(gp, focus, force, modalOpen)
-   if force == nil and GamepadSharedUtility then
-      focus = GamepadSharedUtility.InputBindingManager:IsOnlyCoreBindingSetActive()
+   if force == nil then
+      local stack = GetGamepadInputStack()
+      local isCore = stack and stack.IsOnlyCoreBindingSetActive() or false
+      local allowEditMods = GamepadMode
+         and GamepadMode.GetOverrideAllowLeftRightModifiers
+         and GamepadMode.GetOverrideAllowLeftRightModifiers()
+         and not (GamepadRadial and GamepadRadial:IsShown())
+      focus = (isCore or allowEditMods) and true or false
    end
    if GamepadPersistentInputLegend and not modalOpen then
       if focus then
@@ -520,14 +558,11 @@ local function AddCombatFocusHandler(gp)
    gp:SetAttribute("_onstate-combat", [[
       if newstate == 1 then
          local syncFrame = self:GetFrameRef("SyncBindingsFrame")
-         if syncFrame and syncFrame:GetAttribute("active") then
+         local hadSync = syncFrame and syncFrame:GetAttribute("active")
+         if hadSync then
             syncFrame:SetAttribute("active", false)
-            if syncFrame:GetAttribute("hasBindings") then
-               syncFrame:ClearBindings()
-               syncFrame:SetAttribute("hasBindings", false)
-            end
          end
-         if not self:GetAttribute("FocusState") then
+         if hadSync or not self:GetAttribute("FocusState") then
             self:SetAttribute("FocusState", true)
             if self:GetAttribute("RefreshButtonState") then
                self:RunAttribute("RefreshButtonState")
@@ -543,30 +578,15 @@ local function CreateSyncBindingsFrame(gp)
       "Frame", ADDON .. "SyncBindingsFrame", gp, "SecureHandlerBaseTemplate"
    )
    frame:SetAttribute("active", false)
-   frame:SetAttribute("hasBindings", false)
-   frame:SetAttribute("editCancelKey", "")
-   frame:SetAttribute("editCancelButton", "")
-   frame:SetAttribute("SetActionBindings", [[
-      local modname = ...
-      local active = self:GetAttribute("active")
-      local hasBindings = self:GetAttribute("hasBindings")
-      if active and modname == "" then
-         local key = self:GetAttribute("editCancelKey")
-         local buttonName = self:GetAttribute("editCancelButton")
-         if key and key ~= "" and buttonName and buttonName ~= "" then
-            self:SetBindingClick(true, key, buttonName, "LeftButton")
-            self:SetAttribute("hasBindings", true)
-            return
-         end
-      end
-      if hasBindings then
-         self:ClearBindings()
-         self:SetAttribute("hasBindings", false)
-      end
-   ]])
+   frame:SetAttribute("blizzardCancelKey", ForeverSync.GetBlizzardCancelKey())
    gp.SyncBindingsFrame = frame
    SecureHandlerSetFrameRef(gp, "SyncBindingsFrame", frame)
-   addon:RegisterBindingModule(frame, 90)
+   gp:SetAttribute("IsSyncReservedKey", [[
+      local key = ...
+      local syncFrame = self:GetFrameRef("SyncBindingsFrame")
+      return syncFrame and syncFrame:GetAttribute("active")
+         and key == syncFrame:GetAttribute("blizzardCancelKey")
+   ]])
 end
 -- end: AddSyncHandlers helpers
 
@@ -630,11 +650,8 @@ function GamePadSyncMixin:ConfigSyncBindings()
 
    local needsModuleRefresh = false
    if self.SyncBindingsFrame and not InCombatLockdown() then
-      ClearOverrideBindings(self.SyncBindingsFrame)
-      self.SyncBindingsFrame:SetAttribute("hasBindings", false)
-      self.SyncBindingsFrame:SetAttribute("editCancelKey", config.PadActions.FACER.BIND or "")
       self.SyncBindingsFrame:SetAttribute(
-         "editCancelButton", ForeverSync.GetEditCancelButton()
+         "blizzardCancelKey", ForeverSync.GetBlizzardCancelKey()
       )
       if self.SyncBindingsFrame:GetAttribute("active") then
          needsModuleRefresh = true
@@ -661,12 +678,11 @@ function GamePadSyncMixin:SetEditSyncActive(enable)
       local isEditActive = enable
          and self.syncBackend == "BLIZZARD"
          and ForeverSync.IsEditActive()
-      self.SyncBindingsFrame:SetAttribute("active", isEditActive and true or false)
-      if isEditActive then
+      local prev = self.SyncBindingsFrame:GetAttribute("active") and true or false
+      local nextActive = isEditActive and true or false
+      self.SyncBindingsFrame:SetAttribute("active", nextActive)
+      if nextActive ~= prev then
          RefreshModuleBindings(self)
-      else
-         ClearOverrideBindings(self.SyncBindingsFrame)
-         self.SyncBindingsFrame:SetAttribute("hasBindings", false)
       end
    end
 end
@@ -722,12 +738,12 @@ function GamePadSyncMixin:UpdateFocusState(force)
          end
       ]])
    else
+      self:SetAttribute("FocusState", false)
       self:Execute([[
          if self:GetAttribute('ResetButtonState') then
             self:RunAttribute('ResetButtonState')
          end
       ]])
-      self:SetAttribute("FocusState", false)
    end
    if self.syncBackend == "CONSOLEPORT" then
       ConsolePortSync.SyncCVars(self, activeFocus, modalOpen)
