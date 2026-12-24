@@ -20,6 +20,33 @@ function CrossHotbarMoverMixin:Init()
    self:SetLocked(addon:GetConfigDBValue("BarLocked"))
 end
 
+function CrossHotbarMoverMixin:SavePosition()
+   local point, _, relativePoint, x, y = self:GetPoint(1)
+   if type(point) == "string" and type(x) == "number" and type(y) == "number" then
+      addon:SetConfigDBValue("BarPosition", {
+         point = point,
+         relativePoint = relativePoint or point,
+         x = x,
+         y = y,
+      })
+   end
+end
+
+function CrossHotbarMoverMixin:RestorePosition()
+   if InCombatLockdown() then return end
+   local pos = addon:GetConfigDBValue("BarPosition")
+   if type(pos) == "table"
+      and type(pos.point) == "string"
+      and type(pos.x) == "number"
+      and type(pos.y) == "number"
+   then
+      self:ClearAllPoints()
+      self:SetPoint(pos.point, UIParent, pos.relativePoint or pos.point, pos.x, pos.y)
+   elseif self:IsUserPlaced() then
+      self:SavePosition()
+   end
+end
+
 function CrossHotbarMoverMixin:SetLocked(locked)
    locked = locked and true or false
    addon:SetConfigDBValue("BarLocked", locked)
@@ -45,6 +72,7 @@ function CrossHotbarMoverMixin:OnDragStop()
       self.isDragging = nil
       if not InCombatLockdown() then
          self:StopMovingOrSizing()
+         self:SavePosition()
       end
       if not (CrossHotbarQuickPanel and CrossHotbarQuickPanel:IsShown()) then
          self.DragTexture:Hide()

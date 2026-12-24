@@ -14,6 +14,7 @@
    * Improved fallback detection to ignore standalone addon Player frames.
 * Fixed a conflict with ConsolePort enabling cursor mode in Hotbar Edit Mode.
 * Fixed D-Pad and stick bindings overriding Blizzard Radial and UI menus.
+* Saved bar position in SavedVariables so disabling the addon won't reset it.
 
 ## Crosshotbar-1.0.35-release
 * Fixed ConsolePort overriding CrossHotbar's unmodified gamepad actions.

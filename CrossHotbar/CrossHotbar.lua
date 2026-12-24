@@ -379,6 +379,9 @@ function CrossHotbarMixin:OnEvent(event, ...)
       if not InCombatLockdown() then
          if isInitialLogin or isReloadingUi then
             self:ScaleCrosshotbar()
+            if WXHBCrossHotbarMover then
+               WXHBCrossHotbarMover:RestorePosition()
+            end
          else
             self:UpdateCrosshotbar()
             self:Execute([[
