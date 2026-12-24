@@ -33,13 +33,56 @@ local RaidOrientationList = {
 }
 addon:ActionListAdd("RaidOrientation", "CATEGORY_UNIT_RAIDORIENTATION", RaidOrientationList)
 
+local TargetModeList = {
+   {"HARD", true},
+   {"STICKY", true},
+   {"SOFT", true},
+}
+addon:ActionListAdd("UnitTargetModes", "CATEGORY_UNIT_TARGETMODE", TargetModeList)
+
 -------------------------------------------------------------------------------
 -- GroupNavigator Mixin
 -------------------------------------------------------------------------------
 
 -- begin: Roster helpers
 -- Used by: OnEvent, ApplyConfig
-local function UpdateRoster(nav, allowSlowFallback)
+local Roster = {}
+
+function Roster.ClearSoftStateOOC(nav)
+   if not InCombatLockdown() then
+      nav:Execute([[ self:RunAttribute("SetSoftState", 0, true, true) ]])
+   end
+end
+
+function Roster.SyncHardTargetOOC(nav)
+   if InCombatLockdown() then return end
+   local mode = nav:GetAttribute("target_mode") or "HARD"
+   if mode == "HARD" or (nav:GetAttribute("soft_state") or 0) > 0 then
+      return
+   end
+   if not (UnitInRaid("player") or UnitInParty("player")) or not UnitExists("target") then
+      return
+   end
+   if not nav.units then return end
+   for _, frame in pairs(nav.units) do
+      if frame and frame:IsVisible() then
+         local u = frame:GetAttribute("unit")
+         if u and UnitManager.IsUnit("target", u) then
+            SecureHandlerSetFrameRef(nav, "synced_hard_frame", frame)
+            nav:Execute([[
+               local hf = self:GetFrameRef("synced_hard_frame")
+               _hard_frame = hf
+               self:SetAttribute("target_frame", hf)
+               self:SetAttribute("group_change", true)
+            ]])
+            nav:SetAttribute("unit", u)
+            return
+         end
+      end
+   end
+end
+
+function Roster.Update(nav, allowSlowFallback)
    if InCombatLockdown() then return end
 
    nav:SetAttribute("macrotext1", "/targetenemy 1")
@@ -49,14 +92,17 @@ local function UpdateRoster(nav, allowSlowFallback)
 
    local raidId = UnitInRaid("player")
    if raidId or UnitInParty("player") then
-      nav:SetAttribute("*type1", "target")
-      nav:SetAttribute("*type2", "target")
-      nav:SetAttribute("*type4", "target")
-      nav:SetAttribute("*type5", "target")
+      local mode = nav:GetAttribute("target_mode") or "HARD"
+      local navType = (mode == "HARD") and "target" or nil
+      nav:SetAttribute("*type1", navType)
+      nav:SetAttribute("*type2", navType)
+      nav:SetAttribute("*type4", navType)
+      nav:SetAttribute("*type5", navType)
       nav:SetAttribute("player_id", raidId and ("raid" .. raidId) or "player")
       nav:SetAttribute("group_change", true)
       UnitManager.Refresh(nav, allowSlowFallback)
    else
+      Roster.ClearSoftStateOOC(nav)
       nav:SetAttribute("*type1", "macro")
       nav:SetAttribute("*type2", "macro")
       nav:SetAttribute("*type4", "macro")
@@ -69,6 +115,42 @@ local function UpdateRoster(nav, allowSlowFallback)
    end
 end
 -- end: Roster helpers
+
+-- begin: SlotRange helpers
+-- Used by: OnEvent, ApplyConfig
+local SlotRange = {}
+
+local function IsNoRangeActionSlot(slot)
+   if not HasAction(slot) then
+      return false
+   end
+   local actionType, id = GetActionInfo(slot)
+   if (actionType == "spell" or actionType == "item") and id then
+      return not ActionHasRange(slot)
+   end
+   return false
+end
+
+function SlotRange.UpdateSlot(nav, slot)
+   if InCombatLockdown() or not slot or slot <= 0 then return end
+   if not nav.slotNoRange then
+      nav.slotNoRange = {}
+   end
+   local noRange = IsNoRangeActionSlot(slot)
+   if nav.slotNoRange[slot] ~= noRange then
+      nav.slotNoRange[slot] = noRange
+      nav:SetAttribute("slot_no_range_" .. slot, noRange or nil)
+   end
+end
+
+function SlotRange.RefreshAll(nav)
+   if InCombatLockdown() then return end
+   local maxSlot = addon:IsForever() and 360 or 180
+   for slot = 1, maxSlot do
+      SlotRange.UpdateSlot(nav, slot)
+   end
+end
+-- end: SlotRange helpers
 
 local GroupNavigatorMixin = {
    SoftTargetFrame = nil,
@@ -88,6 +170,8 @@ function GroupNavigatorMixin:OnLoad()
    self:RegisterEvent("PLAYER_REGEN_ENABLED")
    self:RegisterEvent("PLAYER_REGEN_DISABLED")
    self:RegisterEvent("PLAYER_TARGET_CHANGED")
+   self:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+   self:RegisterEvent("SPELLS_CHANGED")
    Handlers.Install(self)
 
    addon:AddApplyCallback(GenerateClosure(self.ApplyConfig, self))
@@ -95,12 +179,13 @@ end
 
 function GroupNavigatorMixin:OnEvent(event, ...)
    if event == "GROUP_JOINED" then
-      UpdateRoster(self, true)
+      Roster.Update(self, true)
    elseif event == "GROUP_LEFT" then
-      UpdateRoster(self)
+      Roster.ClearSoftStateOOC(self)
+      Roster.Update(self)
       GroupHighlight.Clear(self.SoftTargetFrame)
    elseif event == "GROUP_ROSTER_UPDATE" then
-      UpdateRoster(self, true)
+      Roster.Update(self, true)
       if InCombatLockdown() and self.SoftTargetFrame:IsShown() then
          local u = self:GetAttribute("unit")
          local _, anchorFrame = self.SoftTargetFrame:GetPoint(1)
@@ -114,24 +199,38 @@ function GroupNavigatorMixin:OnEvent(event, ...)
    elseif event == "ZONE_CHANGED_NEW_AREA"
       or event == "UNIT_NAME_UPDATE"
       or event == "PLAYER_ROLES_ASSIGNED"
-      or event == "PLAYER_REGEN_ENABLED"
       or event == "PLAYER_REGEN_DISABLED"
    then
-      UpdateRoster(self)
+      Roster.Update(self)
+   elseif event == "PLAYER_REGEN_ENABLED" then
+      Roster.Update(self)
+      SlotRange.RefreshAll(self)
+   elseif event == "ACTIONBAR_SLOT_CHANGED" then
+      local slot = ...
+      if slot and slot > 0 then
+         SlotRange.UpdateSlot(self, slot)
+      else
+         SlotRange.RefreshAll(self)
+      end
+   elseif event == "SPELLS_CHANGED" then
+      SlotRange.RefreshAll(self)
    elseif event == "PLAYER_ENTERING_WORLD" then
       local isInitialLogin, isReloadingUi = ...
+      Roster.ClearSoftStateOOC(self)
       GroupHighlight.Clear(self.SoftTargetFrame)
       if (isInitialLogin or isReloadingUi) and ChatFrame1EditBox then
          ChatFrame1EditBox:SetAltArrowKeyMode(false)
       end
-      UpdateRoster(self, true)
+      Roster.Update(self, true)
+      SlotRange.RefreshAll(self)
       -- Follow-up pass for third-party/compact unit frames that finish layout
       -- asynchronously after PLAYER_ENTERING_WORLD (do not hide SoftTargetFrame
       -- here so early navigation isn't cleared).
       C_Timer.After(1.5, function()
-         UpdateRoster(self, true)
+         Roster.Update(self, true)
       end)
    elseif event == "PLAYER_TARGET_CHANGED" then
+      Roster.SyncHardTargetOOC(self)
       self:UpdateSoftTargetHighlight()
    end
 end
@@ -142,16 +241,58 @@ local function ClearConfig(nav)
       nav:SetAttribute(action, "")
       for _, modifier in ipairs(GamePadModifierList) do
          nav:SetAttribute(modifier .. action, "")
+         nav:SetAttribute(modifier .. "TRIG" .. action, "")
       end
    end
+end
+
+local function ResolveSoftBinds(padActions, navBinds)
+   local confirmBind = ""
+   local cancelBind = ""
+   for _, attributes in pairs(padActions) do
+      local bind = attributes.BIND
+      if bind and bind ~= "" and not navBinds[bind] then
+         if attributes.ACTION == "INTERACTTARGET"
+            or attributes.ACTION == "INTERACTSOFTTARGET"
+         then
+            confirmBind = bind
+         elseif attributes.ACTION == "CLEARTARGETING" then
+            cancelBind = bind
+         end
+      end
+   end
+
+   if confirmBind == "" and padActions.FACED then
+      local bind = padActions.FACED.BIND or ""
+      if bind ~= "" and not navBinds[bind] and bind ~= cancelBind then
+         confirmBind = bind
+      end
+   end
+
+   if cancelBind == "" and padActions.FACER then
+      local bind = padActions.FACER.BIND or ""
+      if bind ~= "" and not navBinds[bind] and bind ~= confirmBind then
+         cancelBind = bind
+      end
+   end
+
+   if cancelBind == confirmBind then
+      cancelBind = ""
+   end
+   return confirmBind, cancelBind
 end
 -- end: ApplyConfig helpers
 
 function GroupNavigatorMixin:ApplyConfig()
    ClearConfig(self)
+
+   local navBinds = {}
    for _, attributes in pairs(config.PadActions) do
       if ActionList[attributes.ACTION] then
          self:SetAttribute(attributes.ACTION, attributes.BIND)
+         if attributes.BIND and attributes.BIND ~= "" then
+            navBinds[attributes.BIND] = true
+         end
       end
 
       for _, modifier in ipairs(GamePadModifierList) do
@@ -162,6 +303,17 @@ function GroupNavigatorMixin:ApplyConfig()
          end
       end
    end
+
+   local confirmBind, cancelBind = ResolveSoftBinds(config.PadActions, navBinds)
+
+   local mode = config.Interface.UnitTargetMode or "HARD"
+   self:SetAttribute("target_mode", mode)
+   self:SetAttribute("soft_confirm_bind", confirmBind)
+   self:SetAttribute("soft_cancel_bind", cancelBind)
+
+   if mode == "HARD" then
+      self:Execute([[ self:RunAttribute("SetSoftState", 0, true, true) ]])
+   end
    self:Execute([[ self:ClearBindings(); self:RunAttribute("SetActionBindings", "") ]])
 
    GroupHighlight.ApplyConfig(self.SoftTargetFrame, config.Interface)
@@ -169,7 +321,9 @@ function GroupNavigatorMixin:ApplyConfig()
    self.PartyIsVertical = (config.Interface.UnitPartyOrientation == "VERTICAL")
    self.RaidIsVertical = (config.Interface.UnitRaidOrientation == "VERTICAL")
 
-   UpdateRoster(self)
+   Roster.Update(self)
+   SlotRange.RefreshAll(self)
+   self:UpdateSoftTargetHighlight()
 end
 
 function GroupNavigatorMixin:UpdateSoftTargetHighlight(updateGUID)
@@ -212,13 +366,15 @@ local function InitGroupNavigator()
 
    GroupNavigator:SetAttribute("*type1", "macro")
    GroupNavigator:SetAttribute("*type2", "macro")
-   GroupNavigator:SetAttribute("*type3", "macro")
+   GroupNavigator:SetAttribute("*type3", "target")
    GroupNavigator:SetAttribute("*type4", "macro")
    GroupNavigator:SetAttribute("*type5", "macro")
+   GroupNavigator:SetAttribute("*type6", "macro")
    GroupNavigator:SetAttribute("macrotext1", "/targetenemy 1")
    GroupNavigator:SetAttribute("macrotext2", "/targetenemy")
    GroupNavigator:SetAttribute("macrotext4", "/targetfriend")
    GroupNavigator:SetAttribute("macrotext5", "/targetfriend 1")
+   GroupNavigator:SetAttribute("macrotext6", "/stopspelltarget")
    GroupNavigator:SetAttribute("unit", "player")
    GroupNavigator:SetAttribute("group_change", true)
    GroupNavigator:SetAttribute("max_group", 1)
@@ -231,6 +387,12 @@ local function InitGroupNavigator()
 
    addon.GroupNavigator = GroupNavigator
    addon:RegisterBindingModule(GroupNavigator)
+
+   if addon.Crosshotbar and addon.Crosshotbar.RegisterHotbarButtons then
+      addon.Crosshotbar:RegisterHotbarButtons(function(button)
+         SecureHandlerSetFrameRef(button, "GroupNavigator", GroupNavigator)
+      end)
+   end
 end
 
 addon:AddInitCallback(InitGroupNavigator)

@@ -168,8 +168,11 @@ local Locale = {
    INTERFACE_PARTY_ORIENTATION_LABEL = "Party Orientation",
    INTERFACE_RAID_ORIENTATION_LABEL = "Raid Orientation",
    INTERFACE_ORIENTATION_DEFAULT = "Orientation",
+   INTERFACE_TARGET_MODE_LABEL = "Targeting Mode",
+   INTERFACE_TARGET_MODE_DEFAULT = "Targeting Mode",
    INTERFACE_HIGHLIGHT_COLORS_LABEL = "Highlight colors",
    INTERFACE_ACTIVE_LABEL = "Active",
+   INTERFACE_SOFT_LABEL = "Soft",
    INTERFACE_INACTIVE_LABEL = "Inactive",
    INTERFACE_HIGHLIGHT_PADDING_LABEL = "Highlight padding",
    GAMEPAD_PAGE_TITLE = "GamePad",
@@ -256,7 +259,8 @@ local Locale = {
    INTERFACE_BLIZZARDUI_AUTOFOCUS_OFF_TOOLTIP = "Leaves opened prompts unfocused until you press your UIFOCUS binding.",
    INTERFACE_PARTY_ORIENTATION_TOOLTIP = "Traversal direction when navigating party unit frames.",
    INTERFACE_RAID_ORIENTATION_TOOLTIP = "Traversal direction when navigating raid unit frames.",
-   INTERFACE_TARGET_COLOR_TOOLTIP = "Color for the unit highlight. Active is the highlight around a party or raid unit that is currently targeted. Inactive is the highlight of the last targeted party unit that is no longer targeted.",
+   INTERFACE_TARGET_MODE_TOOLTIP = "Controls whether D-pad unit navigation directly changes your target (Hard) or routes helpful spells without dropping your current target (Sticky / Soft).",
+   INTERFACE_TARGET_COLOR_TOOLTIP = "Color for the unit highlight. Active is a hard-targeted group unit. Soft is an active Soft or Sticky unit cursor. Inactive is the parked unit cursor (last visited in Hard/Sticky, or last hard-targeted ally / yourself in Soft).",
    INTERFACE_HIGHLIGHT_PADDING_TOOLTIP = "Padding for the unit highlight. The padding will increase the size of the highlight.",
    CATEGORY_HOTBAR_KEY = "Hotkey types",
    CATEGORY_HOTBAR_KEY_TOOLTIP = "Sets the button icon style shown on hotbars and configuration hints.",
@@ -386,6 +390,11 @@ local Locale = {
    CATEGORY_UNIT_RAIDORIENTATION_TOOLTIP = "Controls how UNITNAV directions traverse raid frames.",
    CATEGORY_UNIT_RAIDORIENTATION_VERTICAL_TOOLTIP = "UNITNAVUP/DOWN cycles units within a raid group; UNITNAVLEFT/RIGHT switches raid groups.",
    CATEGORY_UNIT_RAIDORIENTATION_HORIZONTAL_TOOLTIP = "UNITNAVLEFT/RIGHT cycles units within a raid group; UNITNAVUP/DOWN switches raid groups.",
+   CATEGORY_UNIT_TARGETMODE = "Unit targeting mode.",
+   CATEGORY_UNIT_TARGETMODE_TOOLTIP = "Controls how UNITNAV selects and routes spells to party and raid units.",
+   CATEGORY_UNIT_TARGETMODE_HARD_TOOLTIP = "D-pad navigation directly changes your WoW target to the highlighted group member.",
+   CATEGORY_UNIT_TARGETMODE_STICKY_TOOLTIP = "D-pad moves a Soft highlight without changing your target. Helpful spells route to the highlighted ally until you press INTERACTTARGET / INTERACTSOFTTARGET (hard-target) or CLEARTARGETING (drop to Inactive / self-heal).",
+   CATEGORY_UNIT_TARGETMODE_SOFT_TOOLTIP = "D-pad moves a Soft highlight without changing your target. Casting a helpful spell routes to the highlighted ally and snaps back to your last hard-targeted group member (or yourself if none). INTERACTTARGET / INTERACTSOFTTARGET hard-targets; CLEARTARGETING clears the soft target.",
    CATEGORY_CONTROLLER = "Controller buttons",
    CATEGORY_CONTROLLER_TOOLTIP = "GamePad buttons recognized by WoW's native controller support.",
    CATEGORY_KEYBOARD = "Keyboard buttons",
@@ -454,6 +463,11 @@ local Locale = {
    INTERFACE_RAID_ORIENTATION_LABELS = {
       ["VERTICAL"] = "Vertical",
       ["HORIZONTAL"] = "Horizontal"
+   },
+   INTERFACE_TARGET_MODE_LABELS = {
+      ["HARD"] = "Hard Target",
+      ["STICKY"] = "Sticky",
+      ["SOFT"] = "Soft"
    }
 }
 

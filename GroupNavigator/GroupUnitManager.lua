@@ -435,7 +435,12 @@ local function SyncSoftTargetFrame(nav, isSolo, activeFrames)
       -- SetAttribute are returned as nil by HANDLE:GetAttribute in snippets).
       SecureHandlerSetFrameRef(nav, "synced_target_frame", movedFrame)
       nav:Execute([[
-         self:SetAttribute("target_frame", self:GetFrameRef("synced_target_frame"))
+         local oldTarget = self:GetAttribute("target_frame")
+         local newTarget = self:GetFrameRef("synced_target_frame")
+         self:SetAttribute("target_frame", newTarget)
+         if _hard_frame and _hard_frame == oldTarget then
+            _hard_frame = newTarget
+         end
       ]])
       nav:SetAttribute("unit", movedUnit)
       nav:UpdateSoftTargetHighlight(true)

@@ -143,6 +143,16 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
+   local _, TargetModeDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.INTERFACE_TARGET_MODE_LABEL, DropDownWidth,
+      locale.INTERFACE_TARGET_MODE_DEFAULT, locale.INTERFACE_TARGET_MODE_TOOLTIP,
+      ListGenerator(
+         addon.UnitTargetModes, locale.INTERFACE_TARGET_MODE_LABELS,
+         "UnitTargetMode"
+      ),
+      "TOPLEFT", unitHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
+   )
+
    local partySub, PartyOrienDropDown = cfgUI:CreateLabeledDropdown(
       configFrame, locale.INTERFACE_PARTY_ORIENTATION_LABEL, DropDownWidth,
       locale.INTERFACE_ORIENTATION_DEFAULT, locale.INTERFACE_PARTY_ORIENTATION_TOOLTIP,
@@ -150,7 +160,8 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
          addon.PartyOrientation, locale.INTERFACE_PARTY_ORIENTATION_LABELS,
          "UnitPartyOrientation"
       ),
-      "TOPLEFT", unitHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
+      "TOPLEFT", TargetModeDropDown, "BOTTOMLEFT",
+      -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
    local _, RaidOrienDropDown = cfgUI:CreateLabeledDropdown(
@@ -185,7 +196,6 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       local lbl = configFrame:CreateFontString(
          nil, "ARTWORK", "GameFontWhite"
       )
-      lbl:SetWidth(DropDownWidth / 4 - cfgUI.Inset)
       lbl:SetPoint(point, relTo, relPoint, xOff, yOff)
       lbl:SetJustifyH("RIGHT")
       lbl:SetJustifyV("TOP")
@@ -194,7 +204,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       local cb = CreateFrame(
          "CheckButton", nil, configFrame, "ChatConfigCheckButtonTemplate"
       )
-      cb:SetPoint("LEFT", lbl, "RIGHT", cfgUI.Inset, 0)
+      cb:SetPoint("LEFT", lbl, "RIGHT", 4, 0)
       cb:SetHitRectInsets(0, 0, 0, 0)
       cb:SetChecked(config.Interface[enableKey])
 
@@ -237,10 +247,16 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       "TOPLEFT", colorSub, "BOTTOMLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing / 2
    )
 
+   local SoftCheckBox, SoftColorBtn = MakeColorControl(
+      locale.INTERFACE_SOFT_LABEL, "UnitTargetSoftEnable", "UnitTargetSoftColor",
+      "softHighlight",
+      "LEFT", ActiveColorBtn, "RIGHT", 12, 0
+   )
+
    local InActiveCheckBox, InActiveColorBtn = MakeColorControl(
       locale.INTERFACE_INACTIVE_LABEL, "UnitTargetInActiveEnable", "UnitTargetInActiveColor",
       "inactiveHighlight",
-      "LEFT", ActiveColorBtn, "RIGHT", cfgUI.Inset, 0
+      "LEFT", SoftColorBtn, "RIGHT", 12, 0
    )
 
    -- Highlight padding
@@ -266,9 +282,11 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
 
    nav:AddRow(ActionBarHideDropDown, VehicleBarHideDropDown)
    nav:AddRow(BlizzardUIEnableDropDown, BlizzardUIAutoFocusDropDown)
+   nav:AddRow(TargetModeDropDown)
    nav:AddRow(PartyOrienDropDown, RaidOrienDropDown)
    nav:AddRow(
       ActiveCheckBox, ActiveColorBtn,
+      SoftCheckBox, SoftColorBtn,
       InActiveCheckBox, InActiveColorBtn,
       HighlightPaddingEditbox
    )
@@ -280,8 +298,11 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       BlizzardUIAutoFocusDropDown:GenerateMenu()
       PartyOrienDropDown:GenerateMenu()
       RaidOrienDropDown:GenerateMenu()
+      TargetModeDropDown:GenerateMenu()
       ActiveCheckBox:SetChecked(config.Interface.UnitTargetActiveEnable)
       ActiveColorBtn:SetColorRGB(unpack(config.Interface.UnitTargetActiveColor))
+      SoftCheckBox:SetChecked(config.Interface.UnitTargetSoftEnable)
+      SoftColorBtn:SetColorRGB(unpack(config.Interface.UnitTargetSoftColor))
       InActiveCheckBox:SetChecked(config.Interface.UnitTargetInActiveEnable)
       InActiveColorBtn:SetColorRGB(
          unpack(config.Interface.UnitTargetInActiveColor)

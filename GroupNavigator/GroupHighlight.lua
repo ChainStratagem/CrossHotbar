@@ -30,6 +30,7 @@ function GroupHighlight.Create()
    softFrame:SetPoint("TOP", UIParent, "LEFT", 0, 0)
 
    softFrame.activeHighlight = CreateHighlightTexture(softFrame, 1.0, 1.0, 1.0)
+   softFrame.softHighlight = CreateHighlightTexture(softFrame, 1.0, 0.82, 0.2)
    softFrame.inactiveHighlight = CreateHighlightTexture(softFrame, 0.2, 1.0, 0.6)
    softFrame:Hide()
    return softFrame
@@ -46,13 +47,51 @@ end
 function GroupHighlight.ApplyConfig(softFrame, interfaceConfig)
    softFrame.activeHighlight:SetVertexColor(unpack(interfaceConfig.UnitTargetActiveColor))
    softFrame.activeHighlight.isEnabled = interfaceConfig.UnitTargetActiveEnable
+   softFrame.softHighlight:SetVertexColor(unpack(interfaceConfig.UnitTargetSoftColor))
+   softFrame.softHighlight.isEnabled = interfaceConfig.UnitTargetSoftEnable
    softFrame.inactiveHighlight:SetVertexColor(unpack(interfaceConfig.UnitTargetInActiveColor))
    softFrame.inactiveHighlight.isEnabled = interfaceConfig.UnitTargetInActiveEnable
 
    local padding = interfaceConfig.UnitTargetPadding
    SetHighlightPadding(softFrame.activeHighlight, softFrame, padding)
+   SetHighlightPadding(softFrame.softHighlight, softFrame, padding)
    SetHighlightPadding(softFrame.inactiveHighlight, softFrame, padding)
 end
+
+-- begin: UpdateHighlight helpers
+local function ShowHighlightState(softFrame, state)
+   softFrame.activeHighlight:SetShown(state == "ACTIVE" and softFrame.activeHighlight.isEnabled)
+   softFrame.softHighlight:SetShown(state == "SOFT" and softFrame.softHighlight.isEnabled)
+   softFrame.inactiveHighlight:SetShown(
+      state == "INACTIVE" and softFrame.inactiveHighlight.isEnabled
+   )
+end
+
+local function SnapFrameToUnit(nav, softFrame, targetUnit)
+   local _, anchorFrame = softFrame:GetPoint(1)
+   local anchorUnit = anchorFrame and anchorFrame.GetAttribute
+      and anchorFrame:GetAttribute("unit")
+   if anchorUnit and UnitManager.IsUnit(targetUnit, anchorUnit) then
+      return true
+   end
+
+   if not nav.units then
+      return false
+   end
+   for _, frame in pairs(nav.units) do
+      if frame and frame:IsVisible() then
+         local u = frame:GetAttribute("unit")
+         if u and UnitManager.IsUnit(targetUnit, u) then
+            softFrame:ClearAllPoints()
+            softFrame:SetAllPoints(frame)
+            softFrame.trackedGUID = UnitManager.GetUnitGUID(u)
+            return true
+         end
+      end
+   end
+   return false
+end
+-- end: UpdateHighlight helpers
 
 function GroupHighlight.UpdateHighlight(nav, updateGUID)
    local softFrame = nav.SoftTargetFrame
@@ -61,14 +100,31 @@ function GroupHighlight.UpdateHighlight(nav, updateGUID)
       if updateGUID then
          softFrame.trackedGUID = UnitManager.GetUnitGUID(softUnit)
       end
-      if softUnit and UnitExists("target") and UnitManager.IsUnit("target", softUnit) then
-         softFrame.activeHighlight:SetShown(softFrame.activeHighlight.isEnabled)
-         softFrame.inactiveHighlight:Hide()
+
+      if (nav:GetAttribute("soft_state") or 0) > 0 then
+         ShowHighlightState(softFrame, "SOFT")
          return
       end
+
+      local mode = nav:GetAttribute("target_mode") or "HARD"
+      if UnitExists("target") then
+         if mode ~= "HARD" then
+            if SnapFrameToUnit(nav, softFrame, "target") then
+               ShowHighlightState(softFrame, "ACTIVE")
+               return
+            end
+         elseif softUnit and UnitManager.IsUnit("target", softUnit) then
+            ShowHighlightState(softFrame, "ACTIVE")
+            return
+         end
+      end
+
+      if mode == "SOFT" then
+         SnapFrameToUnit(nav, softFrame, softUnit or "player")
+      end
    end
-   softFrame.activeHighlight:Hide()
-   softFrame.inactiveHighlight:SetShown(softFrame.inactiveHighlight.isEnabled)
+
+   ShowHighlightState(softFrame, "INACTIVE")
 end
 
 function GroupHighlight.ShowOnFrame(nav, frame)

@@ -130,7 +130,7 @@ local ON_CLICK_SNIPPET = [[
    end
 ]]
 
--- Block action for drag and drop, and resolve CAMERALOOKHOLD mouseover casting.
+-- Block action for drag and drop, and resolve mouseover / soft-target casting.
 local PRE_CLICK_SNIPPET = [[
    if down and IsShiftKeyDown() and self:IsUnderMouse(false) then
       self:SetAttribute("type", nil)
@@ -141,29 +141,41 @@ local PRE_CLICK_SNIPPET = [[
    local unit = nil
    if down then
       local GamePad = self:GetFrameRef('GamePadButtons')
-      if GamePad and GamePad:GetAttribute("Mouseover") and UnitExists("mouseover") then
-         local slot = self:GetAttribute("action")
-         if not slot then
-            local page = self:GetAttribute("actionpage")
-            local idx = self:GetAttribute("slotIndex")
-            if page and idx then
-               slot = idx + ((page - 1) * 12)
+      local editMode = GamePad and GamePad:GetAttribute("EditMode")
+      if not editMode then
+         local GroupNav = self:GetFrameRef('GroupNavigator')
+         local hasMouseover = GamePad and GamePad:GetAttribute("Mouseover")
+            and UnitExists("mouseover")
+         local hasSoft = GroupNav and (GroupNav:GetAttribute("soft_state") or 0) > 0
+
+         if hasMouseover or hasSoft then
+            local slot = self:GetAttribute("action")
+            if not slot then
+               local page = self:GetAttribute("actionpage")
+               local idx = self:GetAttribute("slotIndex")
+               if page and idx then
+                  slot = idx + ((page - 1) * 12)
+               end
             end
-         end
-         if slot then
-            local actionType, id = GetActionInfo(slot)
+
             local helpful, harmful = false, false
-            if actionType == "spell" and id then
-               helpful = IsSpellHelpful(id)
-               harmful = IsSpellHarmful(id)
-            elseif actionType == "item" and id then
-               helpful = IsHelpfulItem(id)
-               harmful = IsHarmfulItem(id)
+            if slot then
+               local actionType, id = GetActionInfo(slot)
+               if actionType == "spell" and id then
+                  helpful = IsSpellHelpful(id)
+                  harmful = IsSpellHarmful(id)
+               elseif actionType == "item" and id then
+                  helpful = IsHelpfulItem(id)
+                  harmful = IsHarmfulItem(id)
+               end
             end
-            if (helpful and PlayerCanAssist("mouseover"))
-               or (harmful and PlayerCanAttack("mouseover"))
+
+            if hasMouseover and ((helpful and PlayerCanAssist("mouseover"))
+               or (harmful and PlayerCanAttack("mouseover")))
             then
                unit = "mouseover"
+            elseif hasSoft and slot then
+               unit = GroupNav:RunAttribute("ResolveSoftAction", slot, helpful)
             end
          end
       end
