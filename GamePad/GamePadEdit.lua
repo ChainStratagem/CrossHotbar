@@ -226,8 +226,7 @@ end
 function GamePadEditMixin:UpdateEditCancelActive(isPickup)
    local inEditMode = self:GetAttribute("EditMode") and true or false
    if isPickup == nil then
-      isPickup = self.editBinding ~= nil
-         and (self.editBinding.bindType == BINDTYPE.PICKUP or self.editBinding.isDisplaced)
+      isPickup = self.editBinding ~= nil and self.editBinding.bindType == BINDTYPE.PICKUP
    end
    local isBlizzardBind = self:IsEditSyncActive()
    local paletteAllowed = inEditMode and not isBlizzardBind
@@ -294,8 +293,7 @@ function GamePadEditMixin:EditMode(enable)
 end
 
 function GamePadEditMixin:SetEditIcon(bindingInfo)
-   local isPickup = bindingInfo ~= nil
-      and (bindingInfo.bindType == BINDTYPE.PICKUP or bindingInfo.isDisplaced)
+   local isPickup = bindingInfo ~= nil and bindingInfo.bindType == BINDTYPE.PICKUP
    self:UpdateEditCancelActive(isPickup)
    if bindingInfo then
       if bindingInfo.bindType == BINDTYPE.ITEM then
@@ -530,9 +528,7 @@ function GamePadEditMixin:ConfirmDialog(message, confirmText, onConfirm, cancelT
 end
 
 -- begin: EditBinding helpers
-local EditOps = {}
-
-function EditOps.PickupBinding(binding)
+local function PickupEditBinding(binding)
    local bt = binding.bindType
    if bt == BINDTYPE.ITEM then
       C_Item.PickupItem(binding.itemID)
@@ -555,56 +551,6 @@ function EditOps.PickupBinding(binding)
    end
    return false
 end
-
-function EditOps.CaptureSlot(slotID)
-   local actionType, id, subType = GetActionInfo(slotID)
-   if actionType == "spell" and id then
-      return { bindType = BINDTYPE.SPELL, spellID = id, isDisplaced = true }
-   elseif actionType == "item" and id then
-      return { bindType = BINDTYPE.ITEM, itemID = id, isDisplaced = true }
-   elseif actionType == "macro" then
-      local macroIndex = nil
-      if not subType or subType == "" then
-         macroIndex = id
-      else
-         local macroName = GetActionText(slotID)
-         if macroName and macroName ~= "" then
-            macroIndex = GetMacroIndexByName(macroName)
-         end
-      end
-      if macroIndex and macroIndex > 0 then
-         return { bindType = BINDTYPE.MACRO, macroIndex = macroIndex, isDisplaced = true }
-      end
-   elseif actionType == "equipmentset" and id then
-      local setID = C_EquipmentSet and C_EquipmentSet.GetEquipmentSetID
-         and C_EquipmentSet.GetEquipmentSetID(id)
-      if setID then
-         return { bindType = BINDTYPE.EQUIP, setID = setID, isDisplaced = true }
-      end
-   elseif actionType == "outfit" and id ~= nil then
-      return { bindType = BINDTYPE.OUTFIT, outfitID = id, isDisplaced = true }
-   end
-   return nil
-end
-
-function EditOps.RestoreCursor(gp, wasCursor)
-   if wasCursor or not gp.ApplyGamePadCursorControl then
-      return
-   end
-   local function syncOff()
-      if not gp.GamePadMouseMode and not gp.GamePadLookHold
-         and not gp.CameraLookOff and not SpellIsTargeting()
-      then
-         gp:ApplyGamePadCursorControl(false)
-      end
-   end
-   syncOff()
-   C_Timer.After(0, function()
-      if gp:GetAttribute("EditMode") then
-         syncOff()
-      end
-   end)
-end
 -- end: EditBinding helpers
 
 function GamePadEditMixin:EditBinding(slotID)
@@ -612,36 +558,20 @@ function GamePadEditMixin:EditBinding(slotID)
       return
    end
 
-   local wasCursor = self.IsGamePadCursorActive and self:IsGamePadCursorActive() or false
-
    if self.editBinding then
       if self.editBinding.bindType ~= BINDTYPE.PICKUP then
-         local occupied = HasAction(slotID)
-         local captured = occupied and EditOps.CaptureSlot(slotID) or nil
-
-         if EditOps.PickupBinding(self.editBinding) then
-            if occupied and not captured then
-               -- Exotic slot (flyout/mount/pet): read icon before PlaceAction overwrites it
-               -- and keep the displaced action on WoW's cursor until placed or cancelled.
+         if PickupEditBinding(self.editBinding) then
+            if HasAction(slotID) then
                self.editBinding = {
                   bindType = BINDTYPE.PICKUP,
                   slotIndex = slotID
                }
                self:SetEditIcon(self.editBinding)
-               PlaceAction(slotID)
             else
-               PlaceAction(slotID)
-               ClearCursor()
-               if captured then
-                  self.editBinding = captured
-                  self:GPPlaySound(1186)
-                  self:SetEditIcon(self.editBinding)
-               else
-                  self.editBinding = nil
-                  self:SetEditIcon(nil)
-               end
+               self.editBinding = nil
+               self:SetEditIcon(nil)
             end
-            EditOps.RestoreCursor(self, wasCursor)
+            PlaceAction(slotID)
          end
       else
          if HasAction(slotID) then
@@ -649,7 +579,6 @@ function GamePadEditMixin:EditBinding(slotID)
                self.editBinding.slotIndex = slotID
                self:SetEditIcon(self.editBinding)
                PlaceAction(slotID)
-               EditOps.RestoreCursor(self, wasCursor)
             else
                if slotID ~= self.editBinding.slotIndex then
                   PickupAction(self.editBinding.slotIndex)
@@ -658,7 +587,6 @@ function GamePadEditMixin:EditBinding(slotID)
                   ClearCursor()
                   self.editBinding = nil
                   self:SetEditIcon(nil)
-                  EditOps.RestoreCursor(self, wasCursor)
                else
                   self:ConfirmDialog(
                      locale.WXHB_EDIT_DELETE_CONFIRM,
@@ -668,14 +596,12 @@ function GamePadEditMixin:EditBinding(slotID)
                         ClearCursor()
                         self.editBinding = nil
                         self:SetEditIcon(nil)
-                        EditOps.RestoreCursor(self, wasCursor)
                      end,
                      locale.COMMON_CANCEL,
                      function()
                         ClearCursor()
                         self.editBinding = nil
                         self:SetEditIcon(nil)
-                        EditOps.RestoreCursor(self, wasCursor)
                      end
                   )
                end
@@ -693,7 +619,6 @@ function GamePadEditMixin:EditBinding(slotID)
                self.editBinding = nil
                self:SetEditIcon(nil)
             end
-            EditOps.RestoreCursor(self, wasCursor)
          end
       end
    else
