@@ -116,9 +116,11 @@ function Roster.Update(nav, allowSlowFallback)
 end
 -- end: Roster helpers
 
--- begin: SlotRange helpers
+-- begin: SlotCache helpers
 -- Used by: OnEvent, ApplyConfig
-local SlotRange = {}
+local SlotCache = {}
+
+local SOFT_MACRO_MARKER = "@CHBSOFT"
 
 local function IsNoRangeActionSlot(slot)
    if not HasAction(slot) then
@@ -131,26 +133,103 @@ local function IsNoRangeActionSlot(slot)
    return false
 end
 
-function SlotRange.UpdateSlot(nav, slot)
+local function CompileSoftMacro(slot)
+   if not HasAction(slot) then
+      return nil
+   end
+   local actionType, id, subType = GetActionInfo(slot)
+   if actionType ~= "macro" then
+      return nil
+   end
+
+   local body = nil
+   if (not subType or subType == "") and type(id) == "number" and id > 0 then
+      local _, _, macroBody = GetMacroInfo(id)
+      body = macroBody
+   end
+   if not body and GetActionText then
+      local macroName = GetActionText(slot)
+      if macroName and macroName ~= "" then
+         local macroIndex = GetMacroIndexByName and GetMacroIndexByName(macroName)
+         if macroIndex and macroIndex > 0 then
+            local _, _, macroBody = GetMacroInfo(macroIndex)
+            body = macroBody
+         else
+            local _, _, macroBody = GetMacroInfo(macroName)
+            body = macroBody
+         end
+      end
+   end
+
+   if not body or body == "" or not body:lower():find("@chbsoft", 1, true) then
+      return nil
+   end
+
+   local replaced = 0
+   local invalid = false
+   local normalized = body:gsub("%[([^%]]*)%]", function(inner)
+      if inner:find("%[", 1, true) then
+         if inner:lower():find("@chbsoft", 1, true) then
+            invalid = true
+         end
+         return "[" .. inner .. "]"
+      end
+
+      local innerReplaced = 0
+      local padded = inner .. " "
+      local out = padded:gsub("@[Cc][Hh][Bb][Ss][Oo][Ff][Tt]([^%a_])", function(trail)
+         innerReplaced = innerReplaced + 1
+         return SOFT_MACRO_MARKER .. trail
+      end)
+      out = out:sub(1, -2)
+
+      if innerReplaced > 0 then
+         local testExpr = "[" .. out:gsub(SOFT_MACRO_MARKER, "@player") .. "]1;0"
+         local ok, parsed = pcall(SecureCmdOptionParse, testExpr)
+         if not ok or (parsed ~= "1" and parsed ~= "0") then
+            invalid = true
+         end
+         replaced = replaced + innerReplaced
+      end
+      return "[" .. out .. "]"
+   end)
+
+   if invalid or replaced == 0 then
+      return nil
+   end
+   return normalized
+end
+
+function SlotCache.UpdateSlot(nav, slot)
    if InCombatLockdown() or not slot or slot <= 0 then return end
    if not nav.slotNoRange then
       nav.slotNoRange = {}
    end
+   if not nav.slotSoftMacro then
+      nav.slotSoftMacro = {}
+   end
+
    local noRange = IsNoRangeActionSlot(slot)
    if nav.slotNoRange[slot] ~= noRange then
       nav.slotNoRange[slot] = noRange
       nav:SetAttribute("slot_no_range_" .. slot, noRange or nil)
    end
+
+   local softMacro = CompileSoftMacro(slot)
+   if nav.slotSoftMacro[slot] ~= softMacro then
+      nav.slotSoftMacro[slot] = softMacro
+      nav:SetAttribute("slot_soft_macro_" .. slot, softMacro)
+   end
 end
 
-function SlotRange.RefreshAll(nav)
+function SlotCache.RefreshAll(nav)
    if InCombatLockdown() then return end
    local maxSlot = addon:IsForever() and 360 or 180
    for slot = 1, maxSlot do
-      SlotRange.UpdateSlot(nav, slot)
+      SlotCache.UpdateSlot(nav, slot)
    end
 end
--- end: SlotRange helpers
+-- end: SlotCache helpers
 
 local GroupNavigatorMixin = {
    SoftTargetFrame = nil,
@@ -172,6 +251,7 @@ function GroupNavigatorMixin:OnLoad()
    self:RegisterEvent("PLAYER_TARGET_CHANGED")
    self:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
    self:RegisterEvent("SPELLS_CHANGED")
+   self:RegisterEvent("UPDATE_MACROS")
    Handlers.Install(self)
 
    addon:AddApplyCallback(GenerateClosure(self.ApplyConfig, self))
@@ -204,16 +284,16 @@ function GroupNavigatorMixin:OnEvent(event, ...)
       Roster.Update(self)
    elseif event == "PLAYER_REGEN_ENABLED" then
       Roster.Update(self)
-      SlotRange.RefreshAll(self)
+      SlotCache.RefreshAll(self)
    elseif event == "ACTIONBAR_SLOT_CHANGED" then
       local slot = ...
       if slot and slot > 0 then
-         SlotRange.UpdateSlot(self, slot)
+         SlotCache.UpdateSlot(self, slot)
       else
-         SlotRange.RefreshAll(self)
+         SlotCache.RefreshAll(self)
       end
-   elseif event == "SPELLS_CHANGED" then
-      SlotRange.RefreshAll(self)
+   elseif event == "SPELLS_CHANGED" or event == "UPDATE_MACROS" then
+      SlotCache.RefreshAll(self)
    elseif event == "PLAYER_ENTERING_WORLD" then
       local isInitialLogin, isReloadingUi = ...
       Roster.ClearSoftStateOOC(self)
@@ -222,7 +302,7 @@ function GroupNavigatorMixin:OnEvent(event, ...)
          ChatFrame1EditBox:SetAltArrowKeyMode(false)
       end
       Roster.Update(self, true)
-      SlotRange.RefreshAll(self)
+      SlotCache.RefreshAll(self)
       -- Follow-up pass for third-party/compact unit frames that finish layout
       -- asynchronously after PLAYER_ENTERING_WORLD (do not hide SoftTargetFrame
       -- here so early navigation isn't cleared).
@@ -322,7 +402,7 @@ function GroupNavigatorMixin:ApplyConfig()
    self.RaidIsVertical = (config.Interface.UnitRaidOrientation == "VERTICAL")
 
    Roster.Update(self)
-   SlotRange.RefreshAll(self)
+   SlotCache.RefreshAll(self)
    self:UpdateSoftTargetHighlight()
 end
 
