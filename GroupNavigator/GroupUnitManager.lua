@@ -49,12 +49,17 @@ local FLAT_RAID_PREFIXES = {
 local PARTY_PREFIXES = {
    "Grid2LayoutHeader1UnitButton",
    "ElvUF_PartyGroup1UnitButton",
+   "ERFPartyHeaderUnitButton",
    "ERFGroupHeader1UnitButton",
    "ERFFlatHeaderUnitButton",
    "EQOLUFPartyHeaderUnitButton",
    "SUFHeaderpartyUnitButton",
    "CellPartyFrameHeaderUnitButton",
    "CompactPartyFrameMember",
+}
+
+local PARTY_SELF_FRAMES = {
+   ERFPartyHeaderUnitButton = "ERFPartySelfButton",
 }
 
 local function CompareByCoords(a, b)
@@ -250,6 +255,12 @@ function Collectors.CollectPartyFrames(ctx, inParty)
 
    if inParty then
       for _, prefix in ipairs(PARTY_PREFIXES) do
+         local selfName = PARTY_SELF_FRAMES[prefix]
+         local selfFrame = selfName and _G[selfName]
+         if Collectors.IsVisibleOnScreen(selfFrame) and selfFrame:GetAttribute("unit") then
+            chosenPrefix = prefix
+            break
+         end
          for j = 1, 5 do
             local frame = _G[prefix .. j]
             if Collectors.IsVisibleOnScreen(frame) and frame:GetAttribute("unit") then
@@ -274,7 +285,10 @@ function Collectors.CollectPartyFrames(ctx, inParty)
    else
       -- Solo pre-registration so a 5-man created mid-combat is immediately navigable
       for _, prefix in ipairs(PARTY_PREFIXES) do
-         if prefix ~= "CompactPartyFrameMember" and _G[prefix .. 1] then
+         local selfName = PARTY_SELF_FRAMES[prefix]
+         if prefix ~= "CompactPartyFrameMember"
+            and (_G[prefix .. 1] or (selfName and _G[selfName]))
+         then
             chosenPrefix = prefix
             break
          end
@@ -295,12 +309,45 @@ function Collectors.CollectPartyFrames(ctx, inParty)
    end
 
    if chosenPrefix then
+      local selfName = PARTY_SELF_FRAMES[chosenPrefix]
+      local selfFrame = selfName and _G[selfName]
       local maxCount = 0
-      for j = 1, 5 do
-         local frame = _G[chosenPrefix .. j]
-         if frame then
+      if selfFrame then
+         local visible = {}
+         local hidden = {}
+         local function addPartyCandidate(frame)
+            if not frame then return end
+            local left, top = frame:GetLeft(), frame:GetTop()
+            if Collectors.IsVisibleOnScreen(frame) and left and top then
+               table.insert(visible, {
+                  frame = frame,
+                  x = math.floor(left + 0.5),
+                  y = math.floor(top + 0.5),
+               })
+            else
+               table.insert(hidden, frame)
+            end
+         end
+         addPartyCandidate(selfFrame)
+         for j = 1, 5 do
+            addPartyCandidate(_G[chosenPrefix .. j])
+         end
+         table.sort(visible, CompareByCoords)
+         for _, item in ipairs(visible) do
+            maxCount = maxCount + 1
+            Collectors.RegisterFrameRef(ctx, "1_" .. maxCount, item.frame)
+         end
+         for _, frame in ipairs(hidden) do
             maxCount = maxCount + 1
             Collectors.RegisterFrameRef(ctx, "1_" .. maxCount, frame)
+         end
+      else
+         for j = 1, 5 do
+            local frame = _G[chosenPrefix .. j]
+            if frame then
+               maxCount = maxCount + 1
+               Collectors.RegisterFrameRef(ctx, "1_" .. maxCount, frame)
+            end
          end
       end
       ctx.nav:SetAttribute("group_count_1", maxCount)
@@ -340,8 +387,11 @@ function Collectors.CheckFallbackFrame(frame, candidates, seenFrames, seenUnits)
    end
 
    local name = frame:GetName() or ""
+   local lowerName = name:lower()
    if name:find("NamePlate") or name:find("Target") or name:find("Focus")
-      or name:find("Tank") or name:find("Assist") or name:find("PlayerFrame")
+      or name:find("Tank") or name:find("Assist")
+      or (lowerName:find("player")
+         and not (lowerName:find("party") or lowerName:find("raid") or lowerName:find("group")))
    then
       return
    end

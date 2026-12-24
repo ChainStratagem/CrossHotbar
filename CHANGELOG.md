@@ -1,5 +1,19 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.36-release
+* Added Soft and Sticky targeting modes for party and raid navigation.
+   * Choose Hard, Sticky, or Soft under Interface settings (defaults to Hard).
+   * Route helpful spells to the highlighted ally without changing target.
+   * Harmful spells and self-only buffs stay on your hard target or yourself.
+   * Soft mimics FFXIV by snapping back after casting a helpful spell.
+   * Sticky holds the highlight until confirmed (Interact) or cancelled.
+   * Added a Soft highlight color option alongside Active and Inactive.
+* Added @chbsoft macro conditional support for Soft and Sticky targeting.
+   * Use [@chbsoft,help,nodead][] to target mouseover, Soft/Sticky, or target.
+* Added direct support for Ellesmere party frames and its separate self frame.
+   * Improved fallback detection to ignore standalone addon Player frames.
+* Fixed a conflict with ConsolePort enabling cursor mode in Hotbar Edit Mode.
+
 ## Crosshotbar-1.0.35-release
 * Fixed ConsolePort overriding CrossHotbar's unmodified gamepad actions.
    * Restores face and menu bindings after login, reload, or zoning.
