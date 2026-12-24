@@ -470,7 +470,7 @@ local function InitGroupNavigator()
 
    if addon.Crosshotbar and addon.Crosshotbar.RegisterHotbarButtons then
       addon.Crosshotbar:RegisterHotbarButtons(function(button)
-         SecureHandlerSetFrameRef(button, "GroupNavigator", GroupNavigator)
+         Handlers.RegisterHotbarButton(GroupNavigator, button)
       end)
    end
 end

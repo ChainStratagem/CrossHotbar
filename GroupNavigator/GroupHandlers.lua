@@ -482,3 +482,48 @@ function Handlers.Install(nav)
    nav:SetAttributeNoHandler("ApplyTargetFrame", APPLY_TARGET_FRAME_SNIPPET)
    nav:SetAttributeNoHandler("processGroups", PROCESS_GROUPS_SNIPPET)
 end
+
+-- begin: RegisterHotbarButton helpers
+local SOFT_TARGET_NOTIFIER_SNIPPET = [[
+   local slot, hasMouseover = ...
+   local GroupNav = self:GetFrameRef("GroupNavigator")
+   if not GroupNav then
+      return
+   end
+
+   local hasSoft = (GroupNav:GetAttribute("soft_state") or 0) > 0
+   local softMacro = GroupNav:GetAttribute("slot_soft_macro_" .. slot)
+
+   if softMacro then
+      local macroTarget = "target"
+      if hasMouseover and PlayerCanAssist("mouseover") then
+         macroTarget = "mouseover"
+      elseif hasSoft then
+         local resolved = GroupNav:RunAttribute("ResolveSoftAction", slot, true)
+         if resolved then
+            macroTarget = resolved
+         end
+      end
+      self:SetAttribute("type", "macro")
+      self:SetAttribute("macrotext", gsub(softMacro, "@CHBSOFT", "@" .. macroTarget))
+   elseif hasSoft then
+      local actionType, id = GetActionInfo(slot)
+      local helpful = false
+      if actionType == "spell" and id then
+         helpful = IsSpellHelpful(id)
+      elseif actionType == "item" and id then
+         helpful = IsHelpfulItem(id)
+      end
+
+      local unit = GroupNav:RunAttribute("ResolveSoftAction", slot, helpful)
+      if unit then
+         self:SetAttribute("unit", unit)
+      end
+   end
+]]
+-- end: RegisterHotbarButton helpers
+
+function Handlers.RegisterHotbarButton(nav, button)
+   SecureHandlerSetFrameRef(button, "GroupNavigator", nav)
+   button:SetAttribute("SoftTargetNotifier", SOFT_TARGET_NOTIFIER_SNIPPET)
+end

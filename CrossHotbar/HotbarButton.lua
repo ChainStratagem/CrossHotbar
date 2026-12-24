@@ -130,7 +130,7 @@ local ON_CLICK_SNIPPET = [[
    end
 ]]
 
--- Block action for drag and drop, and resolve mouseover / soft-target casting.
+-- Block action for drag and drop, reset transient attributes, and run hooks.
 local PRE_CLICK_SNIPPET = [[
    local dragBlock = down and IsShiftKeyDown() and self:IsUnderMouse(false)
    if dragBlock then
@@ -141,66 +141,31 @@ local PRE_CLICK_SNIPPET = [[
    if self:GetAttribute("macrotext") ~= nil then
       self:SetAttribute("macrotext", nil)
    end
+   self:SetAttribute("unit", nil)
 
-   local unit = nil
-   if down and not dragBlock then
-      local GamePad = self:GetFrameRef('GamePadButtons')
-      local editMode = GamePad and GamePad:GetAttribute("EditMode")
-      if not editMode then
-         local GroupNav = self:GetFrameRef('GroupNavigator')
-         local hasMouseover = GamePad and GamePad:GetAttribute("Mouseover")
-            and UnitExists("mouseover")
-         local hasSoft = GroupNav and (GroupNav:GetAttribute("soft_state") or 0) > 0
-
-         local slot = self:GetAttribute("action")
-         if not slot then
-            local page = self:GetAttribute("actionpage")
-            local idx = self:GetAttribute("slotIndex")
-            if page and idx then
-               slot = idx + ((page - 1) * 12)
-            end
-         end
-
-         local softMacro = slot and GroupNav
-            and GroupNav:GetAttribute("slot_soft_macro_" .. slot)
-
-         if softMacro then
-            local macroTarget = "target"
-            if hasMouseover and PlayerCanAssist("mouseover") then
-               macroTarget = "mouseover"
-            elseif hasSoft then
-               local resolved = GroupNav:RunAttribute("ResolveSoftAction", slot, true)
-               if resolved then
-                  macroTarget = resolved
-               end
-            end
-            self:SetAttribute("type", "macro")
-            self:SetAttribute("macrotext", gsub(softMacro, "@CHBSOFT", "@" .. macroTarget))
-         elseif (hasMouseover or hasSoft) and slot then
-            local actionType, id = GetActionInfo(slot)
-            local helpful, harmful = false, false
-            if actionType == "spell" and id then
-               helpful = IsSpellHelpful(id)
-               harmful = IsSpellHarmful(id)
-            elseif actionType == "item" and id then
-               helpful = IsHelpfulItem(id)
-               harmful = IsHarmfulItem(id)
-            end
-
-            if hasMouseover and ((helpful and PlayerCanAssist("mouseover"))
-               or (harmful and PlayerCanAttack("mouseover")))
-            then
-               unit = "mouseover"
-            elseif hasSoft then
-               unit = GroupNav:RunAttribute("ResolveSoftAction", slot, helpful)
-            end
+   local slot = nil
+   if down then
+      slot = self:GetAttribute("action")
+      if not slot then
+         local page = self:GetAttribute("actionpage")
+         local idx = self:GetAttribute("slotIndex")
+         if page and idx then
+            slot = idx + ((page - 1) * 12)
          end
       end
    end
-   self:SetAttribute("unit", unit)
 
+   local hasMouseover = false
    if self:GetAttribute("PreClickNotifier") ~= nil then
-      self:RunAttribute("PreClickNotifier", down)
+      hasMouseover = self:RunAttribute("PreClickNotifier", down, slot)
+   end
+
+   if down and not dragBlock and slot
+      and self:GetAttribute("type") ~= nil
+      and self:GetAttribute("unit") == nil
+      and self:GetAttribute("SoftTargetNotifier") ~= nil
+   then
+      self:RunAttribute("SoftTargetNotifier", slot, hasMouseover)
    end
 ]]
 -- end: Create helpers

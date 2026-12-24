@@ -174,22 +174,42 @@ function GamePadButtonsMixin:RegisterClickNotifiers()
       button:SetAttribute("ClickNotifier", ClickNotifier)
 
       local PreClickNotifier = [[
-         local down = ...
-         if down then
-            local GamePadButtons = self:GetFrameRef('GamePadButtons')
-            local editmode = GamePadButtons:GetAttribute("EditMode")
-            if editmode then
-               local slotID = self:GetAttribute("action")
-               if not slotID then
-                  local page = self:GetAttribute("actionpage")
-                  local idx = self:GetAttribute("slotIndex") or 1
-                  slotID = idx + ((page - 1) * 12)
-               end
-               GamePadButtons:CallMethod("EditBinding", slotID)
-               self:SetAttribute("type", nil)
-               return
-            end
+         local down, slot = ...
+         if not down then
+            return false
          end
+         local GamePadButtons = self:GetFrameRef('GamePadButtons')
+         if not GamePadButtons then
+            return false
+         end
+         if GamePadButtons:GetAttribute("EditMode") then
+            if slot then
+               GamePadButtons:CallMethod("EditBinding", slot)
+            end
+            self:SetAttribute("type", nil)
+            return false
+         end
+         if self:GetAttribute("type") == nil or not slot then
+            return false
+         end
+         if GamePadButtons:GetAttribute("Mouseover") and UnitExists("mouseover") then
+            local actionType, id = GetActionInfo(slot)
+            local helpful, harmful = false, false
+            if actionType == "spell" and id then
+               helpful = IsSpellHelpful(id)
+               harmful = IsSpellHarmful(id)
+            elseif actionType == "item" and id then
+               helpful = IsHelpfulItem(id)
+               harmful = IsHarmfulItem(id)
+            end
+            if (helpful and PlayerCanAssist("mouseover"))
+               or (harmful and PlayerCanAttack("mouseover"))
+            then
+               self:SetAttribute("unit", "mouseover")
+            end
+            return true
+         end
+         return false
       ]]
       button:SetAttribute("PreClickNotifier", PreClickNotifier)
    end
