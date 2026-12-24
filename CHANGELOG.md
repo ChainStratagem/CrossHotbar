@@ -13,6 +13,7 @@
 * Added direct support for Ellesmere party frames and its separate self frame.
    * Improved fallback detection to ignore standalone addon Player frames.
 * Fixed a conflict with ConsolePort enabling cursor mode in Hotbar Edit Mode.
+* Fixed D-Pad and stick bindings overriding Blizzard Radial and UI menus.
 
 ## Crosshotbar-1.0.35-release
 * Fixed ConsolePort overriding CrossHotbar's unmodified gamepad actions.

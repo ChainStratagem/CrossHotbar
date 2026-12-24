@@ -576,6 +576,13 @@ function GamePadButtonsMixin:AddResetButtonState()
       self:SetAttribute("state-trigger", 4)
       self:SetAttribute("state-shoulder", 4)
       self:SetAttribute("state-paddle", 4)
+
+      local Crosshotbar = self:GetFrameRef('Crosshotbar')
+      if Crosshotbar ~= nil then
+         Crosshotbar:RunAttribute("SetTriggerState", 4, 0)
+         Crosshotbar:SetAttribute("state-shoulder", 4)
+         Crosshotbar:SetAttribute("state-paddle", 4)
+      end
    ]])
 end
 

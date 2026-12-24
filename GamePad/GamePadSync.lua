@@ -722,12 +722,12 @@ function GamePadSyncMixin:UpdateFocusState(force)
          end
       ]])
    else
+      self:SetAttribute("FocusState", false)
       self:Execute([[
          if self:GetAttribute('ResetButtonState') then
             self:RunAttribute('ResetButtonState')
          end
       ]])
-      self:SetAttribute("FocusState", false)
    end
    if self.syncBackend == "CONSOLEPORT" then
       ConsolePortSync.SyncCVars(self, activeFocus, modalOpen)
