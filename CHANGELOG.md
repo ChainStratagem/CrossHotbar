@@ -10,17 +10,19 @@
    * Added a Soft highlight color option alongside Active and Inactive.
 * Added @chbsoft macro conditional support for Soft and Sticky targeting.
    * Use [@chbsoft,help,nodead][] to target mouseover, Soft/Sticky, or target.
-* Added a GamePad Status dialog under Actions and GamePad settings.
+* Added a GamePad Status dialog under Actions settings.
+   * Press any button or mapped key to verify what WoW receives.
    * Shows active device info, VID:PID, button style, raw counts, and battery.
-   * Press any button to verify which WoW PAD binding your controller sends.
-   * Displays current CrossHotbar slot assignments and resets on device swaps.
-   * Controller-only chords: L1+Circle closes and L1+Triangle resets.
+   * Displays assigned CrossHotbar buttons and resets on device swaps.
 * Added direct support for Ellesmere party frames and its separate self frame.
    * Improved fallback detection to ignore standalone addon Player frames.
 * Fixed the GamePad settings Device dropdown showing blank device names.
-* Fixed a conflict with ConsolePort enabling cursor mode in Hotbar Edit Mode.
 * Fixed D-Pad and stick bindings overriding Blizzard Radial and UI menus.
 * Saved bar position in SavedVariables so disabling the addon won't reset it.
+* Fixed several ConsolePort compatibility issues.
+   * Prevented ConsolePort from enabling cursor mode in Hotbar Edit Mode.
+   * Prevented brief ConsolePort cursor flickers from dropping held triggers.
+   * Cleared stick and modifier actions while ConsolePort menus are open.
 
 ## Crosshotbar-1.0.35-release
 * Fixed ConsolePort overriding CrossHotbar's unmodified gamepad actions.

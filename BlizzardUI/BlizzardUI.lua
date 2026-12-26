@@ -625,11 +625,14 @@ function BlizzardUI:Refresh(resetIndex, preserveFocus)
          frame:SetAttribute("oocModal", modalBlocked)
          frame:SetAttribute("oocActive", active)
          frame:SetAttribute("oocAux", wantAux)
-         if not navEnabled or modalBlocked or not active then
+         local hadBindings = frame:GetAttribute("hasBindings") and true or false
+         if (not navEnabled or modalBlocked or not active) and hadBindings then
             ClearOverrideBindings(frame)
             frame:SetAttribute("hasBindings", false)
          end
-         RequestBindingRefresh()
+         if navEnabled or prevEnabled or hadBindings then
+            RequestBindingRefresh()
+         end
       end
    end
 end

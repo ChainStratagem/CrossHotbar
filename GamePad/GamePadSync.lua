@@ -302,6 +302,30 @@ local function IgnoreFrameInConsolePort(frame, nodesOnly)
    end
 end
 
+-- ConsolePort frames (notably ConsolePortCursor and ConsolePortKeyboard) can
+-- briefly call Show() and immediately Hide() in the same frame while scanning
+-- for navigable UI nodes (e.g. right after combat ends or chat/LFG updates).
+-- Calling UpdateFocusState() synchronously in OnShow would run ResetButtonState
+-- and drop any physically held trigger to idle (triggerstate = 4). Coalesce
+-- OnShow/OnHide onto the next frame and skip the update if focus didn't change.
+local function ScheduleFocusUpdate(gp)
+   if gp.cpFocusUpdatePending then
+      return
+   end
+   gp.cpFocusUpdatePending = true
+   C_Timer.After(0, function()
+      gp.cpFocusUpdatePending = nil
+      if ForeverSync.IsActive() or InCombatLockdown() then
+         return
+      end
+      local wantFocus = not ConsolePortSync.IsCursorShown()
+      if wantFocus == (gp:HasFocus() and true or false) then
+         return
+      end
+      gp:UpdateFocusState()
+   end)
+end
+
 local function HookFocusFrame(gp, frame)
    if not frame or gp.cpHookedFrames[frame] or not frame.HookScript then
       return
@@ -309,7 +333,7 @@ local function HookFocusFrame(gp, frame)
    gp.cpHookedFrames[frame] = true
    local onChanged = function()
       if not ForeverSync.IsActive() then
-         gp:UpdateFocusState()
+         ScheduleFocusUpdate(gp)
       end
    end
    frame:HookScript("OnShow", onChanged)
@@ -603,6 +627,14 @@ end
 -- end: ModuleBindings helpers
 
 -- begin: ConfigSyncBindings helpers
+local function RefreshButtonState(gp)
+   gp:Execute([[
+      if self:GetAttribute("FocusState") and self:GetAttribute("RefreshButtonState") then
+         self:RunAttribute("RefreshButtonState")
+      end
+   ]])
+end
+
 local function CollectSyncBaseBindings(gp)
    local gamepadModeBindings = {}
    local baseActionBindings = {}
@@ -629,6 +661,7 @@ function GamePadSyncMixin:ConfigSyncBindings()
    ForeverSync.ApplyBindings(self, gamepadModeBindings)
 
    local needsModuleRefresh = false
+   local needsButtonRefresh = false
    if self.SyncBindingsFrame and not InCombatLockdown() then
       ClearOverrideBindings(self.SyncBindingsFrame)
       self.SyncBindingsFrame:SetAttribute("hasBindings", false)
@@ -647,12 +680,16 @@ function GamePadSyncMixin:ConfigSyncBindings()
       ConsolePortSync.ApplyBaseBindings(self, baseActionBindings)
       ConsolePortSync.DeferCVarSync(self)
       if self:HasFocus() then
-         needsModuleRefresh = true
+         needsButtonRefresh = true
       end
    end
 
-   if needsModuleRefresh and not InCombatLockdown() then
-      RefreshModuleBindings(self)
+   if not InCombatLockdown() then
+      if needsButtonRefresh then
+         RefreshButtonState(self)
+      elseif needsModuleRefresh then
+         RefreshModuleBindings(self)
+      end
    end
 end
 
@@ -664,7 +701,7 @@ function GamePadSyncMixin:SetEditSyncActive(enable)
       self.SyncBindingsFrame:SetAttribute("active", isEditActive and true or false)
       if isEditActive then
          RefreshModuleBindings(self)
-      else
+      elseif self.SyncBindingsFrame:GetAttribute("hasBindings") then
          ClearOverrideBindings(self.SyncBindingsFrame)
          self.SyncBindingsFrame:SetAttribute("hasBindings", false)
       end

@@ -33,6 +33,7 @@ local GAMEPAD_EVENTS = {
 
 local COLOR_GOLD  = "|cffffd100"
 local COLOR_GREEN = "|cff40ff60"
+local COLOR_CYAN  = "|cff80d0ff"
 local COLOR_RED   = "|cffff5050"
 local COLOR_MUTED = "|cff808590"
 
@@ -169,11 +170,8 @@ function GamePadStatusUI:UpdateCellVisual(cell)
       cell.bindText:SetTextColor(0.62, 0.65, 0.70)
    end
 
-   if slotInfo then
-      local slotLabel = slotInfo.icon ~= ""
-         and (slotInfo.icon .. " " .. COLOR_MUTED .. slotInfo.slot .. "|r")
-         or (COLOR_MUTED .. slotInfo.slot .. "|r")
-      cell.slotText:SetText(slotLabel)
+   if slotInfo and slotInfo.icon ~= "" then
+      cell.slotText:SetText(slotInfo.icon)
    else
       cell.slotText:SetText(COLOR_MUTED .. "-|r")
    end
@@ -191,20 +189,25 @@ function GamePadStatusUI:UpdateLastPressed()
    end
 
    local suffix = ""
-   if self.heldButtons[last] then
-      suffix = " " .. COLOR_GREEN .. locale.GAMEPAD_STATUS_HELD_TAG .. "|r"
-   end
-   if not dlg.cells[last] then
-      suffix = suffix .. " " .. COLOR_MUTED .. locale.GAMEPAD_STATUS_EXTRA_TAG .. "|r"
+   if self.lastPressedIsKey then
+      suffix = " " .. COLOR_CYAN .. locale.GAMEPAD_STATUS_KEY_TAG .. "|r"
+      if self.heldKeys[last] then
+         suffix = suffix .. " " .. COLOR_GREEN .. locale.GAMEPAD_STATUS_HELD_TAG .. "|r"
+      end
+   else
+      if self.heldButtons[last] then
+         suffix = " " .. COLOR_GREEN .. locale.GAMEPAD_STATUS_HELD_TAG .. "|r"
+      end
+      if not dlg.cells[last] then
+         suffix = suffix .. " " .. COLOR_MUTED .. locale.GAMEPAD_STATUS_EXTRA_TAG .. "|r"
+      end
    end
    dlg.lastValueText:SetText(COLOR_GOLD .. last .. "|r" .. suffix)
 
    local slotInfo = self.slotLookup[last]
-   if slotInfo then
-      local iconPart = slotInfo.icon ~= "" and (slotInfo.icon .. " ") or ""
+   if slotInfo and slotInfo.icon ~= "" then
       dlg.lastSlotText:SetText(
-         COLOR_MUTED .. locale.GAMEPAD_STATUS_BOUND_TO .. "|r "
-            .. iconPart .. "|cffffffff" .. slotInfo.slot .. "|r"
+         COLOR_MUTED .. locale.GAMEPAD_STATUS_BOUND_TO .. "|r " .. slotInfo.icon
       )
    else
       dlg.lastSlotText:SetText(
@@ -229,7 +232,9 @@ function GamePadStatusUI:UpdateDeviceInfo()
       if self.lastDeviceKey and self.lastDeviceKey ~= deviceKey then
          wipe(self.detectedButtons)
          wipe(self.heldButtons)
+         wipe(self.heldKeys)
          self.lastPressed = nil
+         self.lastPressedIsKey = false
          deviceChanged = true
       end
       self.lastDeviceKey = deviceKey
@@ -348,7 +353,9 @@ end
 function GamePadStatusUI:ResetDetected()
    wipe(self.detectedButtons)
    wipe(self.heldButtons)
+   wipe(self.heldKeys)
    self.lastPressed = nil
+   self.lastPressedIsKey = false
    self:Refresh()
 end
 
@@ -364,8 +371,10 @@ function GamePadStatusUI:CreateDialog()
    self.dialog = dlg
    self.detectedButtons = {}
    self.heldButtons = {}
+   self.heldKeys = {}
    self.slotLookup = {}
    self.lastPressed = nil
+   self.lastPressedIsKey = false
    self.lastDeviceKey = nil
    dlg.cells = {}
 
@@ -495,7 +504,9 @@ function GamePadStatusUI:CreateDialog()
       local slotHdr = tableBox:CreateFontString(
          nil, "OVERLAY", "GameFontNormalSmall"
       )
-      slotHdr:SetPoint("RIGHT", tableBox, "TOPLEFT", colX + thisColW - 10, -HEADER_HEIGHT / 2)
+      slotHdr:SetWidth(48)
+      slotHdr:SetPoint("RIGHT", tableBox, "TOPLEFT", colX + thisColW - 8, -HEADER_HEIGHT / 2)
+      slotHdr:SetJustifyH("CENTER")
       slotHdr:SetText(locale.GAMEPAD_STATUS_COL_SLOT)
 
       for rowIdx, binding in ipairs(PAD_BINDING_COLUMNS[colIdx]) do
@@ -529,8 +540,9 @@ function GamePadStatusUI:CreateDialog()
          local slotText = cell:CreateFontString(
             nil, "OVERLAY", "GameFontHighlightSmall"
          )
-         slotText:SetPoint("RIGHT", cell, "RIGHT", -10, 0)
-         slotText:SetJustifyH("RIGHT")
+         slotText:SetWidth(48)
+         slotText:SetPoint("RIGHT", cell, "RIGHT", -8, 0)
+         slotText:SetJustifyH("CENTER")
          cell.slotText = slotText
 
          cell:SetScript("OnEnter", function(c)
@@ -549,13 +561,9 @@ function GamePadStatusUI:CreateDialog()
                string.format(locale.GAMEPAD_STATUS_TIP_STATUS, stateLabel), 1, 1, 1
             )
             local slotInfo = self.slotLookup[c.binding]
-            if slotInfo then
-               local iconPart = slotInfo.icon ~= "" and (slotInfo.icon .. " ") or ""
+            if slotInfo and slotInfo.icon ~= "" then
                GameTooltip:AddLine(
-                  string.format(
-                     locale.GAMEPAD_STATUS_TIP_SLOT,
-                     iconPart .. slotInfo.slot
-                  ),
+                  string.format(locale.GAMEPAD_STATUS_TIP_SLOT, slotInfo.icon),
                   1, 1, 1
                )
                GameTooltip:AddLine(
@@ -623,6 +631,7 @@ function GamePadStatusUI:CreateDialog()
       end
       self.detectedButtons[button] = true
       self.lastPressed = button
+      self.lastPressedIsKey = false
       local cell = selfDlg.cells[button]
       if cell then
          self:UpdateCellVisual(cell)
@@ -637,7 +646,33 @@ function GamePadStatusUI:CreateDialog()
       if cell then
          self:UpdateCellVisual(cell)
       end
-      if self.lastPressed == button then
+      if not self.lastPressedIsKey and self.lastPressed == button then
+         self:UpdateLastPressed()
+      end
+   end)
+
+   -- Keyboard capture: display mapped keys (e.g. Steam Input paddles) in the
+   -- Last Pressed strip without altering the 24-row native PAD* table.
+   dlg:EnableKeyboard(true)
+   dlg:SetScript("OnKeyDown", function(selfDlg, key)
+      if not InCombatLockdown() then
+         selfDlg:SetPropagateKeyboardInput(false)
+      end
+      if not key or key == "" then return end
+      if key == "ESCAPE" then
+         selfDlg:Hide()
+         return
+      end
+      self.heldKeys[key] = true
+      self.lastPressed = key
+      self.lastPressedIsKey = true
+      self:UpdateLastPressed()
+   end)
+
+   dlg:SetScript("OnKeyUp", function(selfDlg, key)
+      if not key or key == "" then return end
+      self.heldKeys[key] = nil
+      if self.lastPressedIsKey and self.lastPressed == key then
          self:UpdateLastPressed()
       end
    end)
@@ -672,6 +707,7 @@ function GamePadStatusUI:CreateDialog()
          selfDlg:UnregisterEvent(gpEvent)
       end
       wipe(self.heldButtons)
+      wipe(self.heldKeys)
       GameTooltip:Hide()
    end)
 

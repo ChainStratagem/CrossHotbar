@@ -30,4 +30,4 @@ A WXHB Cross Hotbar action bar and controller navigation addon inspired by Final
 - **Back Paddles & Steam Input:**
   - With native controller drivers (without Steam Input), supported controllers expose back paddles directly to WoW as `PADPADDLE1`–`PADPADDLE4`.
   - With **Steam Input** enabled, Steam emulates a standard XInput gamepad and cannot pass back paddles through as `PADPADDLE*`. Instead, map the paddles in Steam Input to unused keyboard keys (such as `[` and `]`, or `-` and `=`) and assign those same keys under **Actions → Binding** in CrossHotbar.
-  - Use **Actions → GamePad Status** (or **GamePad → GamePad Status**) to press buttons on your controller and verify which `PAD*` bindings WoW actually receives under your current driver or Steam Input profile.
+  - Use **Actions → GamePad Status** to press buttons or mapped keys on your controller and verify what WoW receives under your current driver or Steam Input profile.

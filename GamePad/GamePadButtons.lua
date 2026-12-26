@@ -563,8 +563,15 @@ function GamePadButtonsMixin:AddRefreshButtonState()
       else
          self:SetAttribute("state-trigger", triggerstate)
       end
-      self:SetAttribute("state-shoulder", shoulderstate)
-      self:SetAttribute("state-paddle", paddlestate)
+      if shoulderstate ~= 4
+         and (paddlestate == 4 or self:GetAttribute("modtype") == "shoulder")
+      then
+         self:SetAttribute("state-paddle", paddlestate)
+         self:SetAttribute("state-shoulder", shoulderstate)
+      else
+         self:SetAttribute("state-shoulder", shoulderstate)
+         self:SetAttribute("state-paddle", paddlestate)
+      end
    ]])
 end
 
@@ -576,6 +583,16 @@ function GamePadButtonsMixin:AddResetButtonState()
       self:SetAttribute("state-trigger", 4)
       self:SetAttribute("state-shoulder", 4)
       self:SetAttribute("state-paddle", 4)
+
+      local nbuttons = self:GetAttribute("NumModifierButtons") or 0
+      for i = 1, nbuttons do
+         local button = self:GetFrameRef("ModifierButton" .. i)
+         if button ~= nil and button:GetAttribute("hasBindings") then
+            button:ClearBindings()
+            button:SetAttribute("macrotext1", "")
+            button:SetAttribute("hasBindings", false)
+         end
+      end
 
       local Crosshotbar = self:GetFrameRef('Crosshotbar')
       if Crosshotbar ~= nil then

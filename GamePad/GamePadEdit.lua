@@ -261,8 +261,12 @@ end
 
 function GamePadEditMixin:EditMode(enable)
    if not InCombatLockdown() then
+      local current = self:GetAttribute("EditMode") and true or false
       if enable == nil then
-         enable = not self:GetAttribute("EditMode")         
+         enable = not current
+      end
+      if not enable and not current then
+         return
       end
       if enable then
          self:SetAttribute("EditMode", true)
