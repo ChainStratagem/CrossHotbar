@@ -594,6 +594,14 @@ function GamePadButtonsMixin:AddResetButtonState()
          end
       end
 
+      local nmodules = self:GetAttribute("NumBindingModules") or 0
+      for i = 1, nmodules do
+         local module = self:GetFrameRef("BindingModule" .. i)
+         if module ~= nil and module:GetAttribute("event-ncount") ~= nil then
+            module:SetAttribute("event-ncount", 0)
+         end
+      end
+
       local Crosshotbar = self:GetFrameRef('Crosshotbar')
       if Crosshotbar ~= nil then
          Crosshotbar:RunAttribute("SetTriggerState", 4, 0)
