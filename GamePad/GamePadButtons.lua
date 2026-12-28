@@ -1,5 +1,4 @@
 local ADDON, addon = ...
-local config = addon.Config
 
 -- begin: Pair button snippets
 -- Used by: CreatePairButton, CreateLeft*/CreateRight*Button
@@ -175,34 +174,47 @@ function GamePadButtonsMixin:RegisterClickNotifiers()
       button:SetAttribute("ClickNotifier", ClickNotifier)
 
       local PreClickNotifier = [[
-         local down = ...
-         if down then
-            local GamePadButtons = self:GetFrameRef('GamePadButtons')
-            local editmode = GamePadButtons:GetAttribute("EditMode")
-            if editmode then
-               local slotID = self:GetAttribute("action")
-               if not slotID then
-                  local page = self:GetAttribute("actionpage")
-                  local idx = self:GetAttribute("slotIndex") or 1
-                  slotID = idx + ((page - 1) * 12)
-               end
-               GamePadButtons:CallMethod("EditBinding", slotID)
-               self:SetAttribute("type", nil)
-               return
-            end
+         local down, slot = ...
+         if not down then
+            return false
          end
+         local GamePadButtons = self:GetFrameRef('GamePadButtons')
+         if not GamePadButtons then
+            return false
+         end
+         if GamePadButtons:GetAttribute("EditMode") then
+            if slot then
+               GamePadButtons:CallMethod("EditBinding", slot)
+            end
+            self:SetAttribute("type", nil)
+            return false
+         end
+         if self:GetAttribute("type") == nil or not slot then
+            return false
+         end
+         if GamePadButtons:GetAttribute("Mouseover") and UnitExists("mouseover") then
+            local actionType, id = GetActionInfo(slot)
+            local helpful, harmful = false, false
+            if actionType == "spell" and id then
+               helpful = IsSpellHelpful(id)
+               harmful = IsSpellHarmful(id)
+            elseif actionType == "item" and id then
+               helpful = IsHelpfulItem(id)
+               harmful = IsHarmfulItem(id)
+            end
+            if (helpful and PlayerCanAssist("mouseover"))
+               or (harmful and PlayerCanAttack("mouseover"))
+            then
+               self:SetAttribute("unit", "mouseover")
+            end
+            return true
+         end
+         return false
       ]]
       button:SetAttribute("PreClickNotifier", PreClickNotifier)
    end
       
    addon.Crosshotbar:RegisterHotbarButtons(RegisterFunc)
-end
-
-function GamePadButtonsMixin:RemoveEventHandler(frame)
-   frame:SetAttribute("event-ready", 0)
-   frame:SetAttribute("event-ncount", 0)
-   UnregisterAttributeDriver(frame, "event-ready")
-   frame:SetAttributeNoHandler("_onattributechanged", nil)
 end
 
 function GamePadButtonsMixin:CreatePairButton(ButtonName)
@@ -551,8 +563,15 @@ function GamePadButtonsMixin:AddRefreshButtonState()
       else
          self:SetAttribute("state-trigger", triggerstate)
       end
-      self:SetAttribute("state-shoulder", shoulderstate)
-      self:SetAttribute("state-paddle", paddlestate)
+      if shoulderstate ~= 4
+         and (paddlestate == 4 or self:GetAttribute("modtype") == "shoulder")
+      then
+         self:SetAttribute("state-paddle", paddlestate)
+         self:SetAttribute("state-shoulder", shoulderstate)
+      else
+         self:SetAttribute("state-shoulder", shoulderstate)
+         self:SetAttribute("state-paddle", paddlestate)
+      end
    ]])
 end
 
@@ -564,6 +583,31 @@ function GamePadButtonsMixin:AddResetButtonState()
       self:SetAttribute("state-trigger", 4)
       self:SetAttribute("state-shoulder", 4)
       self:SetAttribute("state-paddle", 4)
+
+      local nbuttons = self:GetAttribute("NumModifierButtons") or 0
+      for i = 1, nbuttons do
+         local button = self:GetFrameRef("ModifierButton" .. i)
+         if button ~= nil and button:GetAttribute("hasBindings") then
+            button:ClearBindings()
+            button:SetAttribute("macrotext1", "")
+            button:SetAttribute("hasBindings", false)
+         end
+      end
+
+      local nmodules = self:GetAttribute("NumBindingModules") or 0
+      for i = 1, nmodules do
+         local module = self:GetFrameRef("BindingModule" .. i)
+         if module ~= nil and module:GetAttribute("event-ncount") ~= nil then
+            module:SetAttribute("event-ncount", 0)
+         end
+      end
+
+      local Crosshotbar = self:GetFrameRef('Crosshotbar')
+      if Crosshotbar ~= nil then
+         Crosshotbar:RunAttribute("SetTriggerState", 4, 0)
+         Crosshotbar:SetAttribute("state-shoulder", 4)
+         Crosshotbar:SetAttribute("state-paddle", 4)
+      end
    ]])
 end
 

@@ -55,7 +55,19 @@ function GamePadLookMixin:ApplyGamePadCursorControl(enable)
 end
 
 function GamePadLookMixin:SetGamePadCursorControl(enable)
-   self.GamePadCursorEnabled = enable and true or false
+   local active = enable and true or false
+   if active and not self.suppressingCursor
+      and self:GetAttribute("EditMode") and self:HasFocus()
+      and not self.GamePadMouseMode and not self.GamePadLookHold
+      and not self.CameraLookOff and not SpellIsTargeting()
+   then
+      self.suppressingCursor = true
+      SetGamePadCursorControl(false)
+      self.suppressingCursor = false
+      return
+   end
+
+   self.GamePadCursorEnabled = active
    if not self.MouseStatusFrame or (not self.GamePadLookEnabled and not self.GamePadEnabled) then
       return
    end
@@ -320,7 +332,7 @@ function GamePadLookMixin:AddMovieLookHandlers()
 
    local createmousehandler = function(start)
       return function(frame)
-         if addon.GamePad:IsExternalGamepadNavActive() then return end
+         if addon.GamePad:HasExternalNav() then return end
          if addon.GamePad.MouseLookEnabled then
             if IsMouselooking() then
                addon.GamePad:SetMouseLook(not start)

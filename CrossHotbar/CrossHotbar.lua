@@ -373,18 +373,15 @@ function CrossHotbarMixin:StepSet(delta)
    self:SetAttribute("state-page", newset)
 end
 
-function CrossHotbarMixin:SetBarLocked(locked)
-   if WXHBCrossHotbarMover then
-      WXHBCrossHotbarMover:SetLocked(locked)
-   end
-end
-
 function CrossHotbarMixin:OnEvent(event, ...)
    if ( event == "PLAYER_ENTERING_WORLD" ) then
       local isInitialLogin, isReloadingUi = ...
       if not InCombatLockdown() then
          if isInitialLogin or isReloadingUi then
             self:ScaleCrosshotbar()
+            if WXHBCrossHotbarMover then
+               WXHBCrossHotbarMover:RestorePosition()
+            end
          else
             self:UpdateCrosshotbar()
             self:Execute([[

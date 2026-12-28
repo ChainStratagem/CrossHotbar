@@ -105,10 +105,9 @@ end
 
 function GamePadMixin:OnEvent(event, ...)
    if event == 'PLAYER_REGEN_ENABLED' then
-      self:UpdateActionBarFocusedState()
+      self:UpdateFocusState()
    elseif event == 'PLAYER_REGEN_DISABLED' then
-      self:UpdateActionBarFocusedState(true)
-      self:SyncGamePadCVars(true, false)
+      self:UpdateFocusState(true)
       self:EditMode(false)
    elseif event == 'CURRENT_SPELL_CAST_CHANGED' then
       self:OnSpellTarget()
@@ -246,45 +245,7 @@ function GamePadMixin:ClearActions()
    end
 end
 
--- begin: ReapplyBaseActionBindings helpers
-local function IsBaseActionEntry(gp, attributes)
-   local action = attributes.ACTION
-   local bind = attributes.BIND
-   return bind and bind ~= "" and bind ~= "NONE"
-      and gp.Actions[action]
-      and not (gp.GamepadModeActions and gp.GamepadModeActions[action])
-end
--- end: ReapplyBaseActionBindings helpers
-
-function GamePadMixin:ReapplyBaseActionBindings(onlyIfMismatched)
-   if InCombatLockdown() or not self.Actions or not config.PadActions then
-      return false
-   end
-   if onlyIfMismatched then
-      local mismatched = false
-      for _, attributes in pairs(config.PadActions) do
-         if IsBaseActionEntry(self, attributes)
-            and GetBindingAction(attributes.BIND, true) ~= attributes.ACTION
-         then
-            mismatched = true
-            break
-         end
-      end
-      if not mismatched then
-         return false
-      end
-   end
-   ClearOverrideBindings(self)
-   for _, attributes in pairs(config.PadActions) do
-      if IsBaseActionEntry(self, attributes) then
-         SetOverrideBinding(self, false, attributes.BIND, attributes.ACTION)
-      end
-   end
-   return true
-end
-
 function GamePadMixin:ConfigActions()
-   local newGamepadModeBindings = {}
    for button, attributes in pairs(config.PadActions) do
       if button == "FACED" then
          self.SpellTargetConfirmButton = attributes.BIND
@@ -292,11 +253,7 @@ function GamePadMixin:ConfigActions()
       if button == "FACER" then
          self.SpellTargetCancelButton = attributes.BIND
       end
-      if self.GamepadModeActions and self.GamepadModeActions[attributes.ACTION] then
-         if attributes.BIND and attributes.BIND ~= "" and attributes.BIND ~= "NONE" then
-            newGamepadModeBindings[attributes.BIND] = attributes.ACTION
-         end
-      elseif self.Actions[attributes.ACTION] then
+      if self.Actions[attributes.ACTION] then
          -- Use standard override priority (false) so temporary priority layers
          -- (Hotbar, ModifierButtons, GroupNavigator, BlizzardUI, EditMode)
          -- always win over base unmodified actions without tie-break conflicts.
@@ -363,8 +320,6 @@ function GamePadMixin:ConfigActions()
       end
       self:SetAttribute(button, attributes.BIND)
    end
-
-   self:ApplyGamepadModeBindings(newGamepadModeBindings)
 
    if DCLKList[config.Hotbar.DCLKType] ~= nil  then
       self:SetAttribute("wxhbdclk", DCLKList[config.Hotbar.DCLKType])

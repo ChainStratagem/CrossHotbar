@@ -228,10 +228,12 @@ function GamePadEditMixin:UpdateEditCancelActive(isPickup)
    if isPickup == nil then
       isPickup = self.editBinding ~= nil and self.editBinding.bindType == BINDTYPE.PICKUP
    end
-   local isBlizzardBind = self.SyncBindingsFrame and self.SyncBindingsFrame:GetAttribute("active")
+   local isBlizzardBind = self:IsEditSyncActive()
    local paletteAllowed = inEditMode and not isBlizzardBind
    local paletteOpen = paletteAllowed and addon.EditPalette and addon.EditPalette:IsOpen()
-   self:SetEditCancelActive(inEditMode and (isPickup or not isBlizzardBind), paletteAllowed, paletteOpen)
+   self:SetEditCancelActive(
+      inEditMode and (isPickup or not isBlizzardBind), paletteAllowed, paletteOpen
+   )
 end
 
 function GamePadEditMixin:CancelEditPickup()
@@ -259,8 +261,12 @@ end
 
 function GamePadEditMixin:EditMode(enable)
    if not InCombatLockdown() then
+      local current = self:GetAttribute("EditMode") and true or false
       if enable == nil then
-         enable = not self:GetAttribute("EditMode")         
+         enable = not current
+      end
+      if not enable and not current then
+         return
       end
       if enable then
          self:SetAttribute("EditMode", true)
@@ -525,11 +531,40 @@ function GamePadEditMixin:ConfirmDialog(message, confirmText, onConfirm, cancelT
    self:GPPlaySound(850)
 end
 
+-- begin: EditBinding helpers
+local function PickupEditBinding(binding)
+   local bt = binding.bindType
+   if bt == BINDTYPE.ITEM then
+      C_Item.PickupItem(binding.itemID)
+      return true
+   elseif bt == BINDTYPE.MACRO then
+      PickupMacro(binding.macroIndex)
+      return true
+   elseif bt == BINDTYPE.SPELL then
+      C_Spell.PickupSpell(binding.spellID)
+      return true
+   elseif bt == BINDTYPE.SPELLBOOK then
+      C_SpellBook.PickupSpellBookItem(binding.slotIndex, binding.spellBank)
+      return true
+   elseif bt == BINDTYPE.EQUIP then
+      C_EquipmentSet.PickupEquipmentSet(binding.setID)
+      return true
+   elseif bt == BINDTYPE.OUTFIT then
+      C_TransmogOutfitInfo.PickupOutfit(binding.outfitID)
+      return true
+   end
+   return false
+end
+-- end: EditBinding helpers
+
 function GamePadEditMixin:EditBinding(slotID)
-   if not InCombatLockdown() then
-      if self.editBinding then
-         if self.editBinding.bindType == BINDTYPE.ITEM then
-            C_Item.PickupItem(self.editBinding.itemID)
+   if InCombatLockdown() then
+      return
+   end
+
+   if self.editBinding then
+      if self.editBinding.bindType ~= BINDTYPE.PICKUP then
+         if PickupEditBinding(self.editBinding) then
             if HasAction(slotID) then
                self.editBinding = {
                   bindType = BINDTYPE.PICKUP,
@@ -541,128 +576,62 @@ function GamePadEditMixin:EditBinding(slotID)
                self:SetEditIcon(nil)
             end
             PlaceAction(slotID)
-         elseif self.editBinding.bindType == BINDTYPE.MACRO then
-            PickupMacro(self.editBinding.macroIndex)
-            if HasAction(slotID) then
-               self.editBinding = {
-                  bindType = BINDTYPE.PICKUP,
-                  slotIndex = slotID
-               }
+         end
+      else
+         if HasAction(slotID) then
+            if GetCursorInfo() then
+               self.editBinding.slotIndex = slotID
                self:SetEditIcon(self.editBinding)
+               PlaceAction(slotID)
             else
-               self.editBinding = nil
-               self:SetEditIcon(nil)
-            end
-            PlaceAction(slotID)
-         elseif self.editBinding.bindType == BINDTYPE.SPELL then
-            C_Spell.PickupSpell(self.editBinding.spellID)
-            if HasAction(slotID) then
-               self.editBinding = {
-                  bindType = BINDTYPE.PICKUP,
-                  slotIndex = slotID
-               }
-               self:SetEditIcon(self.editBinding)
-            else
-               self.editBinding = nil
-               self:SetEditIcon(nil)
-            end
-            PlaceAction(slotID)
-         elseif self.editBinding.bindType == BINDTYPE.SPELLBOOK then
-            C_SpellBook.PickupSpellBookItem(self.editBinding.slotIndex, self.editBinding.spellBank)
-            if HasAction(slotID) then
-               self.editBinding = {
-                  bindType = BINDTYPE.PICKUP,
-                  slotIndex = slotID
-               }
-               self:SetEditIcon(self.editBinding)
-            else
-               self.editBinding = nil
-               self:SetEditIcon(nil)
-            end
-            PlaceAction(slotID)
-         elseif self.editBinding.bindType == BINDTYPE.EQUIP then
-            C_EquipmentSet.PickupEquipmentSet(self.editBinding.setID)
-            if HasAction(slotID) then
-               self.editBinding = {
-                  bindType = BINDTYPE.PICKUP,
-                  slotIndex = slotID
-               }
-               self:SetEditIcon(self.editBinding)
-            else
-               self.editBinding = nil
-               self:SetEditIcon(nil)
-            end
-            PlaceAction(slotID)
-         elseif self.editBinding.bindType == BINDTYPE.OUTFIT then
-            C_TransmogOutfitInfo.PickupOutfit(self.editBinding.outfitID)
-            if HasAction(slotID) then
-               self.editBinding = {
-                  bindType = BINDTYPE.PICKUP,
-                  slotIndex = slotID
-               }
-               self:SetEditIcon(self.editBinding)
-            else
-               self.editBinding = nil
-               self:SetEditIcon(nil)
-            end
-            PlaceAction(slotID)
-         elseif self.editBinding.bindType == BINDTYPE.PICKUP then
-            if HasAction(slotID) then
-               if GetCursorInfo() then
-                  self.editBinding.slotIndex = slotID
-                  self:SetEditIcon(self.editBinding)
-                  PlaceAction(slotID)
-               else
-                  if slotID ~= self.editBinding.slotIndex then
-                     PickupAction(self.editBinding.slotIndex)
-                     PlaceAction(slotID)
-                     PlaceAction(self.editBinding.slotIndex)
-                     ClearCursor()
-                     self.editBinding = nil
-                     self:SetEditIcon(nil)
-                  else                     
-                     self:ConfirmDialog (
-                        locale.WXHB_EDIT_DELETE_CONFIRM,
-                        locale.COMMON_DELETE,
-                        function()
-                           PickupAction(slotID)
-                           ClearCursor()
-                           self.editBinding = nil
-                           self:SetEditIcon(nil)
-                        end,
-                        locale.COMMON_CANCEL,
-                        function()
-                           ClearCursor()
-                           self.editBinding = nil
-                           self:SetEditIcon(nil)
-                        end
-                     )
-                     
-                  end
-               end
-            else
-               if GetCursorInfo() then
-                  PlaceAction(slotID)
-                  ClearCursor()
-                  self.editBinding = nil
-                  self:SetEditIcon(nil)
-               else
+               if slotID ~= self.editBinding.slotIndex then
                   PickupAction(self.editBinding.slotIndex)
                   PlaceAction(slotID)
+                  PlaceAction(self.editBinding.slotIndex)
                   ClearCursor()
                   self.editBinding = nil
                   self:SetEditIcon(nil)
+               else
+                  self:ConfirmDialog(
+                     locale.WXHB_EDIT_DELETE_CONFIRM,
+                     locale.COMMON_DELETE,
+                     function()
+                        PickupAction(slotID)
+                        ClearCursor()
+                        self.editBinding = nil
+                        self:SetEditIcon(nil)
+                     end,
+                     locale.COMMON_CANCEL,
+                     function()
+                        ClearCursor()
+                        self.editBinding = nil
+                        self:SetEditIcon(nil)
+                     end
+                  )
                end
             end
+         else
+            if GetCursorInfo() then
+               PlaceAction(slotID)
+               ClearCursor()
+               self.editBinding = nil
+               self:SetEditIcon(nil)
+            else
+               PickupAction(self.editBinding.slotIndex)
+               PlaceAction(slotID)
+               ClearCursor()
+               self.editBinding = nil
+               self:SetEditIcon(nil)
+            end
          end
-      else 
-         if HasAction(slotID) then
-            self.editBinding = {
-               bindType = BINDTYPE.PICKUP,
-               slotIndex = slotID
-            }
-            self:SetEditIcon(self.editBinding)
-         end
+      end
+   else
+      if HasAction(slotID) then
+         self.editBinding = {
+            bindType = BINDTYPE.PICKUP,
+            slotIndex = slotID
+         }
+         self:SetEditIcon(self.editBinding)
       end
    end
 end

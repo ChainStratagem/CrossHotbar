@@ -59,8 +59,8 @@ end
 
 function BlizzardUI:IsExternalNavActive()
    return addon.GamePad
-      and addon.GamePad.IsExternalGamepadNavActive
-      and addon.GamePad:IsExternalGamepadNavActive()
+      and addon.GamePad.HasExternalNav
+      and addon.GamePad:HasExternalNav()
       and true or false
 end
 
@@ -112,8 +112,8 @@ local function IsCrossHotbarModalOpen()
 end
 
 local function IsGamePadFocused()
-   if addon.GamePad and addon.GamePad.IsGamePadActive then
-      return addon.GamePad:IsGamePadActive() ~= false
+   if addon.GamePad and addon.GamePad.HasFocus then
+      return addon.GamePad:HasFocus() ~= false
    end
    return true
 end
@@ -625,11 +625,14 @@ function BlizzardUI:Refresh(resetIndex, preserveFocus)
          frame:SetAttribute("oocModal", modalBlocked)
          frame:SetAttribute("oocActive", active)
          frame:SetAttribute("oocAux", wantAux)
-         if not navEnabled or modalBlocked or not active then
+         local hadBindings = frame:GetAttribute("hasBindings") and true or false
+         if (not navEnabled or modalBlocked or not active) and hadBindings then
             ClearOverrideBindings(frame)
             frame:SetAttribute("hasBindings", false)
          end
-         RequestBindingRefresh()
+         if navEnabled or prevEnabled or hadBindings then
+            RequestBindingRefresh()
+         end
       end
    end
 end

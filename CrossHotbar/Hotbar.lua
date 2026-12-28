@@ -509,10 +509,6 @@ function HotbarMixin:UpdateHotbar()
    end
 end
 
-function HotbarMixin:getGroupAnchors()
-   return self.Clusters
-end
-
 function HotbarMixin:UpdateHotkeys()
    local mainVisible  = self:GetAttribute('visibility')
    local expVisible   = self:GetAttribute('expVisibility')

@@ -130,48 +130,42 @@ local ON_CLICK_SNIPPET = [[
    end
 ]]
 
--- Block action for drag and drop, and resolve CAMERALOOKHOLD mouseover casting.
+-- Block action for drag and drop, reset transient attributes, and run hooks.
 local PRE_CLICK_SNIPPET = [[
-   if down and IsShiftKeyDown() and self:IsUnderMouse(false) then
+   local dragBlock = down and IsShiftKeyDown() and self:IsUnderMouse(false)
+   if dragBlock then
       self:SetAttribute("type", nil)
-   elseif self:GetAttribute("type") == nil then
+   elseif self:GetAttribute("type") ~= "action" then
       self:SetAttribute("type", "action")
    end
+   if self:GetAttribute("macrotext") ~= nil then
+      self:SetAttribute("macrotext", nil)
+   end
+   self:SetAttribute("unit", nil)
 
-   local unit = nil
+   local slot = nil
    if down then
-      local GamePad = self:GetFrameRef('GamePadButtons')
-      if GamePad and GamePad:GetAttribute("Mouseover") and UnitExists("mouseover") then
-         local slot = self:GetAttribute("action")
-         if not slot then
-            local page = self:GetAttribute("actionpage")
-            local idx = self:GetAttribute("slotIndex")
-            if page and idx then
-               slot = idx + ((page - 1) * 12)
-            end
-         end
-         if slot then
-            local actionType, id = GetActionInfo(slot)
-            local helpful, harmful = false, false
-            if actionType == "spell" and id then
-               helpful = IsSpellHelpful(id)
-               harmful = IsSpellHarmful(id)
-            elseif actionType == "item" and id then
-               helpful = IsHelpfulItem(id)
-               harmful = IsHarmfulItem(id)
-            end
-            if (helpful and PlayerCanAssist("mouseover"))
-               or (harmful and PlayerCanAttack("mouseover"))
-            then
-               unit = "mouseover"
-            end
+      slot = self:GetAttribute("action")
+      if not slot then
+         local page = self:GetAttribute("actionpage")
+         local idx = self:GetAttribute("slotIndex")
+         if page and idx then
+            slot = idx + ((page - 1) * 12)
          end
       end
    end
-   self:SetAttribute("unit", unit)
 
+   local hasMouseover = false
    if self:GetAttribute("PreClickNotifier") ~= nil then
-      self:RunAttribute("PreClickNotifier", down)
+      hasMouseover = self:RunAttribute("PreClickNotifier", down, slot)
+   end
+
+   if down and not dragBlock and slot
+      and self:GetAttribute("type") ~= nil
+      and self:GetAttribute("unit") == nil
+      and self:GetAttribute("SoftTargetNotifier") ~= nil
+   then
+      self:RunAttribute("SoftTargetNotifier", slot, hasMouseover)
    end
 ]]
 -- end: Create helpers

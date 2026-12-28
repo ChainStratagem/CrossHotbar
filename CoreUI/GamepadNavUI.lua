@@ -100,6 +100,11 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
 
       local target = grid[navRow][navCol]
       if target and target:IsVisible() then
+         local targetParent = (scrollChild and target:GetParent() == scrollChild)
+            and scrollChild or panelFrame
+         if highlight:GetParent() ~= targetParent then
+            highlight:SetParent(targetParent)
+         end
          highlight:SetFrameStrata("DIALOG")
          highlight:SetFrameLevel(target:GetFrameLevel() + 10)
          highlight:ClearAllPoints()
@@ -108,7 +113,11 @@ function CoreUI:AttachGamepadGrid(panelFrame, scrollFrame, scrollChild, opts)
          CoreUI:ShowWidgetTooltip(target)
 
          if scrollFrame and scrollChild then
-            if navRow == 1 then
+            if target:GetParent() ~= scrollChild then
+               if navRow == 1 then
+                  scrollFrame:SetVerticalScroll(0)
+               end
+            elseif navRow == 1 then
                scrollFrame:SetVerticalScroll(0)
             elseif navRow == #grid then
                scrollFrame:SetVerticalScroll(scrollFrame:GetVerticalScrollRange())

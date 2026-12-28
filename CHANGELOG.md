@@ -1,5 +1,29 @@
 # CrossHotbar Changelog
 
+## Crosshotbar-1.0.36-release
+* Added Soft and Sticky targeting modes for party and raid navigation.
+   * Choose Hard, Sticky, or Soft under Interface settings (defaults to Hard).
+   * Route helpful spells to the highlighted ally without changing target.
+   * Harmful spells and self-only buffs stay on your hard target or yourself.
+   * Soft mimics FFXIV by snapping back after casting a helpful spell.
+   * Sticky holds the highlight until confirmed (Interact) or cancelled.
+   * Added a Soft highlight color option alongside Active and Inactive.
+* Added @chbsoft macro conditional support for Soft and Sticky targeting.
+   * Use [@chbsoft,help,nodead][] to target mouseover, Soft/Sticky, or target.
+* Added a GamePad Status dialog under Actions settings.
+   * Press any button or mapped key to verify what WoW receives.
+   * Shows active device info, VID:PID, button style, raw counts, and battery.
+   * Displays assigned CrossHotbar buttons and resets on device swaps.
+* Added direct support for Ellesmere party frames and its separate self frame.
+   * Improved fallback detection to ignore standalone addon Player frames.
+* Fixed the GamePad settings Device dropdown showing blank device names.
+* Fixed D-Pad and stick bindings overriding Blizzard Radial and UI menus.
+* Saved bar position in SavedVariables so disabling the addon won't reset it.
+* Fixed several ConsolePort compatibility issues.
+   * Prevented ConsolePort from enabling cursor mode in Hotbar Edit Mode.
+   * Prevented brief ConsolePort cursor flickers from dropping held triggers.
+   * Cleared stick and modifier actions while ConsolePort menus are open.
+
 ## Crosshotbar-1.0.35-release
 * Fixed ConsolePort overriding CrossHotbar's unmodified gamepad actions.
    * Restores face and menu bindings after login, reload, or zoning.

@@ -157,8 +157,8 @@ function CrossHotbarEditBindingInfoMixin:UpdateFooterLegend(isPickup)
 
    local paletteOpen = addon.EditPalette and addon.EditPalette:IsOpen()
    local isBlizzardBind = addon.GamePad
-      and addon.GamePad.SyncBindingsFrame
-      and addon.GamePad.SyncBindingsFrame:GetAttribute("active")
+      and addon.GamePad.IsEditSyncActive
+      and addon.GamePad:IsEditSyncActive()
    local hasFaceR = config.PadActions
       and config.PadActions.FACER
       and config.PadActions.FACER.BIND
@@ -297,7 +297,7 @@ function CrossHotbarBindingDialogMixin:OnShow()
    end
    self.pendingClearBindings = nil
    if not InCombatLockdown() then
-      addon.GamePad:UpdateActionBarFocusedState(false)
+      addon.GamePad:UpdateFocusState(false)
       local padActions = config.PadActions
       local kConfirm = padActions and padActions.FACED and padActions.FACED.BIND
       local kCancel  = padActions and padActions.FACER and padActions.FACER.BIND
@@ -315,7 +315,7 @@ function CrossHotbarBindingDialogMixin:OnHide()
       self.pendingClearBindings = true
    else
       self.pendingClearBindings = nil
-      addon.GamePad:UpdateActionBarFocusedState()
+      addon.GamePad:UpdateFocusState()
       ClearOverrideBindings(self)
    end
 end

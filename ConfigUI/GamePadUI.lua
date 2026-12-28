@@ -121,8 +121,8 @@ function GamePadUI:CreateGamePadSettings(configFrame, anchorFrame, nav)
             end,
             "DEFAULT"
          )
-         for i, device in ipairs(C_GamePad.GetAllDeviceIDs()) do
-            local state = C_GamePad.GetDeviceRawState(i - 1)
+         for _, device in ipairs(C_GamePad.GetAllDeviceIDs()) do
+            local state = C_GamePad.GetDeviceRawState(device)
             local name = state and state.name or ""
             if device == C_GamePad.GetCombinedDeviceID() then
                name = locale.GAMEPAD_DEVICE_COMBINED
