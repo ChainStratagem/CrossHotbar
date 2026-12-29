@@ -82,7 +82,8 @@ addon.Defaults_DB = {
             UnitTargetSoftColor = {1.0, 0.82, 0.2},
             UnitTargetInActiveEnable = true,
             UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-            UnitTargetPadding = 3
+            UnitTargetPadding = 3,
+            UnitTargetFillAlpha = 40
          },
          PadActions = {
             FACER = {BIND="PAD2",         ACTION="CLEARTARGETING",   TRIGACTION="HOTBARBTN1",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVRIGHT",        PPADLTRIGACTION="HOTBARBTN5",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
@@ -172,7 +173,8 @@ addon.Defaults_DB = {
             UnitTargetSoftColor = {1.0, 0.82, 0.2},
             UnitTargetInActiveEnable = true,
             UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-            UnitTargetPadding = 3
+            UnitTargetPadding = 3,
+            UnitTargetFillAlpha = 40
          },
          PadActions = {
             FACER = {BIND="1", ACTION="CLEARTARGETING",   TRIGACTION="HOTBARBTN1",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVRIGHT",        PPADLTRIGACTION="HOTBARBTN5",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
@@ -262,7 +264,8 @@ addon.Defaults_DB = {
             UnitTargetSoftColor = {1.0, 0.82, 0.2},
             UnitTargetInActiveEnable = true,
             UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-            UnitTargetPadding = 3
+            UnitTargetPadding = 3,
+            UnitTargetFillAlpha = 40
          },
          PadActions = {
             FACER = {BIND="1",  ACTION="UNITNAVRIGHT",     TRIGACTION="HOTBARBTN1",          SPADLACTION="TARGETPARTYMEMBER2",     SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",     SPADRTRIGACTION="NONE",         PPADLACTION="NONE",               PPADLTRIGACTION="HOTBARBTN5",          PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
@@ -352,7 +355,8 @@ addon.Defaults_DB = {
             UnitTargetSoftColor = {1.0, 0.82, 0.2},
             UnitTargetInActiveEnable = true,
             UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-            UnitTargetPadding = 3
+            UnitTargetPadding = 3,
+            UnitTargetFillAlpha = 40
          },
          PadActions = {
             FACER = {BIND="PAD2",         ACTION="CLEARTARGETING",   TRIGACTION="HOTBARBTN1",          SPADLACTION="TARGETPARTYMEMBER2",      SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVRIGHT",        PPADLTRIGACTION="HOTBARBTN5",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},
@@ -446,7 +450,8 @@ if addon:IsForever() then
          UnitTargetSoftColor = {1.0, 0.82, 0.2},
          UnitTargetInActiveEnable = true,
          UnitTargetInActiveColor = {0.2, 1.0, 0.6},
-         UnitTargetPadding = 3
+         UnitTargetPadding = 3,
+         UnitTargetFillAlpha = 40
       },
       PadActions = {
          FACER = {BIND="PAD2",         ACTION="CLEARTARGETING",   TRIGACTION="HOTBARBTN1",          SPADLACTION="NONE",          SPADLTRIGACTION="NONE",     SPADRACTION="PAGETWO",      SPADRTRIGACTION="NONE",     PPADLACTION="UNITNAVRIGHT",        PPADLTRIGACTION="HOTBARBTN5",      PPADRACTION="NONE",      PPADRTRIGACTION="NONE"},

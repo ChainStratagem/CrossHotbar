@@ -421,13 +421,26 @@ function Collectors.CollectFallbackFrames(ctx, allowSlowFallback)
       end
    end
 
-   if #candidates == 0 and allowSlowFallback then
-      local frame = EnumerateFrames()
-      while frame do
-         if frame:IsProtected() and frame:IsObjectType("Button") then
+   if #candidates == 0 then
+      if allowSlowFallback then
+         local frame = EnumerateFrames()
+         while frame do
+            if frame:IsProtected() and frame:IsObjectType("Button") then
+               Collectors.CheckFallbackFrame(frame, candidates, seenFrames, seenUnits)
+            end
+            frame = EnumerateFrames(frame)
+         end
+         if #candidates > 0 then
+            local discovered = {}
+            for i, item in ipairs(candidates) do
+               discovered[i] = item.frame
+            end
+            ctx.nav.discoveredFrames = discovered
+         end
+      elseif ctx.nav.discoveredFrames then
+         for _, frame in ipairs(ctx.nav.discoveredFrames) do
             Collectors.CheckFallbackFrame(frame, candidates, seenFrames, seenUnits)
          end
-         frame = EnumerateFrames(frame)
       end
    end
 
@@ -461,6 +474,7 @@ local function SyncSoftTargetFrame(nav, isSolo, activeFrames)
    end
 
    local trackedGUID = softFrame.trackedGUID
+   local curUnit = nav:GetAttribute("unit")
    local movedFrame = nil
    local movedUnit = nil
    if trackedGUID then
@@ -469,6 +483,17 @@ local function SyncSoftTargetFrame(nav, isSolo, activeFrames)
             local u = frame:GetAttribute("unit")
             local guid = UnitManager.GetUnitGUID(u)
             if guid and guid == trackedGUID then
+               movedFrame = frame
+               movedUnit = u
+               break
+            end
+         end
+      end
+   elseif curUnit and UnitExists(curUnit) then
+      for _, frame in pairs(nav.units) do
+         if frame and frame:IsVisible() then
+            local u = frame:GetAttribute("unit")
+            if u and UnitManager.IsUnit(curUnit, u) then
                movedFrame = frame
                movedUnit = u
                break

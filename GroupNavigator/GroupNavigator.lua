@@ -122,22 +122,14 @@ local SlotCache = {}
 
 local SOFT_MACRO_MARKER = "@CHBSOFT"
 
-local function IsNoRangeActionSlot(slot)
-   if not HasAction(slot) then
-      return false
-   end
-   local actionType, id = GetActionInfo(slot)
+local function IsNoRangeActionSlot(slot, actionType, id)
    if (actionType == "spell" or actionType == "item") and id then
       return not ActionHasRange(slot)
    end
    return false
 end
 
-local function CompileSoftMacro(slot)
-   if not HasAction(slot) then
-      return nil
-   end
-   local actionType, id, subType = GetActionInfo(slot)
+local function CompileSoftMacro(slot, actionType, id, subType)
    if actionType ~= "macro" then
       return nil
    end
@@ -209,13 +201,19 @@ function SlotCache.UpdateSlot(nav, slot)
       nav.slotSoftMacro = {}
    end
 
-   local noRange = IsNoRangeActionSlot(slot)
+   local noRange = false
+   local softMacro = nil
+   if HasAction(slot) then
+      local actionType, id, subType = GetActionInfo(slot)
+      noRange = IsNoRangeActionSlot(slot, actionType, id)
+      softMacro = CompileSoftMacro(slot, actionType, id, subType)
+   end
+
    if nav.slotNoRange[slot] ~= noRange then
       nav.slotNoRange[slot] = noRange
       nav:SetAttribute("slot_no_range_" .. slot, noRange or nil)
    end
 
-   local softMacro = CompileSoftMacro(slot)
    if nav.slotSoftMacro[slot] ~= softMacro then
       nav.slotSoftMacro[slot] = softMacro
       nav:SetAttribute("slot_soft_macro_" .. slot, softMacro)
@@ -252,6 +250,16 @@ function GroupNavigatorMixin:OnLoad()
    self:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
    self:RegisterEvent("SPELLS_CHANGED")
    self:RegisterEvent("UPDATE_MACROS")
+   if EditModeManagerFrame then
+      self:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
+   end
+   if EventRegistry then
+      EventRegistry:RegisterCallback("EditMode.Exit", function()
+         C_Timer.After(0, function()
+            Roster.Update(self, true)
+         end)
+      end, self)
+   end
    Handlers.Install(self)
 
    addon:AddApplyCallback(GenerateClosure(self.ApplyConfig, self))
@@ -307,6 +315,10 @@ function GroupNavigatorMixin:OnEvent(event, ...)
       -- asynchronously after PLAYER_ENTERING_WORLD (do not hide SoftTargetFrame
       -- here so early navigation isn't cleared).
       C_Timer.After(1.5, function()
+         Roster.Update(self, true)
+      end)
+   elseif event == "EDIT_MODE_LAYOUTS_UPDATED" then
+      C_Timer.After(0, function()
          Roster.Update(self, true)
       end)
    elseif event == "PLAYER_TARGET_CHANGED" then
@@ -392,7 +404,7 @@ function GroupNavigatorMixin:ApplyConfig()
    self:SetAttribute("soft_cancel_bind", cancelBind)
 
    if mode == "HARD" then
-      self:Execute([[ self:RunAttribute("SetSoftState", 0, true, true) ]])
+      Roster.ClearSoftStateOOC(self)
    end
    if not addon.GamePad or addon.GamePad:HasFocus() then
       self:Execute([[ self:ClearBindings(); self:RunAttribute("SetActionBindings", "") ]])
@@ -440,7 +452,6 @@ local function InitGroupNavigator()
    Mixin(GroupNavigator, GroupNavigatorMixin)
 
    GroupNavigator.SoftTargetFrame = SoftTargetFrame
-   addon.SoftTargetFrame = SoftTargetFrame
 
    GroupNavigator:SetFrameStrata("BACKGROUND")
    GroupNavigator:SetPoint("TOP", parent, "LEFT", 0, 0)

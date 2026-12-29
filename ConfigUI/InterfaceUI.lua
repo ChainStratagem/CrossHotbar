@@ -178,7 +178,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    local colorSub = configFrame:CreateFontString(
       nil, "ARTWORK", "GameFontNormal"
    )
-   colorSub:SetHeight(cfgUI.ButtonHeight)
+   colorSub:SetHeight(cfgUI.TextHeight)
    colorSub:SetWidth(DropDownWidth)
    colorSub:SetPoint(
       "TOPLEFT", PartyOrienDropDown, "BOTTOMLEFT",
@@ -189,36 +189,40 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    colorSub:SetText(locale.INTERFACE_HIGHLIGHT_COLORS_LABEL)
    cfgUI:AddToolTip(colorSub, locale.INTERFACE_TARGET_COLOR_TOOLTIP, true)
 
+   local colorRow = CreateFrame("Frame", nil, configFrame)
+   colorRow:SetHeight(cfgUI.EditBoxHeight)
+   colorRow:SetPoint("TOP", colorSub, "BOTTOM", 0, 0)
+
+   local COLOR_CONTROL_GAP = 12
    local function MakeColorControl(
-      labelText, enableKey, colorKey, highlightField,
+      labelText, enableKey, colorKey, stateName,
       point, relTo, relPoint, xOff, yOff
    )
-      local lbl = configFrame:CreateFontString(
+      local lbl = colorRow:CreateFontString(
          nil, "ARTWORK", "GameFontWhite"
       )
       lbl:SetPoint(point, relTo, relPoint, xOff, yOff)
       lbl:SetJustifyH("RIGHT")
-      lbl:SetJustifyV("TOP")
+      lbl:SetJustifyV("MIDDLE")
       lbl:SetText(labelText)
 
       local cb = CreateFrame(
-         "CheckButton", nil, configFrame, "ChatConfigCheckButtonTemplate"
+         "CheckButton", nil, colorRow, "ChatConfigCheckButtonTemplate"
       )
       cb:SetPoint("LEFT", lbl, "RIGHT", 4, 0)
       cb:SetHitRectInsets(0, 0, 0, 0)
       cb:SetChecked(config.Interface[enableKey])
 
       local swatch = CreateFrame(
-         "Button", nil, configFrame, "ColorSwatchTemplate"
+         "Button", nil, colorRow, "ColorSwatchTemplate"
       )
       swatch:SetPoint("LEFT", cb, "RIGHT", 0, 0)
       swatch:SetColorRGB(unpack(config.Interface[colorKey]))
 
       cb:SetScript("OnClick", function(self)
          config.Interface[enableKey] = self:GetChecked()
-         if addon.SoftTargetFrame then
-            addon.SoftTargetFrame[highlightField].isEnabled =
-               config.Interface[enableKey]
+         if addon.GroupHighlight then
+            addon.GroupHighlight.SetStateEnabled(stateName, config.Interface[enableKey])
          end
          cfgUI:Refresh(true)
       end)
@@ -229,39 +233,42 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
             cfgUI:OpenColorPicker(r, g, b, function(rgb)
                swatch:SetColorRGB(unpack(rgb))
                config.Interface[colorKey] = rgb
-               if addon.SoftTargetFrame then
-                  addon.SoftTargetFrame[highlightField]:SetVertexColor(
-                     unpack(rgb)
-                  )
+               if addon.GroupHighlight then
+                  addon.GroupHighlight.SetStateColor(stateName, rgb)
                end
             end)
          end
       end)
 
-      return cb, swatch
+      local width = math.ceil(lbl:GetStringWidth() or 0)
+         + 4 + (cb:GetWidth() or 24) + (swatch:GetWidth() or 16)
+      return cb, swatch, width
    end
 
-   local ActiveCheckBox, ActiveColorBtn = MakeColorControl(
+   local ActiveCheckBox, ActiveColorBtn, activeW = MakeColorControl(
       locale.INTERFACE_ACTIVE_LABEL, "UnitTargetActiveEnable", "UnitTargetActiveColor",
-      "activeHighlight",
-      "TOPLEFT", colorSub, "BOTTOMLEFT", cfgUI.Inset, -cfgUI.ConfigSpacing / 2
+      "ACTIVE",
+      "LEFT", colorRow, "LEFT", 0, 0
    )
 
-   local SoftCheckBox, SoftColorBtn = MakeColorControl(
+   local SoftCheckBox, SoftColorBtn, softW = MakeColorControl(
       locale.INTERFACE_SOFT_LABEL, "UnitTargetSoftEnable", "UnitTargetSoftColor",
-      "softHighlight",
-      "LEFT", ActiveColorBtn, "RIGHT", 12, 0
+      "SOFT",
+      "LEFT", ActiveColorBtn, "RIGHT", COLOR_CONTROL_GAP, 0
    )
 
-   local InActiveCheckBox, InActiveColorBtn = MakeColorControl(
+   local InActiveCheckBox, InActiveColorBtn, inactiveW = MakeColorControl(
       locale.INTERFACE_INACTIVE_LABEL, "UnitTargetInActiveEnable", "UnitTargetInActiveColor",
-      "inactiveHighlight",
-      "LEFT", SoftColorBtn, "RIGHT", 12, 0
+      "INACTIVE",
+      "LEFT", SoftColorBtn, "RIGHT", COLOR_CONTROL_GAP, 0
    )
 
-   -- Highlight padding
+   colorRow:SetWidth(activeW + softW + inactiveW + COLOR_CONTROL_GAP * 2)
+
+   -- Highlight padding & fill alpha
+   local halfWidth = DropDownWidth / 2
    local padSub, HighlightPaddingEditbox = cfgUI:CreateLabeledEditBox(
-      configFrame, locale.INTERFACE_HIGHLIGHT_PADDING_LABEL, DropDownWidth, cfgUI.ButtonWidth / 2,
+      configFrame, locale.INTERFACE_HIGHLIGHT_PADDING_LABEL, halfWidth, cfgUI.ButtonWidth / 2,
       locale.INTERFACE_HIGHLIGHT_PADDING_TOOLTIP, true,
       "TOPLEFT", RaidOrienDropDown, "BOTTOMLEFT",
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing,
@@ -280,6 +287,28 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
    HighlightPaddingEditbox:SetPoint("TOP", padSub, "BOTTOM", 2, 0)
    HighlightPaddingEditbox:SetText(config.Interface.UnitTargetPadding)
 
+   local fillSub, HighlightFillAlphaEditbox = cfgUI:CreateLabeledEditBox(
+      configFrame, locale.INTERFACE_HIGHLIGHT_FILL_ALPHA_LABEL, halfWidth, cfgUI.ButtonWidth / 2,
+      locale.INTERFACE_HIGHLIGHT_FILL_ALPHA_TOOLTIP, true,
+      "TOPLEFT", padSub, "TOPRIGHT", 0, 0,
+      function(self)
+         local val = tonumber(self:GetText())
+         if val ~= nil then
+            val = math.max(0, math.min(100, math.floor(val + 0.5)))
+            config.Interface.UnitTargetFillAlpha = val
+            self:SetText(val)
+            cfgUI:Refresh(true)
+         else
+            self:SetText(config.Interface.UnitTargetFillAlpha)
+         end
+      end
+   )
+   fillSub:SetJustifyH("CENTER")
+   HighlightFillAlphaEditbox:ClearAllPoints()
+   HighlightFillAlphaEditbox:SetPoint("TOP", fillSub, "BOTTOM", 2, 0)
+   HighlightFillAlphaEditbox:SetMaxLetters(3)
+   HighlightFillAlphaEditbox:SetText(config.Interface.UnitTargetFillAlpha)
+
    nav:AddRow(ActionBarHideDropDown, VehicleBarHideDropDown)
    nav:AddRow(BlizzardUIEnableDropDown, BlizzardUIAutoFocusDropDown)
    nav:AddRow(TargetModeDropDown)
@@ -288,7 +317,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       ActiveCheckBox, ActiveColorBtn,
       SoftCheckBox, SoftColorBtn,
       InActiveCheckBox, InActiveColorBtn,
-      HighlightPaddingEditbox
+      HighlightPaddingEditbox, HighlightFillAlphaEditbox
    )
 
    cfgUI:AddRefreshCallback(self.InterfaceFrame, function()
@@ -308,6 +337,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
          unpack(config.Interface.UnitTargetInActiveColor)
       )
       HighlightPaddingEditbox:SetText(config.Interface.UnitTargetPadding)
+      HighlightFillAlphaEditbox:SetText(config.Interface.UnitTargetFillAlpha)
    end)
 end
 
