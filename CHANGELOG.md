@@ -1,9 +1,11 @@
 # CrossHotbar Changelog
 
 ## Crosshotbar-1.0.37-release
-* Redesigned the party and raid unit highlight with a uniform border and fill.
+* Redesigned the party and raid unit highlight with styles and fill options.
    * Uses an even 3px border that does not stretch on wide or tall unit frames.
-   * Added a click-through fill behind the unit frame and across padding gaps.
+   * Added Highlight Style: Box, Corner Brackets, Side Brackets, and Dynamic.
+   * Dynamic uses Box (Active), Side Brackets (Soft), and Corners (Inactive).
+   * Added a background fill behind the unit frame and across padding gaps.
    * Added Fill alpha (%) under Interface settings (defaults to 40%, 0 = off).
 * Renamed Interface section headers to Blizzard Frames and Unit Targeting.
 * Fixed unit highlight not updating after Blizzard Edit Mode layout changes.

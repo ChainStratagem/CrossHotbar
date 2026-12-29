@@ -40,6 +40,14 @@ local TargetModeList = {
 }
 addon:ActionListAdd("UnitTargetModes", "CATEGORY_UNIT_TARGETMODE", TargetModeList)
 
+local HighlightStyleList = {
+   {"BOX", true},
+   {"CORNERS", true},
+   {"SIDES", true},
+   {"MIXED", true},
+}
+addon:ActionListAdd("UnitTargetStyles", "CATEGORY_UNIT_HIGHLIGHTSTYLE", HighlightStyleList)
+
 -------------------------------------------------------------------------------
 -- GroupNavigator Mixin
 -------------------------------------------------------------------------------

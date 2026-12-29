@@ -143,7 +143,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       -cfgUI.DropDownSpacing / 2, -cfgUI.ConfigSpacing
    )
 
-   local _, TargetModeDropDown = cfgUI:CreateLabeledDropdown(
+   local targetModeSub, TargetModeDropDown = cfgUI:CreateLabeledDropdown(
       configFrame, locale.INTERFACE_TARGET_MODE_LABEL, DropDownWidth,
       locale.INTERFACE_TARGET_MODE_DEFAULT, locale.INTERFACE_TARGET_MODE_TOOLTIP,
       ListGenerator(
@@ -151,6 +151,16 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
          "UnitTargetMode"
       ),
       "TOPLEFT", unitHeader, "BOTTOMLEFT", 0, -cfgUI.ConfigSpacing
+   )
+
+   local _, HighlightStyleDropDown = cfgUI:CreateLabeledDropdown(
+      configFrame, locale.INTERFACE_HIGHLIGHT_STYLE_LABEL, DropDownWidth,
+      locale.INTERFACE_HIGHLIGHT_STYLE_DEFAULT, locale.INTERFACE_HIGHLIGHT_STYLE_TOOLTIP,
+      ListGenerator(
+         addon.UnitTargetStyles, locale.INTERFACE_HIGHLIGHT_STYLE_LABELS,
+         "UnitTargetStyle"
+      ),
+      "TOPLEFT", targetModeSub, "TOPRIGHT", 0, 0
    )
 
    local partySub, PartyOrienDropDown = cfgUI:CreateLabeledDropdown(
@@ -311,7 +321,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
 
    nav:AddRow(ActionBarHideDropDown, VehicleBarHideDropDown)
    nav:AddRow(BlizzardUIEnableDropDown, BlizzardUIAutoFocusDropDown)
-   nav:AddRow(TargetModeDropDown)
+   nav:AddRow(TargetModeDropDown, HighlightStyleDropDown)
    nav:AddRow(PartyOrienDropDown, RaidOrienDropDown)
    nav:AddRow(
       ActiveCheckBox, ActiveColorBtn,
@@ -328,6 +338,7 @@ function InterfaceUI:CreateInterfaceSettings(configFrame, anchorFrame, nav)
       PartyOrienDropDown:GenerateMenu()
       RaidOrienDropDown:GenerateMenu()
       TargetModeDropDown:GenerateMenu()
+      HighlightStyleDropDown:GenerateMenu()
       ActiveCheckBox:SetChecked(config.Interface.UnitTargetActiveEnable)
       ActiveColorBtn:SetColorRGB(unpack(config.Interface.UnitTargetActiveColor))
       SoftCheckBox:SetChecked(config.Interface.UnitTargetSoftEnable)

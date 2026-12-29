@@ -5,7 +5,14 @@ local GroupHighlight = {}
 addon.GroupHighlight = GroupHighlight
 
 local BORDER_THICKNESS = 3
+local CORNER_ARM = 10
 local EDGE_KEYS = { "top", "bottom", "left", "right" }
+local CORNER_KEYS = { "tlH", "tlV", "trH", "trV", "blH", "blV", "brH", "brV" }
+local MIXED_STATE_SHAPES = {
+   ACTIVE = "BOX",
+   SOFT = "SIDES",
+   INACTIVE = "CORNERS",
+}
 
 local activeSoftFrame = nil
 
@@ -24,15 +31,15 @@ local function MakeClickThrough(frame)
    end
 end
 
-local function CreateEdgeTextures(parentFrame, layer)
-   local edges = {}
-   for _, key in ipairs(EDGE_KEYS) do
+local function CreateColorTextures(parentFrame, layer, keys)
+   local textures = {}
+   for _, key in ipairs(keys) do
       local tex = parentFrame:CreateTexture(nil, layer)
       tex:SetColorTexture(1, 1, 1, 1)
       tex:Hide()
-      edges[key] = tex
+      textures[key] = tex
    end
-   return edges
+   return textures
 end
 
 local function CreateBackdropFrame(softFrame)
@@ -66,16 +73,16 @@ local LOWER_STRATA = {
 
 local Visuals = {}
 
-function Visuals.HideEdges(edges)
-   if not edges then return end
-   for _, tex in pairs(edges) do
+function Visuals.HideTextures(textures)
+   if not textures then return end
+   for _, tex in pairs(textures) do
       tex:Hide()
    end
 end
 
-function Visuals.ShowEdges(edges, r, g, b, alpha)
-   if not edges then return end
-   for _, tex in pairs(edges) do
+function Visuals.ShowTextures(textures, r, g, b, alpha)
+   if not textures then return end
+   for _, tex in pairs(textures) do
       tex:SetVertexColor(r, g, b)
       tex:SetAlpha(alpha)
       tex:Show()
@@ -83,11 +90,19 @@ function Visuals.ShowEdges(edges, r, g, b, alpha)
 end
 
 function Visuals.HideAll(softFrame)
-   Visuals.HideEdges(softFrame.borderEdges)
-   Visuals.HideEdges(softFrame.padStrips)
+   Visuals.HideTextures(softFrame.allBorderTextures)
+   Visuals.HideTextures(softFrame.padStrips)
    if softFrame.backdropFrame then
       softFrame.backdropFrame:Hide()
    end
+end
+
+function Visuals.ResolveShape(softFrame)
+   local style = softFrame.highlightStyle or "BOX"
+   if style == "MIXED" then
+      return MIXED_STATE_SHAPES[softFrame.currentState] or "BOX"
+   end
+   return style
 end
 
 function Visuals.SyncBackdropLayer(softFrame)
@@ -116,11 +131,14 @@ function Visuals.Sync(softFrame)
    end
 
    local r, g, b = unpack(stateCfg.color)
-   Visuals.ShowEdges(softFrame.borderEdges, r, g, b, 1)
+   Visuals.HideTextures(softFrame.allBorderTextures)
+   local shape = Visuals.ResolveShape(softFrame)
+   local shapeTextures = softFrame.styleShapes[shape] or softFrame.styleShapes.BOX
+   Visuals.ShowTextures(shapeTextures, r, g, b, 1)
 
    local alpha = softFrame.fillAlpha or 0
    if alpha <= 0 then
-      Visuals.HideEdges(softFrame.padStrips)
+      Visuals.HideTextures(softFrame.padStrips)
       if softFrame.backdropFrame then
          softFrame.backdropFrame:Hide()
       end
@@ -135,9 +153,9 @@ function Visuals.Sync(softFrame)
    end
 
    if (softFrame.stripPad or 0) > 0 then
-      Visuals.ShowEdges(softFrame.padStrips, r, g, b, alpha)
+      Visuals.ShowTextures(softFrame.padStrips, r, g, b, alpha)
    else
-      Visuals.HideEdges(softFrame.padStrips)
+      Visuals.HideTextures(softFrame.padStrips)
    end
 end
 -- end: Visuals helpers
@@ -154,9 +172,32 @@ function GroupHighlight.Create()
       SOFT = { enabled = true, color = { 1.0, 0.82, 0.2 } },
       INACTIVE = { enabled = true, color = { 0.2, 1.0, 0.6 } },
    }
-   softFrame.borderEdges = CreateEdgeTextures(softFrame, "OVERLAY")
-   softFrame.padStrips = CreateEdgeTextures(softFrame, "BACKGROUND")
+   local borderEdges = CreateColorTextures(softFrame, "OVERLAY", EDGE_KEYS)
+   local cornerEdges = CreateColorTextures(softFrame, "OVERLAY", CORNER_KEYS)
+   softFrame.borderEdges = borderEdges
+   softFrame.cornerEdges = cornerEdges
+   softFrame.allBorderTextures = {
+      borderEdges.top, borderEdges.bottom, borderEdges.left, borderEdges.right,
+      cornerEdges.tlH, cornerEdges.tlV, cornerEdges.trH, cornerEdges.trV,
+      cornerEdges.blH, cornerEdges.blV, cornerEdges.brH, cornerEdges.brV,
+   }
+   softFrame.styleShapes = {
+      BOX = {
+         borderEdges.top, borderEdges.bottom, borderEdges.left, borderEdges.right,
+      },
+      CORNERS = {
+         cornerEdges.tlH, cornerEdges.tlV, cornerEdges.trH, cornerEdges.trV,
+         cornerEdges.blH, cornerEdges.blV, cornerEdges.brH, cornerEdges.brV,
+      },
+      SIDES = {
+         borderEdges.left, borderEdges.right,
+         cornerEdges.tlH, cornerEdges.trH, cornerEdges.blH, cornerEdges.brH,
+      },
+   }
+
+   softFrame.padStrips = CreateColorTextures(softFrame, "BACKGROUND", EDGE_KEYS)
    softFrame.backdropFrame = CreateBackdropFrame(softFrame)
+   softFrame.highlightStyle = "BOX"
    softFrame.fillAlpha = 0.4
    softFrame.stripPad = 0
    softFrame.currentState = nil
@@ -211,6 +252,39 @@ local function SetEdgeBandPoints(edges, anchor, outerPad, innerPad)
    edges.right:SetPoint("TOPLEFT", anchor, "TOPRIGHT", innerPad, innerPad)
    edges.right:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", outerPad, -innerPad)
 end
+
+local function SetCornerPoints(corners, anchor, outerPad, innerPad)
+   if not corners then return end
+   local vertArm = CORNER_ARM - BORDER_THICKNESS
+
+   corners.tlH:ClearAllPoints()
+   corners.tlH:SetPoint("TOPLEFT", anchor, "TOPLEFT", -outerPad, outerPad)
+   corners.tlH:SetSize(CORNER_ARM, BORDER_THICKNESS)
+   corners.tlV:ClearAllPoints()
+   corners.tlV:SetPoint("TOPLEFT", anchor, "TOPLEFT", -outerPad, innerPad)
+   corners.tlV:SetSize(BORDER_THICKNESS, vertArm)
+
+   corners.trH:ClearAllPoints()
+   corners.trH:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", outerPad, outerPad)
+   corners.trH:SetSize(CORNER_ARM, BORDER_THICKNESS)
+   corners.trV:ClearAllPoints()
+   corners.trV:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", outerPad, innerPad)
+   corners.trV:SetSize(BORDER_THICKNESS, vertArm)
+
+   corners.blH:ClearAllPoints()
+   corners.blH:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT", -outerPad, -outerPad)
+   corners.blH:SetSize(CORNER_ARM, BORDER_THICKNESS)
+   corners.blV:ClearAllPoints()
+   corners.blV:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT", -outerPad, -innerPad)
+   corners.blV:SetSize(BORDER_THICKNESS, vertArm)
+
+   corners.brH:ClearAllPoints()
+   corners.brH:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", outerPad, -outerPad)
+   corners.brH:SetSize(CORNER_ARM, BORDER_THICKNESS)
+   corners.brV:ClearAllPoints()
+   corners.brV:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", outerPad, -innerPad)
+   corners.brV:SetSize(BORDER_THICKNESS, vertArm)
+end
 -- end: ApplyConfig helpers
 
 function GroupHighlight.ApplyConfig(softFrame, interfaceConfig)
@@ -220,10 +294,12 @@ function GroupHighlight.ApplyConfig(softFrame, interfaceConfig)
    softFrame.states.SOFT.enabled = interfaceConfig.UnitTargetSoftEnable
    softFrame.states.INACTIVE.color = interfaceConfig.UnitTargetInActiveColor
    softFrame.states.INACTIVE.enabled = interfaceConfig.UnitTargetInActiveEnable
+   softFrame.highlightStyle = interfaceConfig.UnitTargetStyle or "BOX"
 
    local padding = tonumber(interfaceConfig.UnitTargetPadding) or 0
    local innerBorderPad = padding - BORDER_THICKNESS
    SetEdgeBandPoints(softFrame.borderEdges, softFrame, padding, innerBorderPad)
+   SetCornerPoints(softFrame.cornerEdges, softFrame, padding, innerBorderPad)
 
    local stripPad = math.max(0, innerBorderPad)
    softFrame.stripPad = stripPad

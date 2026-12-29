@@ -205,6 +205,8 @@ local Locale = {
    INTERFACE_ORIENTATION_DEFAULT = "Orientation",
    INTERFACE_TARGET_MODE_LABEL = "Targeting Mode",
    INTERFACE_TARGET_MODE_DEFAULT = "Targeting Mode",
+   INTERFACE_HIGHLIGHT_STYLE_LABEL = "Highlight Style",
+   INTERFACE_HIGHLIGHT_STYLE_DEFAULT = "Highlight Style",
    INTERFACE_HIGHLIGHT_COLORS_LABEL = "Highlight colors",
    INTERFACE_ACTIVE_LABEL = "Active",
    INTERFACE_SOFT_LABEL = "Soft",
@@ -296,6 +298,7 @@ local Locale = {
    INTERFACE_PARTY_ORIENTATION_TOOLTIP = "Traversal direction when navigating party unit frames.",
    INTERFACE_RAID_ORIENTATION_TOOLTIP = "Traversal direction when navigating raid unit frames.",
    INTERFACE_TARGET_MODE_TOOLTIP = "Controls whether D-pad unit navigation directly changes your target (Hard) or routes helpful spells without dropping your current target (Sticky / Soft).\n\nMacros can use |cff80d0ff@chbsoft|r (e.g., |cff80d0ff[@chbsoft,help,nodead][]|r).",
+   INTERFACE_HIGHLIGHT_STYLE_TOOLTIP = "Shape used for the party and raid unit highlight border.",
    INTERFACE_TARGET_COLOR_TOOLTIP = "Color for the unit highlight. Active is a hard-targeted group unit. Soft is an active Soft or Sticky unit cursor. Inactive is the parked unit cursor (last visited in Hard/Sticky, or last hard-targeted ally / yourself in Soft).",
    INTERFACE_HIGHLIGHT_PADDING_TOOLTIP = "Padding for the unit highlight. The padding will increase the size of the highlight.",
    INTERFACE_HIGHLIGHT_FILL_ALPHA_TOOLTIP = "Opacity (0-100%) for the unit highlight fill behind the frame and padding gap. Set to 0 for border only.",
@@ -432,6 +435,12 @@ local Locale = {
    CATEGORY_UNIT_TARGETMODE_HARD_TOOLTIP = "D-pad navigation directly changes your WoW target to the highlighted group member.",
    CATEGORY_UNIT_TARGETMODE_STICKY_TOOLTIP = "D-pad moves a Soft highlight without changing your target. Helpful spells route to the highlighted ally until you press INTERACTTARGET / INTERACTSOFTTARGET (hard-target) or CLEARTARGETING (drop to Inactive / self-heal).\n\nMacros: |cff80d0ff[@chbsoft,help,nodead][]|r",
    CATEGORY_UNIT_TARGETMODE_SOFT_TOOLTIP = "D-pad moves a Soft highlight without changing your target. Casting a helpful spell routes to the highlighted ally and snaps back to your last hard-targeted group member (or yourself if none). INTERACTTARGET / INTERACTSOFTTARGET hard-targets; CLEARTARGETING clears the soft target.\n\nMacros: |cff80d0ff[@chbsoft,help,nodead][]|r",
+   CATEGORY_UNIT_HIGHLIGHTSTYLE = "Highlight style.",
+   CATEGORY_UNIT_HIGHLIGHTSTYLE_TOOLTIP = "Controls the border shape drawn around highlighted party and raid frames.",
+   CATEGORY_UNIT_HIGHLIGHTSTYLE_BOX_TOOLTIP = "Full 4-sided uniform border around the unit frame.",
+   CATEGORY_UNIT_HIGHLIGHTSTYLE_CORNERS_TOOLTIP = "Short L-shaped brackets at the four corners, leaving frame edges open for threat borders.",
+   CATEGORY_UNIT_HIGHLIGHTSTYLE_SIDES_TOOLTIP = "Full-height left and right brackets with short top and bottom ticks.",
+   CATEGORY_UNIT_HIGHLIGHTSTYLE_MIXED_TOOLTIP = "Varies shape by state: full Box for Active (hard target), Side Brackets for Soft/Sticky, and Corner Brackets for Inactive (parked cursor).",
    CATEGORY_CONTROLLER = "Controller buttons",
    CATEGORY_CONTROLLER_TOOLTIP = "GamePad buttons recognized by WoW's native controller support.",
    CATEGORY_KEYBOARD = "Keyboard buttons",
@@ -505,6 +514,12 @@ local Locale = {
       ["HARD"] = "Hard Target",
       ["STICKY"] = "Sticky",
       ["SOFT"] = "Soft"
+   },
+   INTERFACE_HIGHLIGHT_STYLE_LABELS = {
+      ["BOX"] = "Box",
+      ["CORNERS"] = "Corner Brackets",
+      ["SIDES"] = "Side Brackets",
+      ["MIXED"] = "Dynamic (Per State)"
    }
 }
 
