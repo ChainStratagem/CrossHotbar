@@ -12,6 +12,8 @@
    * Added Dungeon Finder, PvP queue-ready, and LFD role-check prompts.
    * Added Loot Roll History window navigation (D-Pad scroll and close).
    * Added books/letters (scroll and page flip), Death Recap, and chat links.
+   * Fades the CrossHotbar to 45% alpha while Prompt Navigation holds focus.
+   * Fixed Ready Check throwing a blocked-action error on Retail.
    * Fixed looting, Clear Target, and D-Pad blocked on dead targets in combat.
    * Fixed battle-rez and release popups while targeting a living enemy.
 * Renamed Interface section headers to Blizzard Frames and Unit Targeting.

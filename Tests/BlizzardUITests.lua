@@ -81,15 +81,10 @@ local function CheckPopupsAndReadyCheck(T, ctx)
    end
 
    T.CheckFrame(ctx, "ReadyCheckFrame", ReadyCheckFrame, { "HookScript", "IsShown" })
-   T.CheckAny(ctx, "ReadyCheck Yes button", {
-      { name = "ReadyCheckFrameYesButton", ok = ReadyCheckFrameYesButton ~= nil },
-      { name = "ReadyCheckFrame.YesButton", ok = ReadyCheckFrame and ReadyCheckFrame.YesButton },
-   })
-   T.CheckAny(ctx, "ReadyCheck No button", {
-      { name = "ReadyCheckFrameNoButton", ok = ReadyCheckFrameNoButton ~= nil },
-      { name = "ReadyCheckFrame.NoButton", ok = ReadyCheckFrame and ReadyCheckFrame.NoButton },
-   })
-   T.CheckFunc(ctx, "ConfirmReadyCheck", _G, "ConfirmReadyCheck")
+   local readyYes = ReadyCheckFrameYesButton or (ReadyCheckFrame and ReadyCheckFrame.YesButton)
+   local readyNo = ReadyCheckFrameNoButton or (ReadyCheckFrame and ReadyCheckFrame.NoButton)
+   T.CheckFrame(ctx, "ReadyCheck Yes button", readyYes, { "GetName" })
+   T.CheckFrame(ctx, "ReadyCheck No button", readyNo, { "GetName" })
 end
 
 local function DescribeChildren(frame)

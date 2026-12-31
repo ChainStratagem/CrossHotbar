@@ -268,7 +268,7 @@ BlizzardUI:RegisterAdapter({
 -------------------------------------------------------------------------------
 
 -- begin: DirectPrompt helpers
--- Used by: LFGDungeonReady, PVPReady, LFDRoleCheck
+-- Used by: LFGDungeonReady, PVPReady, LFDRoleCheck, ReadyCheck
 local DirectPrompt = {}
 
 function DirectPrompt.ResolveButton(frame, globalName, childKey)
@@ -400,6 +400,7 @@ DirectPrompt.Register({
    name = "LFDRoleCheck",
    kind = "LFD_ROLE_CHECK",
    priority = 14,
+   requireDirectClick = true,
    frameName = "LFDRoleCheckPopup",
    confirmGlobal = "LFDRoleCheckPopupAcceptButton",
    confirmKey = "acceptButton",
@@ -411,76 +412,18 @@ DirectPrompt.Register({
    resetEvents = { LFG_ROLE_CHECK_SHOW = true },
 })
 
--------------------------------------------------------------------------------
--- ReadyCheckFrame Adapter (Ready / Not Ready)
--------------------------------------------------------------------------------
-
-BlizzardUI:RegisterAdapter({
+DirectPrompt.Register({
    name = "ReadyCheck",
+   kind = "READY_CHECK",
    priority = 15,
+   requireDirectClick = true,
+   frameName = "ReadyCheckFrame",
+   confirmGlobal = "ReadyCheckFrameYesButton",
+   confirmKey = "YesButton",
+   confirmFallback = READY or "Ready",
+   cancelGlobal = "ReadyCheckFrameNoButton",
+   cancelKey = "NoButton",
+   cancelFallback = NOT_READY or "Not Ready",
    events = { "READY_CHECK", "READY_CHECK_FINISHED" },
    resetEvents = { READY_CHECK = true },
-
-   hookFrames = function(onShowReset, onHideRefresh)
-      if ReadyCheckFrame then
-         ReadyCheckFrame:HookScript("OnShow", onShowReset)
-         ReadyCheckFrame:HookScript("OnHide", onHideRefresh)
-      end
-   end,
-
-   getContext = function(ui)
-      if not (ReadyCheckFrame and ReadyCheckFrame:IsShown()) then
-         return nil
-      end
-
-      local yesBtn = ReadyCheckFrameYesButton or ReadyCheckFrame.YesButton
-      local noBtn = ReadyCheckFrameNoButton or ReadyCheckFrame.NoButton
-      local entries = {}
-      if ui:IsButtonUsable(yesBtn) then
-         table.insert(entries, { frame = yesBtn, isReady = true })
-      end
-      if ui:IsButtonUsable(noBtn) then
-         table.insert(entries, { frame = noBtn, isReady = false })
-      end
-      if #entries == 0 then return nil end
-
-      local function Respond(isReady, fallbackBtn)
-         if ConfirmReadyCheck then
-            ConfirmReadyCheck(isReady)
-            if ReadyCheckFrame and ReadyCheckFrame:IsShown() then
-               ReadyCheckFrame:Hide()
-            end
-         elseif fallbackBtn and ui:IsButtonUsable(fallbackBtn) then
-            fallbackBtn:Click()
-         end
-      end
-
-      return {
-         kind = "READY_CHECK",
-         key = "READY_CHECK",
-         anchorFrame = ReadyCheckFrame,
-         isHorizontal = true,
-         items = entries,
-         getTargetFrame = function(idx)
-            local entry = entries[idx]
-            return entry and entry.frame or nil
-         end,
-         getConfirmLabel = function(idx)
-            local entry = entries[idx] or entries[1]
-            local fallback = (entry and entry.isReady) and (READY or "Ready") or (NOT_READY or "Not Ready")
-            return ui:ButtonLabel(entry and entry.frame, fallback)
-         end,
-         cancelLabel = ui:IsButtonUsable(noBtn) and ui:ButtonLabel(noBtn, NOT_READY or "Not Ready") or nil,
-         onConfirm = function(idx)
-            local entry = entries[idx] or entries[1]
-            if not entry then return end
-            Respond(entry.isReady, entry.frame)
-         end,
-         onCancel = function()
-            if ui:IsButtonUsable(noBtn) then
-               Respond(false, noBtn)
-            end
-         end,
-      }
-   end,
 })

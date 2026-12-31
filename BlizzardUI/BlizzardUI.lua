@@ -39,8 +39,11 @@ local BlizzardUI = {
    focusedAdapterId = nil,
    oocPaused = false,
    combatFocus = false,
+   barDimmed = false,
 }
 addon.BlizzardUI = BlizzardUI
+
+local FOCUS_BAR_ALPHA = 0.45
 
 -------------------------------------------------------------------------------
 -- Shared Helpers
@@ -237,6 +240,27 @@ function BlizzardUI:HideAdapterVisuals(exceptAdapterId)
    end
 end
 
+function BlizzardUI:IsTriggerModActive()
+   local bf = self.BindingsFrame
+   local mod = bf and bf:GetAttribute("curMod") or ""
+   return mod == "TRIG"
+      or mod == "SPADLTRIG"
+      or mod == "SPADRTRIG"
+      or mod == "PPADLTRIG"
+      or mod == "PPADRTRIG"
+end
+
+function BlizzardUI:SetBarDimmed(dimmed)
+   local want = dimmed and true or false
+   if self.barDimmed == want then
+      return
+   end
+   self.barDimmed = want
+   if addon.Crosshotbar and addon.Crosshotbar.SetAlpha then
+      addon.Crosshotbar:SetAlpha(want and FOCUS_BAR_ALPHA or 1.0)
+   end
+end
+
 function BlizzardUI:HideVisuals()
    if self.Chevron then
       self.Chevron:Hide()
@@ -246,6 +270,7 @@ function BlizzardUI:HideVisuals()
    end
    self:HideTooltip()
    self:HideAdapterVisuals(nil)
+   self:SetBarDimmed(false)
 end
 
 function BlizzardUI:PlaceLegendBar(anchorFrame, items, bottomTab, placeAbove)
@@ -330,6 +355,7 @@ function BlizzardUI:ShowCombatFocusPill()
    bar:ClearAllPoints()
    bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 210)
    bar:Show()
+   self:SetBarDimmed(not self:IsTriggerModActive())
 end
 
 -------------------------------------------------------------------------------
@@ -487,7 +513,14 @@ end
 function BlizzardUI:OnCombatFocusCleared()
    self.combatFocus = false
    self.focusedAdapterId = nil
+   self:SetBarDimmed(false)
    self:ScheduleRefresh(false)
+end
+
+function BlizzardUI:OnTriggerModChanged()
+   if self.barDimmed or (self.BindingsFrame and self.BindingsFrame:GetAttribute("oocActive")) then
+      self:SetBarDimmed(not self:IsTriggerModActive())
+   end
 end
 
 function BlizzardUI:UpdateVisuals(ctx)
@@ -497,6 +530,7 @@ function BlizzardUI:UpdateVisuals(ctx)
       return
    end
 
+   self:SetBarDimmed(not self:IsTriggerModActive())
    self:HideAdapterVisuals(ctx.adapterId)
 
    local count = #ctx.items
@@ -771,6 +805,9 @@ function BlizzardUI:CreateBindingsFrame()
    frame.OnCombatFocusCleared = function()
       self:OnCombatFocusCleared()
    end
+   frame.OnTriggerModChanged = function()
+      self:OnTriggerModChanged()
+   end
 
    SecureHandlerSetFrameRef(focusBtn, "BindingsFrame", frame)
    SecureHandlerWrapScript(focusBtn, "OnClick", focusBtn, [[
@@ -886,6 +923,9 @@ function BlizzardUI:CreateBindingsFrame()
       if isTrig and self:GetAttribute("combatFocus") then
          self:SetAttribute("combatFocus", false)
          self:CallMethod("OnCombatFocusCleared")
+      elseif not (PlayerInCombat() or self:GetAttribute("inCombat") == 1)
+         and self:GetAttribute("oocActive") then
+         self:CallMethod("OnTriggerModChanged")
       end
       self:RunAttribute("ApplyNavBindings")
    ]])
