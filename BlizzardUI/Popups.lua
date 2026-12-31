@@ -28,9 +28,11 @@ local ALLOWED_POPUPS = {
    CONFIRM_SELL_ALL_JUNK = true,
 }
 
--- begin: StaticPopup helpers
+-- begin: StaticPopups helpers
 -- Used by: StaticPopup
-local function IsAllowedPopup(which)
+local StaticPopups = {}
+
+function StaticPopups.IsAllowed(which)
    if not which then return false end
    if ALLOWED_POPUPS[which] then return true end
    if MerchantFrame and MerchantFrame:IsShown() and type(which) == "string" then
@@ -43,7 +45,7 @@ local function IsAllowedPopup(which)
    return false
 end
 
-local function GetPopupButton(popup, index)
+function StaticPopups.GetButton(popup, index)
    if not popup then return nil end
    if popup.GetButton then
       local btn = popup:GetButton(index)
@@ -55,11 +57,11 @@ local function GetPopupButton(popup, index)
    return name and _G[name .. "Button" .. index] or nil
 end
 
-local function GetActivePopup()
+function StaticPopups.GetActive()
    if StaticPopup_ForEachShownDialog then
       local found = nil
       StaticPopup_ForEachShownDialog(function(popup)
-         if not found and popup and popup:IsShown() and IsAllowedPopup(popup.which) then
+         if not found and popup and popup:IsShown() and StaticPopups.IsAllowed(popup.which) then
             found = popup
          end
       end)
@@ -70,15 +72,17 @@ local function GetActivePopup()
    local numDialogs = STATICPOPUP_NUMDIALOGS or 4
    for i = 1, numDialogs do
       local popup = _G["StaticPopup" .. i]
-      if popup and popup:IsShown() and IsAllowedPopup(popup.which) then
+      if popup and popup:IsShown() and StaticPopups.IsAllowed(popup.which) then
          return popup
       end
    end
    return nil
 end
 
-local function TriggerSelfResurrect()
-   if C_DeathInfo and C_DeathInfo.GetSelfResurrectOptions and C_DeathInfo.UseSelfResurrectOption then
+function StaticPopups.TriggerSelfResurrect()
+   if C_DeathInfo
+      and C_DeathInfo.GetSelfResurrectOptions
+      and C_DeathInfo.UseSelfResurrectOption then
       local options = C_DeathInfo.GetSelfResurrectOptions()
       if options then
          for _, opt in ipairs(options) do
@@ -95,7 +99,7 @@ local function TriggerSelfResurrect()
    return false
 end
 
-local function ConfirmSummonSafe()
+function StaticPopups.ConfirmSummon()
    if C_SummonInfo and C_SummonInfo.ConfirmSummon then
       C_SummonInfo.ConfirmSummon()
       return true
@@ -106,7 +110,7 @@ local function ConfirmSummonSafe()
    return false
 end
 
-local function CancelSummonSafe()
+function StaticPopups.CancelSummon()
    if C_SummonInfo and C_SummonInfo.CancelSummon then
       C_SummonInfo.CancelSummon()
       return true
@@ -116,7 +120,7 @@ local function CancelSummonSafe()
    end
    return false
 end
--- end: StaticPopup helpers
+-- end: StaticPopups helpers
 
 BlizzardUI:RegisterAdapter({
    name = "StaticPopup",
@@ -157,20 +161,20 @@ BlizzardUI:RegisterAdapter({
    end,
 
    getContext = function(ui)
-      local popup = GetActivePopup()
+      local popup = StaticPopups.GetActive()
       if not popup then return nil end
 
       local entries = {}
       for i = 1, 4 do
-         local btn = GetPopupButton(popup, i)
+         local btn = StaticPopups.GetButton(popup, i)
          if ui:IsButtonUsable(btn) then
             table.insert(entries, { frame = btn, slot = i })
          end
       end
 
       local which = popup.which
-      local btn1 = GetPopupButton(popup, 1)
-      local btn2 = GetPopupButton(popup, 2)
+      local btn1 = StaticPopups.GetButton(popup, 1)
+      local btn2 = StaticPopups.GetButton(popup, 2)
       -- On DEATH popup, button2 is Use Soulstone / Reincarnate rather than Cancel.
       local cancelBtn = (which ~= "DEATH" and ui:IsButtonUsable(btn2)) and btn2 or nil
 
@@ -218,7 +222,7 @@ BlizzardUI:RegisterAdapter({
                if slot == 1 and RepopMe then
                   RepopMe()
                   return
-               elseif slot == 2 and TriggerSelfResurrect() then
+               elseif slot == 2 and StaticPopups.TriggerSelfResurrect() then
                   return
                end
             elseif which == "RECOVER_CORPSE" then
@@ -235,9 +239,9 @@ BlizzardUI:RegisterAdapter({
                   return
                end
             elseif isSummon then
-               if slot == 1 and ConfirmSummonSafe() then
+               if slot == 1 and StaticPopups.ConfirmSummon() then
                   return
-               elseif slot == 2 and CancelSummonSafe() then
+               elseif slot == 2 and StaticPopups.CancelSummon() then
                   return
                end
             end
@@ -253,7 +257,7 @@ BlizzardUI:RegisterAdapter({
                if CancelAreaSpiritHeal then
                   CancelAreaSpiritHeal()
                end
-            elseif isSummon and CancelSummonSafe() then
+            elseif isSummon and StaticPopups.CancelSummon() then
                return
             elseif cancelBtn and ui:IsButtonUsable(cancelBtn) then
                cancelBtn:Click()

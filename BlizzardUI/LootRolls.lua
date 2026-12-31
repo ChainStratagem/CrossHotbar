@@ -7,7 +7,11 @@ local BlizzardUI = addon.BlizzardUI
 
 local activeRollID = nil
 
-local function GetVisibleRollFrames()
+-- begin: LootRolls helpers
+-- Used by: LootRolls
+local LootRolls = {}
+
+function LootRolls.GetVisibleFrames()
    local frames = {}
    local maxFrames = NUM_GROUP_LOOT_FRAMES or 4
    for i = 1, maxFrames do
@@ -23,7 +27,7 @@ local function GetVisibleRollFrames()
    return frames
 end
 
-local function GetRollButton(rollFrame, key)
+function LootRolls.GetButton(rollFrame, key)
    if not rollFrame then return nil end
    if rollFrame[key] then return rollFrame[key] end
    local container = rollFrame.LootButtonContainer
@@ -35,18 +39,24 @@ local function GetRollButton(rollFrame, key)
    return nil
 end
 
-local function FormatRollLegendItem(slotKey, enabled, label)
+function LootRolls.FormatLegendItem(slotKey, enabled, label)
    local icon = addon:GetButtonIcon(slotKey)
    if enabled then
       return icon .. " " .. label
    end
    return "|cff888888" .. icon .. " " .. label .. "|r"
 end
+-- end: LootRolls helpers
 
 BlizzardUI:RegisterAdapter({
    name = "LootRolls",
    priority = 25,
-   events = { "START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "LOOT_ROLLS_COMPLETE" },
+   events = {
+      "START_LOOT_ROLL",
+      "CANCEL_LOOT_ROLL",
+      "CANCEL_ALL_LOOT_ROLLS",
+      "LOOT_ROLLS_COMPLETE",
+   },
 
    hookFrames = function(onShowReset, onHideRefresh)
       local maxFrames = NUM_GROUP_LOOT_FRAMES or 4
@@ -60,7 +70,7 @@ BlizzardUI:RegisterAdapter({
    end,
 
    getContext = function(ui)
-      local frames = GetVisibleRollFrames()
+      local frames = LootRolls.GetVisibleFrames()
       if #frames == 0 then
          activeRollID = nil
          return nil
@@ -83,7 +93,8 @@ BlizzardUI:RegisterAdapter({
 
       local canNeed, canGreed, canDisenchant, canTransmog
       if rollFrame.rollID and GetLootRollItemInfo then
-         local _, _, _, _, _, cNeed, cGreed, cDE, _, _, _, _, cTmog = GetLootRollItemInfo(rollFrame.rollID)
+         local _, _, _, _, _, cNeed, cGreed, cDE, _, _, _, _, cTmog =
+            GetLootRollItemInfo(rollFrame.rollID)
          canNeed = cNeed and true or false
          canGreed = cGreed and true or false
          canDisenchant = cDE and true or false
@@ -91,16 +102,22 @@ BlizzardUI:RegisterAdapter({
       end
 
       -- Retail uses NeedButton; Classic / Forever use RollButton.
-      local needBtn = GetRollButton(rollFrame, "NeedButton")
-         or GetRollButton(rollFrame, "RollButton")
-      local greedBtn = GetRollButton(rollFrame, "GreedButton")
-      local transmogBtn = GetRollButton(rollFrame, "TransmogButton")
-      local disenchantBtn = GetRollButton(rollFrame, "DisenchantButton")
-      local passBtn = GetRollButton(rollFrame, "PassButton")
+      local needBtn = LootRolls.GetButton(rollFrame, "NeedButton")
+         or LootRolls.GetButton(rollFrame, "RollButton")
+      local greedBtn = LootRolls.GetButton(rollFrame, "GreedButton")
+      local transmogBtn = LootRolls.GetButton(rollFrame, "TransmogButton")
+      local disenchantBtn = LootRolls.GetButton(rollFrame, "DisenchantButton")
+      local passBtn = LootRolls.GetButton(rollFrame, "PassButton")
 
-      local needUsable = (needBtn and ui:IsButtonUsable(needBtn)) or (not needBtn and canNeed) or false
-      local greedUsable = (greedBtn and ui:IsButtonUsable(greedBtn)) or (not greedBtn and canGreed) or false
-      local passUsable = (passBtn and ui:IsButtonUsable(passBtn)) or (not passBtn and rollFrame.rollID ~= nil) or false
+      local needUsable = (needBtn and ui:IsButtonUsable(needBtn))
+         or (not needBtn and canNeed)
+         or false
+      local greedUsable = (greedBtn and ui:IsButtonUsable(greedBtn))
+         or (not greedBtn and canGreed)
+         or false
+      local passUsable = (passBtn and ui:IsButtonUsable(passBtn))
+         or (not passBtn and rollFrame.rollID ~= nil)
+         or false
 
       local aux2Btn, aux2Type, aux2Label, aux2Usable = nil, nil, nil, false
       if transmogBtn and transmogBtn:IsVisible() then
@@ -126,19 +143,22 @@ BlizzardUI:RegisterAdapter({
       local legendItems = {}
       if #frames > 1 then
          local itemLabel = string.format("%s (%d/%d)", ITEMS or "Item", frameIdx, #frames)
-         table.insert(legendItems, addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD") .. " " .. itemLabel)
+         local navIcons = addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD")
+         table.insert(legendItems, navIcons .. " " .. itemLabel)
       end
       if (needBtn and needBtn:IsVisible()) or (not needBtn and canNeed ~= nil) then
-         table.insert(legendItems, FormatRollLegendItem("FACED", needUsable, NEED or "Need"))
+         table.insert(legendItems, LootRolls.FormatLegendItem("FACED", needUsable, NEED or "Need"))
       end
       if (greedBtn and greedBtn:IsVisible()) or (not greedBtn and canGreed ~= nil) then
-         table.insert(legendItems, FormatRollLegendItem("FACEL", greedUsable, GREED or "Greed"))
+         table.insert(
+            legendItems, LootRolls.FormatLegendItem("FACEL", greedUsable, GREED or "Greed")
+         )
       end
       if aux2Label then
-         table.insert(legendItems, FormatRollLegendItem("FACEU", aux2Usable, aux2Label))
+         table.insert(legendItems, LootRolls.FormatLegendItem("FACEU", aux2Usable, aux2Label))
       end
       if (passBtn and passBtn:IsVisible()) or (not passBtn and rollFrame.rollID ~= nil) then
-         table.insert(legendItems, FormatRollLegendItem("FACER", passUsable, PASS or "Pass"))
+         table.insert(legendItems, LootRolls.FormatLegendItem("FACER", passUsable, PASS or "Pass"))
       end
 
       local function DoRoll(btn, usable, rollType)

@@ -376,6 +376,7 @@ local Locale = {
    CATEGORY_CROSSHOTBAR_LEFTEXPANDED_TOOLTIP = "Action to activate and expand the left hotbar.",
    CATEGORY_CROSSHOTBAR_RIGHTEXPANDED_TOOLTIP = "Action to activate and expand the right hotbar.",
    BLIZZARDUI_COMBAT_FOCUS = "UI Focus",
+   BLIZZARDUI_CYCLE_FOCUS = "Cycle",
    BLIZZARDUI_EXIT_FOCUS = "Exit",
    BLIZZARDUI_SCROLL = "Scroll",
    BLIZZARDUI_PAGE = "Page",

@@ -44,6 +44,7 @@ local BlizzardUI = {
 addon.BlizzardUI = BlizzardUI
 
 local FOCUS_BAR_ALPHA = 0.45
+local PREFERRED_FOCUS_SLOTS = { "TPADL", "SOCIA" }
 
 -------------------------------------------------------------------------------
 -- Shared Helpers
@@ -143,7 +144,11 @@ function BlizzardUI:CloseFrameSafe(frame, closeFn, closeBtn)
    end
 end
 
-local function RequestBindingRefresh()
+-- begin: GamePadState helpers
+-- Used by: GetOpenContexts, GetActiveContext, OnFocusPressed, Refresh, ApplyConfig
+local GamePadState = {}
+
+function GamePadState.RequestBindingRefresh()
    if addon.GamePad and not InCombatLockdown() then
       addon.GamePad:Execute([[
          if self:GetAttribute("FocusState") and self:GetAttribute("UpdateModuleBindings") then
@@ -153,7 +158,7 @@ local function RequestBindingRefresh()
    end
 end
 
-local function IsCrossHotbarModalOpen()
+function GamePadState.IsModalOpen()
    return (CrossHotbarBindingDialogFrame and CrossHotbarBindingDialogFrame:IsShown())
       or (addon.ConfigUI and addon.ConfigUI.ConfigFrame and addon.ConfigUI.ConfigFrame:IsVisible())
       or (addon.CoreUI and addon.CoreUI.IsModalOpen and addon.CoreUI:IsModalOpen())
@@ -161,12 +166,13 @@ local function IsCrossHotbarModalOpen()
       or false
 end
 
-local function IsGamePadFocused()
+function GamePadState.IsFocused()
    if addon.GamePad and addon.GamePad.HasFocus then
       return addon.GamePad:HasFocus() ~= false
    end
    return true
 end
+-- end: GamePadState helpers
 
 -------------------------------------------------------------------------------
 -- Adapter & Lifecycle Registry
@@ -195,12 +201,9 @@ end
 -- Visual Indicators (UIParent-owned, never modifying Blizzard frames)
 -------------------------------------------------------------------------------
 
-function BlizzardUI:CreateVisuals()
-   local chevron = addon.CoreUI:CreateChevronHighlight(UIParent, "TOOLTIP")
-   chevron:Hide()
-   self.Chevron = chevron
-
-   local bar = CreateFrame("Frame", ADDON .. "BlizzardUILegendBar", UIParent, "BackdropTemplate")
+-- begin: CreateVisuals helpers
+local function CreatePillBar(name, borderAlpha)
+   local bar = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
    bar:SetHeight(30)
    bar:SetFrameStrata("TOOLTIP")
    bar:SetClampedToScreen(true)
@@ -211,7 +214,7 @@ function BlizzardUI:CreateVisuals()
       insets = { left = 3, right = 3, top = 3, bottom = 3 },
    })
    bar:SetBackdropColor(0.07, 0.08, 0.10, 0.92)
-   bar:SetBackdropBorderColor(0.95, 0.80, 0.30, 0.70)
+   bar:SetBackdropBorderColor(0.95, 0.80, 0.30, borderAlpha)
 
    local text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
    text:SetPoint("CENTER", bar, "CENTER", 0, 0)
@@ -219,7 +222,16 @@ function BlizzardUI:CreateVisuals()
    bar.Text = text
 
    bar:Hide()
-   self.LegendBar = bar
+   return bar
+end
+-- end: CreateVisuals helpers
+function BlizzardUI:CreateVisuals()
+   local chevron = addon.CoreUI:CreateChevronHighlight(UIParent, "TOOLTIP")
+   chevron:Hide()
+   self.Chevron = chevron
+
+   self.LegendBar = CreatePillBar(ADDON .. "BlizzardUILegendBar", 0.70)
+   self.FocusBar = CreatePillBar(ADDON .. "BlizzardUIFocusBar", 0.85)
 end
 
 function BlizzardUI:HideTooltip()
@@ -262,11 +274,15 @@ function BlizzardUI:SetBarDimmed(dimmed)
 end
 
 function BlizzardUI:HideVisuals()
+   self.focusBarActive = false
    if self.Chevron then
       self.Chevron:Hide()
    end
    if self.LegendBar then
       self.LegendBar:Hide()
+   end
+   if self.FocusBar then
+      self.FocusBar:Hide()
    end
    self:HideTooltip()
    self:HideAdapterVisuals(nil)
@@ -335,25 +351,62 @@ function BlizzardUI:GetHotbarModifierIcons()
    return leftIcon .. rightIcon
 end
 
-function BlizzardUI:ShowCombatFocusPill()
-   if self.Chevron then
-      self.Chevron:Hide()
+function BlizzardUI:GetFocusButtonIcon()
+   local slotKey = nil
+   if config.PadActions then
+      for _, preferred in ipairs(PREFERRED_FOCUS_SLOTS) do
+         local attrs = config.PadActions[preferred]
+         if attrs and attrs.ACTION == "UIFOCUS" then
+            slotKey = preferred
+            break
+         end
+      end
+      if not slotKey then
+         for key, attrs in pairs(config.PadActions) do
+            if attrs.ACTION == "UIFOCUS" then
+               slotKey = key
+               break
+            end
+         end
+      end
    end
-   self:HideTooltip()
+   return addon:GetButtonIcon(slotKey or "TPADL")
+end
 
-   local bar = self.LegendBar
+function BlizzardUI:UpdateFocusBar(show, isCombat)
+   local bar = self.FocusBar
    if not bar then return end
+   self.focusBarActive = show and true or false
+   self.focusBarCombat = isCombat and true or false
+
+   if not show or (not isCombat and self:IsTriggerModActive()) then
+      bar:Hide()
+      if show then
+         self:SetBarDimmed(false)
+      end
+      return
+   end
 
    local title = (addon.Locale and addon.Locale.BLIZZARDUI_COMBAT_FOCUS) or "UI Focus"
-   local exitLbl = (addon.Locale and addon.Locale.BLIZZARDUI_EXIT_FOCUS) or "Exit"
-   local trigIcons = self:GetHotbarModifierIcons()
-   bar.Text:SetText("|cffffd100" .. title .. "|r    " .. trigIcons .. " " .. exitLbl)
+   local cycleLbl = (addon.Locale and addon.Locale.BLIZZARDUI_CYCLE_FOCUS) or "Cycle"
+   local focusIcon = self:GetFocusButtonIcon()
+   local text = "|cffffd100" .. title .. "|r    " .. focusIcon .. " " .. cycleLbl
+   if isCombat then
+      local exitLbl = (addon.Locale and addon.Locale.BLIZZARDUI_EXIT_FOCUS) or "Exit"
+      local trigIcons = self:GetHotbarModifierIcons()
+      text = text .. "    " .. trigIcons .. " " .. exitLbl
+   end
+   bar.Text:SetText(text)
    local textWidth = math.ceil(bar.Text:GetStringWidth() or 0) + 28
-   bar:SetWidth(math.max(textWidth, 180))
+   bar:SetWidth(math.max(textWidth, isCombat and 220 or 180))
    bar:SetFrameStrata("TOOLTIP")
    bar:SetFrameLevel(50)
    bar:ClearAllPoints()
-   bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 210)
+   if addon.Crosshotbar and addon.Crosshotbar:IsVisible() then
+      bar:SetPoint("CENTER", addon.Crosshotbar, "CENTER", 0, 0)
+   else
+      bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 210)
+   end
    bar:Show()
    self:SetBarDimmed(not self:IsTriggerModActive())
 end
@@ -374,7 +427,7 @@ end
 
 function BlizzardUI:GetOpenContexts(includeAllInCombat)
    local open = {}
-   if not self:IsEnabled() or IsCrossHotbarModalOpen() then
+   if not self:IsEnabled() or GamePadState.IsModalOpen() then
       return open
    end
 
@@ -398,7 +451,7 @@ function BlizzardUI:GetOpenContexts(includeAllInCombat)
 end
 
 function BlizzardUI:GetActiveContext()
-   if not self:IsEnabled() or IsCrossHotbarModalOpen() then
+   if not self:IsEnabled() or GamePadState.IsModalOpen() then
       return nil
    end
 
@@ -441,7 +494,7 @@ function BlizzardUI:ReleaseFocus()
 end
 
 function BlizzardUI:OnFocusPressed()
-   if not self:IsEnabled() or IsCrossHotbarModalOpen() then
+   if not self:IsEnabled() or GamePadState.IsModalOpen() then
       return
    end
 
@@ -513,13 +566,19 @@ end
 function BlizzardUI:OnCombatFocusCleared()
    self.combatFocus = false
    self.focusedAdapterId = nil
+   self:UpdateFocusBar(false)
    self:SetBarDimmed(false)
    self:ScheduleRefresh(false)
 end
 
 function BlizzardUI:OnTriggerModChanged()
-   if self.barDimmed or (self.BindingsFrame and self.BindingsFrame:GetAttribute("oocActive")) then
-      self:SetBarDimmed(not self:IsTriggerModActive())
+   local oocActive = self.BindingsFrame and self.BindingsFrame:GetAttribute("oocActive")
+   if self.barDimmed or oocActive or self.focusBarActive then
+      local trigActive = self:IsTriggerModActive()
+      self:SetBarDimmed((oocActive and true or false) and not trigActive)
+      if oocActive and self.focusBarActive and not self.focusBarCombat then
+         self:UpdateFocusBar(true, false)
+      end
    end
 end
 
@@ -537,7 +596,9 @@ function BlizzardUI:UpdateVisuals(ctx)
    local showChevron = count > 0 and (ctx.isList or count > 1)
    if count > 0 then
       self.navIndex = math.max(1, math.min(count, self.navIndex or 1))
-      local target = ctx.getTargetFrame and ctx.getTargetFrame(self.navIndex) or ctx.items[self.navIndex]
+      local target = ctx.getTargetFrame
+         and ctx.getTargetFrame(self.navIndex)
+         or ctx.items[self.navIndex]
       local chevronTarget = ctx.chevronTarget or target
       if showChevron then
          self:PlaceChevron(chevronTarget, -2)
@@ -556,21 +617,27 @@ function BlizzardUI:UpdateVisuals(ctx)
       self:HideTooltip()
    end
 
-   local legendItems = ctx.getLegendItems and ctx.getLegendItems(self.navIndex or 1) or ctx.legendItems
+   local legendItems = ctx.getLegendItems
+      and ctx.getLegendItems(self.navIndex or 1)
+      or ctx.legendItems
    if not legendItems then
       legendItems = {}
       if count > 1 then
          local navIcons = ctx.isHorizontal
             and (addon:GetButtonIcon("DPADL") .. addon:GetButtonIcon("DPADR"))
             or (addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD"))
-         table.insert(legendItems, navIcons .. " " .. (addon.Locale.CONFIG_FOOTER_NAVIGATE or "Navigate"))
+         local navLabel = addon.Locale.CONFIG_FOOTER_NAVIGATE or "Navigate"
+         table.insert(legendItems, navIcons .. " " .. navLabel)
       elseif (ctx.scrollBox or ctx.scrollFrame)
          and self:CanScrollWidget(ctx.scrollBox or ctx.scrollFrame) then
          local scrollIcons = addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD")
-         table.insert(legendItems, scrollIcons .. " " .. (addon.Locale.BLIZZARDUI_SCROLL or "Scroll"))
+         local scrollLabel = addon.Locale.BLIZZARDUI_SCROLL or "Scroll"
+         table.insert(legendItems, scrollIcons .. " " .. scrollLabel)
       end
 
-      local confirmLabel = ctx.getConfirmLabel and ctx.getConfirmLabel(self.navIndex or 1) or ctx.confirmLabel
+      local confirmLabel = ctx.getConfirmLabel
+         and ctx.getConfirmLabel(self.navIndex or 1)
+         or ctx.confirmLabel
       if confirmLabel and confirmLabel ~= "" then
          table.insert(legendItems, addon:GetButtonIcon("FACED") .. " " .. confirmLabel)
       end
@@ -578,16 +645,6 @@ function BlizzardUI:UpdateVisuals(ctx)
       if ctx.cancelLabel and ctx.cancelLabel ~= "" then
          table.insert(legendItems, addon:GetButtonIcon("FACER") .. " " .. ctx.cancelLabel)
       end
-   end
-
-   if InCombatLockdown() and self:IsCombatFocusActive() and legendItems then
-      local copy = {}
-      for i, item in ipairs(legendItems) do
-         copy[i] = item
-      end
-      local exitLbl = (addon.Locale and addon.Locale.BLIZZARDUI_EXIT_FOCUS) or "Exit"
-      table.insert(copy, self:GetHotbarModifierIcons() .. " " .. exitLbl)
-      legendItems = copy
    end
 
    self:PlaceLegendBar(ctx.anchorFrame, legendItems, ctx.bottomTab, ctx.legendAbove)
@@ -653,11 +710,12 @@ end
 function BlizzardUI:Refresh(resetIndex, preserveFocus)
    local navEnabled = self:IsEnabled()
    local autoFocus = self:IsAutoFocusEnabled()
-   local modalBlocked = IsCrossHotbarModalOpen() or not IsGamePadFocused()
+   local modalBlocked = GamePadState.IsModalOpen() or not GamePadState.IsFocused()
    if resetIndex and not preserveFocus then
       self.focusedAdapterId = nil
    end
-   if not InCombatLockdown() then
+   local inCombat = InCombatLockdown()
+   if not inCombat then
       self.combatFocus = false
       if not autoFocus then
          if #self:GetOpenContexts(false) == 0 then
@@ -673,12 +731,23 @@ function BlizzardUI:Refresh(resetIndex, preserveFocus)
 
    local ctx = (navEnabled and not modalBlocked) and self:GetActiveContext() or nil
    local active = navEnabled and not modalBlocked and (ctx ~= nil)
+   local showCombatBar = navEnabled and not modalBlocked
+      and inCombat and self:IsCombatFocusActive()
+   local showFocusBar = showCombatBar or (not inCombat and active)
 
    if not active then
       self.activeKey = nil
       self.navIndex = 1
-      if navEnabled and InCombatLockdown() and self:IsCombatFocusActive() then
-         self:ShowCombatFocusPill()
+      if showCombatBar then
+         if self.Chevron then
+            self.Chevron:Hide()
+         end
+         if self.LegendBar then
+            self.LegendBar:Hide()
+         end
+         self:HideTooltip()
+         self:HideAdapterVisuals(nil)
+         self:UpdateFocusBar(true, true)
       else
          self:HideVisuals()
       end
@@ -688,10 +757,11 @@ function BlizzardUI:Refresh(resetIndex, preserveFocus)
          self.navIndex = ctx.initialIndex or 1
       end
       self:UpdateVisuals(ctx)
+      self:UpdateFocusBar(showFocusBar, showCombatBar)
    end
 
    local frame = self.BindingsFrame
-   if frame and not InCombatLockdown() then
+   if frame and not inCombat then
       local wantAux = (active and ctx and ctx.usesAux) and true or false
       local confirmTarget = (active and ctx and ctx.confirmClickTarget) or ""
       local cancelTarget = (active and ctx and ctx.cancelClickTarget) or ""
@@ -719,7 +789,7 @@ function BlizzardUI:Refresh(resetIndex, preserveFocus)
             frame:SetAttribute("hasBindings", false)
          end
          if navEnabled or prevEnabled or hadBindings then
-            RequestBindingRefresh()
+            GamePadState.RequestBindingRefresh()
          end
       end
    end
@@ -776,7 +846,12 @@ function BlizzardUI:CreateBindingsFrame()
    dirBtn:Hide()
    self.DirButton = dirBtn
 
-   local focusBtn = CreateFrame("Button", ADDON .. "BlizzardUIFocusButton", UIParent, "SecureActionButtonTemplate, SecureHandlerAttributeTemplate")
+   local focusBtn = CreateFrame(
+      "Button",
+      ADDON .. "BlizzardUIFocusButton",
+      UIParent,
+      "SecureActionButtonTemplate, SecureHandlerAttributeTemplate"
+   )
    focusBtn:RegisterForClicks("AnyDown")
    focusBtn:SetAttribute("useOnKeyDown", true)
    focusBtn:SetScript("PostClick", function()
@@ -786,7 +861,9 @@ function BlizzardUI:CreateBindingsFrame()
    self.FocusButton = focusBtn
 
    local parent = addon.parentFrame or UIParent
-   local frame = CreateFrame("Frame", ADDON .. "BlizzardUIBindingsFrame", parent, "SecureHandlerStateTemplate")
+   local frame = CreateFrame(
+      "Frame", ADDON .. "BlizzardUIBindingsFrame", parent, "SecureHandlerStateTemplate"
+   )
    frame:SetAttribute("enabled", self:IsEnabled())
    frame:SetAttribute("autoFocus", self:IsAutoFocusEnabled())
    frame:SetAttribute("oocModal", false)
@@ -873,25 +950,55 @@ function BlizzardUI:CreateBindingsFrame()
                   end
                   bound = true
                end
-               if kUp      and kUp      ~= "" then self:SetBindingClick(true, kUp,      dirBtn,    "Button4");     bound = true end
-               if kDown    and kDown    ~= "" then self:SetBindingClick(true, kDown,    dirBtn,    "Button5");     bound = true end
-               if kLeft    and kLeft    ~= "" then self:SetBindingClick(true, kLeft,    dirBtn,    "LeftButton");  bound = true end
-               if kRight   and kRight   ~= "" then self:SetBindingClick(true, kRight,   dirBtn,    "RightButton"); bound = true end
+               if kUp and kUp ~= "" then
+                  self:SetBindingClick(true, kUp, dirBtn, "Button4")
+                  bound = true
+               end
+               if kDown and kDown ~= "" then
+                  self:SetBindingClick(true, kDown, dirBtn, "Button5")
+                  bound = true
+               end
+               if kLeft and kLeft ~= "" then
+                  self:SetBindingClick(true, kLeft, dirBtn, "LeftButton")
+                  bound = true
+               end
+               if kRight and kRight ~= "" then
+                  self:SetBindingClick(true, kRight, dirBtn, "RightButton")
+                  bound = true
+               end
                if (not inCombat and self:GetAttribute("oocAux")) or (inCombat and combatFocus) then
                   local kAux1 = self:GetAttribute("keyAux1")
                   local kAux2 = self:GetAttribute("keyAux2")
-                  if kAux1 and kAux1 ~= "" then self:SetBindingClick(true, kAux1, actionBtn, "Button4"); bound = true end
-                  if kAux2 and kAux2 ~= "" then self:SetBindingClick(true, kAux2, actionBtn, "Button5"); bound = true end
+                  if kAux1 and kAux1 ~= "" then
+                     self:SetBindingClick(true, kAux1, actionBtn, "Button4")
+                     bound = true
+                  end
+                  if kAux2 and kAux2 ~= "" then
+                     self:SetBindingClick(true, kAux2, actionBtn, "Button5")
+                     bound = true
+                  end
                end
             elseif inCombat and isDead and self:GetAttribute("autoFocus") then
                local kConfirm = self:GetAttribute("keyConfirm")
                local kCancel  = self:GetAttribute("keyCancel")
                local kLeft    = self:GetAttribute("keyLeft")
                local kRight   = self:GetAttribute("keyRight")
-               if kConfirm and kConfirm ~= "" then self:SetBindingClick(true, kConfirm, actionBtn, "LeftButton");  bound = true end
-               if kCancel  and kCancel  ~= "" then self:SetBindingClick(true, kCancel,  actionBtn, "RightButton"); bound = true end
-               if kLeft    and kLeft    ~= "" then self:SetBindingClick(true, kLeft,    dirBtn,    "LeftButton");  bound = true end
-               if kRight   and kRight   ~= "" then self:SetBindingClick(true, kRight,   dirBtn,    "RightButton"); bound = true end
+               if kConfirm and kConfirm ~= "" then
+                  self:SetBindingClick(true, kConfirm, actionBtn, "LeftButton")
+                  bound = true
+               end
+               if kCancel and kCancel ~= "" then
+                  self:SetBindingClick(true, kCancel, actionBtn, "RightButton")
+                  bound = true
+               end
+               if kLeft and kLeft ~= "" then
+                  self:SetBindingClick(true, kLeft, dirBtn, "LeftButton")
+                  bound = true
+               end
+               if kRight and kRight ~= "" then
+                  self:SetBindingClick(true, kRight, dirBtn, "RightButton")
+                  bound = true
+               end
             end
          end
       end
@@ -976,7 +1083,7 @@ function BlizzardUI:ApplyConfig()
    frame:SetAttribute("hasBindings", false)
    frame:SetAttribute("enabled", self:IsEnabled())
    frame:SetAttribute("autoFocus", autoFocus)
-   frame:SetAttribute("oocModal", IsCrossHotbarModalOpen() or not IsGamePadFocused())
+   frame:SetAttribute("oocModal", GamePadState.IsModalOpen() or not GamePadState.IsFocused())
 
    frame:SetAttribute("keyConfirm", self:GetSlotBind("FACED"))
    frame:SetAttribute("keyCancel",  self:GetSlotBind("FACER"))
@@ -1030,7 +1137,7 @@ function BlizzardUI:ApplyConfig()
    end
 
    self:Refresh()
-   RequestBindingRefresh()
+   GamePadState.RequestBindingRefresh()
 end
 
 -------------------------------------------------------------------------------
