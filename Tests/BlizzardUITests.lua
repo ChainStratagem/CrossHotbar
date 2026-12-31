@@ -22,10 +22,10 @@ local function CheckCore(T, ctx)
    T.CheckFrame(ctx, "BlizzardUI.FocusButton", ui.FocusButton)
 
    local adapterCount = ui.adapters and #ui.adapters or 0
-   if adapterCount >= 8 then
+   if adapterCount >= 14 then
       T.Pass(ctx, "BlizzardUI adapters registered", tostring(adapterCount))
    else
-      T.Fail(ctx, "BlizzardUI adapters registered", "expected >= 8, got " .. adapterCount)
+      T.Fail(ctx, "BlizzardUI adapters registered", "expected >= 14, got " .. adapterCount)
    end
 end
 
@@ -45,6 +45,40 @@ local function CheckPopupsAndReadyCheck(T, ctx)
    })
    T.CheckFunc(ctx, "AcceptResurrect", _G, "AcceptResurrect")
    T.CheckFunc(ctx, "RepopMe", _G, "RepopMe")
+   T.CheckFunc(ctx, "AcceptGroup", _G, "AcceptGroup")
+   T.CheckFunc(ctx, "DeclineGroup", _G, "DeclineGroup")
+
+   if LFGDungeonReadyDialog then
+      T.CheckFrame(ctx, "LFGDungeonReadyDialog", LFGDungeonReadyDialog, { "HookScript", "IsShown" })
+      local enterBtn = LFGDungeonReadyDialogEnterDungeonButton or LFGDungeonReadyDialog.enterButton
+      local leaveBtn = LFGDungeonReadyDialogLeaveQueueButton or LFGDungeonReadyDialog.leaveButton
+      T.CheckFrame(ctx, "LFGDungeonReady enter button", enterBtn, { "GetName" })
+      T.CheckFrame(ctx, "LFGDungeonReady leave button", leaveBtn, { "GetName" })
+   else
+      T.Skip(ctx, "LFGDungeonReadyDialog", "not present on this client")
+   end
+
+   if PVPReadyDialog then
+      T.CheckFrame(ctx, "PVPReadyDialog", PVPReadyDialog, { "HookScript", "IsShown" })
+      local enterBtn = PVPReadyDialogEnterBattleButton or PVPReadyDialog.enterButton
+      local leaveBtn = PVPReadyDialogLeaveQueueButton or PVPReadyDialog.leaveButton
+      T.CheckFrame(ctx, "PVPReady enter button", enterBtn, { "GetName" })
+      T.CheckFrame(ctx, "PVPReady leave button", leaveBtn, { "GetName" })
+   else
+      T.Skip(ctx, "PVPReadyDialog", "not present on this client")
+   end
+
+   if LFDRoleCheckPopup then
+      T.CheckFrame(ctx, "LFDRoleCheckPopup", LFDRoleCheckPopup, { "HookScript", "IsShown" })
+      T.CheckFrame(
+         ctx, "LFDRoleCheckPopupAcceptButton", LFDRoleCheckPopupAcceptButton, { "GetName" }
+      )
+      T.CheckFrame(
+         ctx, "LFDRoleCheckPopupDeclineButton", LFDRoleCheckPopupDeclineButton, { "GetName" }
+      )
+   else
+      T.Skip(ctx, "LFDRoleCheckPopup", "not present on this client")
+   end
 
    T.CheckFrame(ctx, "ReadyCheckFrame", ReadyCheckFrame, { "HookScript", "IsShown" })
    T.CheckAny(ctx, "ReadyCheck Yes button", {
@@ -117,6 +151,28 @@ local function CheckLootAndRolls(T, ctx)
    end
    T.CheckFunc(ctx, "GetLootRollItemInfo", _G, "GetLootRollItemInfo")
    T.CheckFunc(ctx, "RollOnLoot", _G, "RollOnLoot")
+
+   T.CheckAny(ctx, "Loot roll history frame", {
+      {
+         name = "GroupLootHistoryFrame",
+         ok = GroupLootHistoryFrame ~= nil and GroupLootHistoryFrame.HookScript ~= nil,
+      },
+      {
+         name = "LootHistoryFrame",
+         ok = LootHistoryFrame ~= nil and LootHistoryFrame.HookScript ~= nil,
+      },
+   })
+   T.CheckAny(ctx, "Loot roll history scroll widget", {
+      {
+         name = "GroupLootHistoryFrame.ScrollBox",
+         ok = GroupLootHistoryFrame and GroupLootHistoryFrame.ScrollBox ~= nil,
+      },
+      {
+         name = "LootHistoryFrame.ScrollFrame",
+         ok = LootHistoryFrame and LootHistoryFrame.ScrollFrame ~= nil,
+      },
+      { name = "LootHistoryFrameScrollFrame", ok = LootHistoryFrameScrollFrame ~= nil },
+   })
 end
 
 local function CheckQuestAndGossip(T, ctx)
@@ -240,6 +296,35 @@ local function CheckFlightMap(T, ctx, opts)
       )
    end
 end
+
+local function CheckSimpleFrames(T, ctx, opts)
+   T.CheckFrame(ctx, "ItemTextFrame", ItemTextFrame, { "HookScript", "IsShown" })
+   T.CheckFrame(ctx, "ItemTextScrollFrame", ItemTextScrollFrame)
+   T.CheckFunc(ctx, "CloseItemText", _G, "CloseItemText")
+   T.CheckFunc(ctx, "ItemTextPrevPage", _G, "ItemTextPrevPage")
+   T.CheckFunc(ctx, "ItemTextNextPage", _G, "ItemTextNextPage")
+   T.CheckFrame(ctx, "ItemRefTooltip", ItemRefTooltip, { "HookScript", "IsShown" })
+
+   if not DeathRecapFrame and opts and opts.loadLoD then
+      if C_AddOns and C_AddOns.LoadAddOn and not InCombatLockdown() then
+         pcall(C_AddOns.LoadAddOn, "Blizzard_DeathRecap")
+      end
+   end
+   if DeathRecapFrame then
+      T.CheckFrame(ctx, "DeathRecapFrame", DeathRecapFrame, { "HookScript", "IsShown" })
+      T.CheckAny(ctx, "DeathRecapFrame scroll widget", {
+         { name = "DeathRecapFrame.ScrollBox", ok = DeathRecapFrame.ScrollBox ~= nil },
+         { name = "DeathRecapFrame.ScrollFrame", ok = DeathRecapFrame.ScrollFrame ~= nil },
+         { name = "DeathRecapFrameScrollFrame", ok = DeathRecapFrameScrollFrame ~= nil },
+      }, true)
+   else
+      T.Skip(
+         ctx,
+         "DeathRecapFrame",
+         "LoD not loaded yet (run '/chb test blizzardui lod' or open Death Recap)"
+      )
+   end
+end
 -- end: RunBlizzardUITests helpers
 
 local function RunBlizzardUITests(T, ctx, opts)
@@ -249,6 +334,7 @@ local function RunBlizzardUITests(T, ctx, opts)
    CheckQuestAndGossip(T, ctx)
    CheckMerchantAndMovies(T, ctx)
    CheckFlightMap(T, ctx, opts)
+   CheckSimpleFrames(T, ctx, opts)
 end
 
 Tests:Register(

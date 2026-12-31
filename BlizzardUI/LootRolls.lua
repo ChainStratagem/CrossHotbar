@@ -185,3 +185,77 @@ BlizzardUI:RegisterAdapter({
       }
    end,
 })
+
+-------------------------------------------------------------------------------
+-- GroupLootHistoryFrame / LootHistoryFrame Adapter (Scroll + Close)
+-------------------------------------------------------------------------------
+
+-- begin: LootHistory helpers
+-- Used by: LootHistory
+local LootHistory = {}
+
+function LootHistory.GetActiveFrame()
+   if GroupLootHistoryFrame and GroupLootHistoryFrame:IsShown() then
+      return GroupLootHistoryFrame
+   end
+   if LootHistoryFrame and LootHistoryFrame:IsShown() then
+      return LootHistoryFrame
+   end
+   return nil
+end
+
+function LootHistory.GetScrollWidgets(frame)
+   if not frame then return nil, nil end
+   if frame.ScrollBox then
+      return frame.ScrollBox, nil
+   end
+   local sf = frame.ScrollFrame or LootHistoryFrameScrollFrame
+   return nil, sf
+end
+-- end: LootHistory helpers
+
+BlizzardUI:RegisterAdapter({
+   name = "LootHistory",
+   priority = 65,
+   events = {
+      "LOOT_HISTORY_UPDATE_DROP",
+      "LOOT_HISTORY_UPDATE_ENCOUNTER",
+      "LOOT_HISTORY_FULL_UPDATE",
+      "LOOT_HISTORY_AUTO_SHOW",
+      "LOOT_HISTORY_ROLL_CHANGED",
+      "LOOT_HISTORY_ROLL_COMPLETE",
+   },
+
+   hookFrames = function(onShowReset, onHideRefresh)
+      for _, frameName in ipairs({ "GroupLootHistoryFrame", "LootHistoryFrame" }) do
+         local frame = _G[frameName]
+         if frame and frame.HookScript then
+            frame:HookScript("OnShow", onShowReset)
+            frame:HookScript("OnHide", onHideRefresh)
+         end
+      end
+   end,
+
+   getContext = function(ui)
+      local frame = LootHistory.GetActiveFrame()
+      if not frame then return nil end
+
+      local scrollBox, scrollFrame = LootHistory.GetScrollWidgets(frame)
+      local closeBtn = frame.ClosePanelButton
+         or frame.CloseButton
+         or LootHistoryFrameCloseButton
+
+      return {
+         kind = "LOOT_HISTORY",
+         key = "LOOT_HISTORY",
+         anchorFrame = frame,
+         items = {},
+         scrollBox = scrollBox,
+         scrollFrame = scrollFrame,
+         cancelLabel = CLOSE or "Close",
+         onCancel = function()
+            ui:CloseFrameSafe(frame, nil, closeBtn)
+         end,
+      }
+   end,
+})

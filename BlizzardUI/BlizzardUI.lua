@@ -7,13 +7,14 @@
 --   external gamepad UI backend (e.g. Forever GamepadMode or ConsolePort) is
 --   active. Individual frame adapters live in sibling files registered via
 --   BlizzardUI.xml (commenting out any <Script> entry disables that adapter):
---     * Popups.lua      — StaticPopup1..4 (resurrection / death / BoP loot)
---     * Loot.lua        — LootFrame
---     * LootRolls.lua   — GroupLootFrame1..4 (Need/Greed/Transmog/Pass)
---     * QuestGossip.lua — GossipFrame & QuestFrame
---     * Merchant.lua    — MerchantFrame (repair / sell junk + close only)
---     * FlightMap.lua   — FlightMapFrame & TaxiFrame (2D spatial D-Pad)
---     * Movies.lua      — CinematicFrame & MovieFrame skip dialogs
+--     * Popups.lua       — StaticPopup1..4 (rez/death/BoP/invites), queue pops, ReadyCheck
+--     * Loot.lua         — LootFrame
+--     * LootRolls.lua    — GroupLootFrame1..4 & GroupLootHistoryFrame/LootHistoryFrame
+--     * QuestGossip.lua  — GossipFrame & QuestFrame
+--     * Merchant.lua     — MerchantFrame (repair / sell junk + close only)
+--     * FlightMap.lua    — FlightMapFrame & TaxiFrame (2D spatial D-Pad)
+--     * SimpleFrames.lua — Curated scroll/close prompts (books, death recap, chat links)
+--     * Movies.lua       — CinematicFrame & MovieFrame skip dialogs
 --
 -- Non-Goals:
 --   This module is NOT intended to be a full Blizzard UI cursor or navigation
@@ -91,6 +92,52 @@ function BlizzardUI:ButtonLabel(btn, fallback)
       end
    end
    return fallback
+end
+
+function BlizzardUI:CanScrollWidget(widget)
+   if not widget or not widget:IsVisible() then
+      return false
+   end
+   if widget.HasScrollableExtent then
+      return widget:HasScrollableExtent() and true or false
+   end
+   if widget.GetDerivedScrollRange then
+      return (widget:GetDerivedScrollRange() or 0) > 1
+   end
+   if widget.GetVerticalScrollRange then
+      return (widget:GetVerticalScrollRange() or 0) > 1
+   end
+   return false
+end
+
+function BlizzardUI:ScrollWidget(widget, delta, stepPx)
+   if not widget then return false end
+   if widget.OnMouseWheel and (widget.ScrollInDirection or widget.GetScrollPercentage) then
+      widget:OnMouseWheel(-delta)
+      return true
+   end
+   if widget.GetVerticalScroll and widget.SetVerticalScroll then
+      local cur = widget:GetVerticalScroll() or 0
+      local maxScroll = (widget.GetVerticalScrollRange and widget:GetVerticalScrollRange()) or 0
+      local nextScroll = math.max(0, math.min(maxScroll, cur + delta * (stepPx or 60)))
+      widget:SetVerticalScroll(nextScroll)
+      return true
+   end
+   return false
+end
+
+function BlizzardUI:CloseFrameSafe(frame, closeFn, closeBtn)
+   if type(closeFn) == "function" then
+      closeFn()
+      return
+   end
+   if frame and frame:IsShown() and frame.Hide then
+      frame:Hide()
+      return
+   end
+   if closeBtn and self:IsButtonUsable(closeBtn) and closeBtn.Click then
+      closeBtn:Click()
+   end
 end
 
 local function RequestBindingRefresh()
@@ -483,6 +530,10 @@ function BlizzardUI:UpdateVisuals(ctx)
             and (addon:GetButtonIcon("DPADL") .. addon:GetButtonIcon("DPADR"))
             or (addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD"))
          table.insert(legendItems, navIcons .. " " .. (addon.Locale.CONFIG_FOOTER_NAVIGATE or "Navigate"))
+      elseif (ctx.scrollBox or ctx.scrollFrame)
+         and self:CanScrollWidget(ctx.scrollBox or ctx.scrollFrame) then
+         local scrollIcons = addon:GetButtonIcon("DPADU") .. addon:GetButtonIcon("DPADD")
+         table.insert(legendItems, scrollIcons .. " " .. (addon.Locale.BLIZZARDUI_SCROLL or "Scroll"))
       end
 
       local confirmLabel = ctx.getConfirmLabel and ctx.getConfirmLabel(self.navIndex or 1) or ctx.confirmLabel
@@ -526,12 +577,8 @@ function BlizzardUI:Step(delta, isVertical)
       local cur = self.navIndex or 1
       self.navIndex = ((cur - 1 + delta) % count) + 1
       self:UpdateVisuals(ctx)
-   elseif isVertical and ctx.scrollFrame then
-      local sf = ctx.scrollFrame
-      local cur = sf:GetVerticalScroll() or 0
-      local maxScroll = sf:GetVerticalScrollRange() or 0
-      local nextScroll = math.max(0, math.min(maxScroll, cur + delta * 60))
-      sf:SetVerticalScroll(nextScroll)
+   elseif isVertical and (ctx.scrollBox or ctx.scrollFrame) then
+      self:ScrollWidget(ctx.scrollBox or ctx.scrollFrame, delta)
    else
       self:UpdateVisuals(ctx)
    end
@@ -612,19 +659,26 @@ function BlizzardUI:Refresh(resetIndex, preserveFocus)
    local frame = self.BindingsFrame
    if frame and not InCombatLockdown() then
       local wantAux = (active and ctx and ctx.usesAux) and true or false
+      local confirmTarget = (active and ctx and ctx.confirmClickTarget) or ""
+      local cancelTarget = (active and ctx and ctx.cancelClickTarget) or ""
       local prevEnabled = frame:GetAttribute("enabled") and true or false
       local prevAutoFocus = frame:GetAttribute("autoFocus") and true or false
       local prevModal = frame:GetAttribute("oocModal") and true or false
       local prevActive = frame:GetAttribute("oocActive") and true or false
       local prevAux = frame:GetAttribute("oocAux") and true or false
+      local prevConfirmTarget = frame:GetAttribute("oocConfirmTarget") or ""
+      local prevCancelTarget = frame:GetAttribute("oocCancelTarget") or ""
       if prevEnabled ~= navEnabled or prevAutoFocus ~= autoFocus
          or prevModal ~= modalBlocked
-         or prevActive ~= active or prevAux ~= wantAux then
+         or prevActive ~= active or prevAux ~= wantAux
+         or prevConfirmTarget ~= confirmTarget or prevCancelTarget ~= cancelTarget then
          frame:SetAttribute("enabled", navEnabled)
          frame:SetAttribute("autoFocus", autoFocus)
          frame:SetAttribute("oocModal", modalBlocked)
          frame:SetAttribute("oocActive", active)
          frame:SetAttribute("oocAux", wantAux)
+         frame:SetAttribute("oocConfirmTarget", confirmTarget)
+         frame:SetAttribute("oocCancelTarget", cancelTarget)
          local hadBindings = frame:GetAttribute("hasBindings") and true or false
          if (not navEnabled or modalBlocked or not active) and hadBindings then
             ClearOverrideBindings(frame)
@@ -704,6 +758,8 @@ function BlizzardUI:CreateBindingsFrame()
    frame:SetAttribute("oocModal", false)
    frame:SetAttribute("oocActive", false)
    frame:SetAttribute("oocAux", false)
+   frame:SetAttribute("oocConfirmTarget", "")
+   frame:SetAttribute("oocCancelTarget", "")
    frame:SetAttribute("combatFocus", false)
    frame:SetAttribute("inCombat", 0)
    frame:SetAttribute("isDead", 0)
@@ -759,8 +815,27 @@ function BlizzardUI:CreateBindingsFrame()
                local kDown    = self:GetAttribute("keyDown")
                local kLeft    = self:GetAttribute("keyLeft")
                local kRight   = self:GetAttribute("keyRight")
-               if kConfirm and kConfirm ~= "" then self:SetBindingClick(true, kConfirm, actionBtn, "LeftButton");  bound = true end
-               if kCancel  and kCancel  ~= "" then self:SetBindingClick(true, kCancel,  actionBtn, "RightButton"); bound = true end
+               local confirmTarget, cancelTarget
+               if not inCombat and oocActive then
+                  confirmTarget = self:GetAttribute("oocConfirmTarget")
+                  cancelTarget  = self:GetAttribute("oocCancelTarget")
+               end
+               if kConfirm and kConfirm ~= "" then
+                  if confirmTarget and confirmTarget ~= "" then
+                     self:SetBindingClick(true, kConfirm, confirmTarget, "LeftButton")
+                  else
+                     self:SetBindingClick(true, kConfirm, actionBtn, "LeftButton")
+                  end
+                  bound = true
+               end
+               if kCancel and kCancel ~= "" then
+                  if cancelTarget and cancelTarget ~= "" then
+                     self:SetBindingClick(true, kCancel, cancelTarget, "LeftButton")
+                  else
+                     self:SetBindingClick(true, kCancel, actionBtn, "RightButton")
+                  end
+                  bound = true
+               end
                if kUp      and kUp      ~= "" then self:SetBindingClick(true, kUp,      dirBtn,    "Button4");     bound = true end
                if kDown    and kDown    ~= "" then self:SetBindingClick(true, kDown,    dirBtn,    "Button5");     bound = true end
                if kLeft    and kLeft    ~= "" then self:SetBindingClick(true, kLeft,    dirBtn,    "LeftButton");  bound = true end
@@ -821,6 +896,8 @@ function BlizzardUI:CreateBindingsFrame()
          self:SetAttribute("oocModal", false)
          self:SetAttribute("oocActive", false)
          self:SetAttribute("oocAux", false)
+         self:SetAttribute("oocConfirmTarget", "")
+         self:SetAttribute("oocCancelTarget", "")
          self:SetAttribute("combatFocus", false)
       else
          if self:GetAttribute("combatFocus") then
@@ -837,7 +914,7 @@ function BlizzardUI:CreateBindingsFrame()
    ]])
 
    RegisterStateDriver(frame, "combat", "[combat] 1; 0")
-   RegisterStateDriver(frame, "dead", "[dead] 1; 0")
+   RegisterStateDriver(frame, "dead", "[@player,dead] 1; 0")
 
    self.BindingsFrame = frame
    addon:RegisterBindingModule(frame, 80)
@@ -930,6 +1007,7 @@ function BlizzardUI:HookFrames()
 
    local eventFrame = CreateFrame("Frame", ADDON .. "BlizzardUIEventFrame", UIParent)
    eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+   eventFrame:RegisterEvent("ADDON_LOADED")
    eventFrame:RegisterEvent("CVAR_UPDATE")
    eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
    eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -955,7 +1033,21 @@ function BlizzardUI:HookFrames()
       end
    end
 
-   eventFrame:SetScript("OnEvent", function(_, event)
+   eventFrame:SetScript("OnEvent", function(_, event, ...)
+      if event == "ADDON_LOADED" then
+         local loadedName = ...
+         local hooked = false
+         for _, adapter in ipairs(self.adapters) do
+            if adapter.onAddonLoaded
+               and adapter.onAddonLoaded(loadedName, onShowReset, onHideRefresh) then
+               hooked = true
+            end
+         end
+         if hooked then
+            self:ScheduleRefresh(false)
+         end
+         return
+      end
       self:ScheduleRefresh(resetEvents[event] and true or false)
    end)
    self.EventFrame = eventFrame

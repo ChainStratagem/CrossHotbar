@@ -6,5 +6,6 @@
   <Script file="QuestGossip.lua"/>
   <Script file="Merchant.lua"/>
   <Script file="FlightMap.lua"/>
+  <Script file="SimpleFrames.lua"/>
   <Script file="Movies.lua"/>
 </Ui>

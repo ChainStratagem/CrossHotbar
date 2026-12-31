@@ -7,6 +7,13 @@
    * Dynamic uses Box (Active), Side Brackets (Soft), and Corners (Inactive).
    * Added a background fill behind the unit frame and across padding gaps.
    * Added Fill alpha (%) under Interface settings (defaults to 40%, 0 = off).
+* Updated Prompt Navigation (when Gamepad Mode and ConsolePort are off).
+   * Added party invites, summons, and leave instance/group confirmations.
+   * Added Dungeon Finder, PvP queue-ready, and LFD role-check prompts.
+   * Added Loot Roll History window navigation (D-Pad scroll and close).
+   * Added books/letters (scroll and page flip), Death Recap, and chat links.
+   * Fixed looting, Clear Target, and D-Pad blocked on dead targets in combat.
+   * Fixed battle-rez and release popups while targeting a living enemy.
 * Renamed Interface section headers to Blizzard Frames and Unit Targeting.
 * Fixed unit highlight not updating after Blizzard Edit Mode layout changes.
 * Fixed unit highlight losing custom addon frames on entering combat.
