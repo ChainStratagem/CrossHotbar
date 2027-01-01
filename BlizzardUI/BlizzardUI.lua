@@ -40,6 +40,7 @@ local BlizzardUI = {
    oocPaused = false,
    combatFocus = false,
    barDimmed = false,
+   hasFocusBind = false,
 }
 addon.BlizzardUI = BlizzardUI
 
@@ -289,7 +290,7 @@ function BlizzardUI:HideVisuals()
    self:SetBarDimmed(false)
 end
 
-function BlizzardUI:PlaceLegendBar(anchorFrame, items, bottomTab, placeAbove)
+function BlizzardUI:PlaceLegendBar(anchorFrame, items, bottomTab, placeAbove, compact)
    local bar = self.LegendBar
    if not bar then return end
    if not anchorFrame or not anchorFrame:IsVisible() or not items or #items == 0 then
@@ -300,8 +301,12 @@ function BlizzardUI:PlaceLegendBar(anchorFrame, items, bottomTab, placeAbove)
    local legendText = table.concat(items, "    ")
    bar.Text:SetText(legendText)
    local textWidth = math.ceil(bar.Text:GetStringWidth() or 0) + 28
-   local frameWidth = math.floor(anchorFrame:GetWidth() or 0)
-   bar:SetWidth(math.max(textWidth, math.min(frameWidth, math.max(textWidth, 220))))
+   if compact then
+      bar:SetWidth(math.max(textWidth, 120))
+   else
+      local frameWidth = math.floor(anchorFrame:GetWidth() or 0)
+      bar:SetWidth(math.max(textWidth, math.min(frameWidth, math.max(textWidth, 220))))
+   end
    bar:SetFrameStrata("TOOLTIP")
    bar:SetFrameLevel((anchorFrame:GetFrameLevel() or 1) + 15)
    bar:ClearAllPoints()
@@ -409,6 +414,23 @@ function BlizzardUI:UpdateFocusBar(show, isCombat)
    end
    bar:Show()
    self:SetBarDimmed(not self:IsTriggerModActive())
+end
+
+function BlizzardUI:ShowFocusHint()
+   if not self.hasFocusBind then
+      return
+   end
+   local open = self:GetOpenContexts(true)
+   local hintCtx = open[1]
+   if not hintCtx or not hintCtx.anchorFrame then
+      return
+   end
+
+   local title = (addon.Locale and addon.Locale.BLIZZARDUI_COMBAT_FOCUS) or "UI Focus"
+   local hintText = self:GetFocusButtonIcon() .. " " .. title
+   self:PlaceLegendBar(
+      hintCtx.anchorFrame, { hintText }, hintCtx.bottomTab, hintCtx.legendAbove, true
+   )
 end
 
 -------------------------------------------------------------------------------
@@ -750,6 +772,9 @@ function BlizzardUI:Refresh(resetIndex, preserveFocus)
          self:UpdateFocusBar(true, true)
       else
          self:HideVisuals()
+         if navEnabled and not modalBlocked then
+            self:ShowFocusHint()
+         end
       end
    else
       if resetIndex or ctx.key ~= self.activeKey then
@@ -1129,12 +1154,17 @@ function BlizzardUI:ApplyConfig()
          end
       end
    end
+   local hasFocusBind = false
    for modKey, list in pairs(focusByMod) do
+      if #list > 0 then
+         hasFocusBind = true
+      end
       frame:SetAttribute("focusKeyCount_" .. modKey, #list)
       for i, bind in ipairs(list) do
          frame:SetAttribute("focusKey_" .. modKey .. "_" .. i, bind)
       end
    end
+   self.hasFocusBind = hasFocusBind
 
    self:Refresh()
    GamePadState.RequestBindingRefresh()
